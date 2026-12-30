@@ -222,16 +222,19 @@ export default function Scene3D({
       for (const end of tips) {
         const tip = curve.getPointAt(end),
           tangent = curve.getTangentAt(end).multiplyScalar(end === 0 ? -1 : 1);
-        scene.add(
-          new THREE.ArrowHelper(
-            tangent,
-            tip.clone().sub(tangent.clone().multiplyScalar(0.25)),
-            0.25,
-            color,
-            0.13,
-            0.09,
-          ),
+        const arrow = new THREE.ArrowHelper(
+          tangent,
+          tip.clone().sub(tangent.clone().multiplyScalar(0.25)),
+          0.25,
+          color,
+          0.13,
+          0.09,
         );
+        arrow.cone.renderOrder = 1;
+        const material = arrow.cone.material as THREE.Material;
+        material.depthTest = false;
+        material.depthWrite = false;
+        scene.add(arrow);
       }
       if (edge.ready)
         for (const [from, to] of activitySegments(edge.pattern))

@@ -142,7 +142,10 @@ function ServiceNode({ id, data, selected }: NodeProps<StackNode>) {
             className="node-settings nodrag"
             title={`Configure ${data.profile?.label || s.name}`}
             aria-label={`Configure ${data.profile?.label || s.name}`}
-            onClick={() => configure(id)}
+            onClick={(event) => {
+              event.stopPropagation();
+              configure(id);
+            }}
           >
             <Settings2 size={15} />
           </button>

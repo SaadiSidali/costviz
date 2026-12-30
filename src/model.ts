@@ -6,6 +6,8 @@ import {
   defaultProfile,
   providers,
   rateLabels,
+  planOf,
+  defaultHostResources,
 } from "./catalog";
 import type { Kind, ServiceProfile } from "./catalog";
 import { parseRoute } from "./network";
@@ -14,6 +16,8 @@ export type { Kind, ServiceId } from "./catalog";
 export { estimate, tieredCost } from "./estimate";
 import { estimate } from "./estimate";
 export type ServiceConfig = {
+  vcpu: number;
+  ramGB: number;
   memoryMB: number;
   durationMs: number;
   cpuMs: number;
@@ -105,6 +109,8 @@ export const configLimits: Record<
   keyof ServiceConfig,
   [number, number, number]
 > = {
+  vcpu: [1, 512, 1],
+  ramGB: [0.5, 4096, 0.5],
   memoryMB: [128, 10240, 128],
   durationMs: [1, 900000, 1],
   cpuMs: [1, 300000, 1],
@@ -127,6 +133,7 @@ export const defaultWorkload: Workload = {
   freeTier: true,
 };
 export const defaultConfig: ServiceConfig = {
+  ...defaultHostResources,
   memoryMB: 512,
   durationMs: 200,
   cpuMs: 10,
@@ -149,7 +156,11 @@ export function makeNode(
     deletable: kind !== "users",
     data: {
       kind,
-      config: { ...defaultConfig, nodeCount: kind === "eks" ? 3 : 1 },
+      config: {
+        ...defaultConfig,
+        ...services[kind].plans[0]?.resources,
+        nodeCount: kind === "eks" ? 3 : 1,
+      },
     },
   };
 }
@@ -427,17 +438,29 @@ export function parseProject(value: unknown): Project {
     )
       throw new Error("Saved services are invalid.");
     seen.add(n.id);
+    const profile = Object.hasOwn(n.data, "profile")
+      ? parseProfile(n.data.kind, n.data.profile)
+      : undefined;
+    const resources =
+      planOf(n.data.kind, profile ?? defaultProfile(n.data.kind))?.resources ??
+      defaultHostResources;
     const config = {} as ServiceConfig;
     for (const [key, [min, max]] of Object.entries(configLimits)) {
+      const raw = n.data.config[key as keyof ServiceConfig];
       const val =
-        n.data.config[key as keyof ServiceConfig] ??
-        (key === "scanGB" ? defaultConfig.scanGB : undefined);
+        raw === undefined
+          ? key === "scanGB"
+            ? defaultConfig.scanGB
+            : key === "vcpu" || key === "ramGB"
+              ? resources[key]
+              : undefined
+          : raw;
       if (
         typeof val !== "number" ||
         !Number.isFinite(val) ||
         val < min ||
         val > max ||
-        (key === "nodeCount" && !Number.isInteger(val))
+        (["nodeCount", "vcpu"].includes(key) && !Number.isInteger(val))
       )
         throw new Error("Saved service settings are invalid.");
       config[key as keyof ServiceConfig] = val;
@@ -449,9 +472,7 @@ export function parseProject(value: unknown): Project {
       data: {
         kind: n.data.kind,
         config,
-        ...(Object.hasOwn(n.data, "profile")
-          ? { profile: parseProfile(n.data.kind, n.data.profile) }
-          : {}),
+        ...(profile ? { profile } : {}),
       },
     };
   });

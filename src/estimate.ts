@@ -1,5 +1,5 @@
 import { planOf, profileOf, services } from "./catalog";
-import { isPlanning, unitRates } from "./billing";
+import { hostSizing, isPlanning, unitRates } from "./billing";
 import { networkEstimates } from "./network";
 import type { CostItem, Estimate, Project, Rates } from "./model";
 
@@ -262,7 +262,10 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
           storage = c.nodeCount * c.diskGB * (r.storage ?? 0);
           break;
         case "host":
-          compute = c.nodeCount * ((r.monthly ?? 0) + 730 * (r.hourly ?? 0));
+          compute =
+            c.nodeCount *
+            hostSizing(n).multiplier *
+            ((r.monthly ?? 0) + 730 * (r.hourly ?? 0));
           storage = c.nodeCount * c.diskGB * (r.storage ?? 0);
           break;
         case "object": {
@@ -337,7 +340,7 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
         case "vpc":
           break;
       }
-      const detail = `${p.label} · ${plan.name} · ${isPlanning(n) ? "planning estimate" : "reference rates"}`;
+      const detail = `${p.label} · ${plan.name}${s.billing === "host" ? ` · ${c.vcpu} vCPU / ${c.ramGB} GB RAM${hostSizing(n).multiplier > 1 ? " · custom sizing" : ""}` : ""} · ${isPlanning(n) ? "planning estimate" : "reference rates"}`;
       return {
         id: n.id,
         kind,

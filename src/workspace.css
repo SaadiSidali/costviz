@@ -666,11 +666,30 @@
   padding: 19px;
 }
 .floating-panel[data-panel="config"] .service-config-summary {
+  position: sticky;
+  top: -19px;
+  z-index: 1;
+  background: #fff;
+  padding-top: 19px;
   margin-bottom: 18px;
   padding-bottom: 17px;
 }
 .floating-panel[data-panel="config"] .service-config-summary strong {
   font-size: 23px;
+}
+.sizing-note {
+  margin: 0;
+  padding: 10px 12px;
+  background: #f6f3fa;
+  border: 1px solid #e8e0ef;
+  border-radius: 8px;
+  color: #6d577f;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.sizing-note strong {
+  display: block;
+  color: #634c7a;
 }
 .floating-panel[data-panel="config"] .config-info p {
   font-size: 11px;
@@ -679,7 +698,7 @@
   font-size: 11px;
 }
 .floating-panel[data-panel="config"] .config-field input {
-  width: 83px;
+  width: 100%;
   font-size: 12px;
   padding: 9px 8px;
 }
@@ -1142,7 +1161,7 @@
   }
   .floating-panel .config-field input {
     font-size: 16px !important;
-    width: 77px !important;
+    width: 100% !important;
   }
   .floating-panel .usage-card {
     padding: 18px 17px 0;
@@ -1248,6 +1267,7 @@
 .catalog-inspector .config-field,
 .network-inspector .config-field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
 }

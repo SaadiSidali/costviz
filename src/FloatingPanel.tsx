@@ -88,7 +88,20 @@ export default function FloatingPanel({
   }
   useEffect(() => {
     if (reveal > 0) setCollapsed(false);
-  }, [reveal]);
+    if (
+      id === "config" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      const animation = root.current?.animate(
+        [
+          { opacity: 0, transform: "translateX(32px)" },
+          { opacity: 1, transform: "translateX(0)" },
+        ],
+        { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" },
+      );
+      return () => animation?.cancel();
+    }
+  }, [id, reveal]);
   useEffect(() => {
     if (!open || !root.current) return;
     const clamp = () =>

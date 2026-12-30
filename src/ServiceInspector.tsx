@@ -8,10 +8,11 @@ import {
   rateLabels,
   regions,
   managementDescriptions,
+  defaultHostResources,
 } from "./catalog";
 import ManagementBadge from "./ManagementBadge";
 import type { ServiceProfile, UnitRates } from "./catalog";
-import { isPlanning, unitRates } from "./billing";
+import { hostSizing, isPlanning, unitRates } from "./billing";
 
 export function NumberField({
   label,
@@ -81,13 +82,14 @@ export default function ServiceInspector({
       data: { ...node.data, config: { ...node.data.config, [key]: value } },
     });
   const r = rates ? unitRates(node, rates) : { ...plan.rates, ...p.rates };
+  const sizing = hostSizing(node);
   const fields: (keyof ServiceConfig)[] =
     s.billing === "warehouse"
       ? ["diskGB", "scanGB"]
       : s.billing === "cluster"
         ? ["nodeCount", "diskGB"]
         : s.billing === "host"
-          ? ["nodeCount", "diskGB"]
+          ? ["vcpu", "ramGB", "diskGB", "nodeCount"]
           : ["lambda", "serverless"].includes(s.billing)
             ? ["memoryMB", "durationMs", "cpuMs"]
             : s.billing === "workers"
@@ -98,6 +100,8 @@ export default function ServiceInspector({
                   ? ["diskGB"]
                   : [];
   const labels: Partial<Record<keyof ServiceConfig, string>> = {
+    vcpu: "vCPU per instance",
+    ramGB: "Memory per instance · GB",
     nodeCount:
       s.billing === "cluster" ? "Worker nodes" : "Instances / replicas",
     diskGB: "Disk per instance · GB",
@@ -108,7 +112,11 @@ export default function ServiceInspector({
   };
   return (
     <div className="catalog-inspector">
-      <div className="service-config-summary">
+      <div
+        className="service-config-summary"
+        aria-live="polite"
+        aria-atomic="true"
+      >
         <div>
           <strong>
             {cost ? money(cost.total) : "—"}
@@ -124,17 +132,7 @@ export default function ServiceInspector({
           ? "Editable planning estimate"
           : "Published reference + editable assumptions"}
       </span>
-      <div className="management-callout">
-        <ManagementBadge kind={node.data.kind} />
-        <p>{managementDescriptions[s.management]}</p>
-        {s.management === "self-hosted" && (
-          <p>
-            Each host budget adds capacity. If this application shares an
-            existing VM, set its host/disk rates to zero to avoid counting the
-            same machine twice.
-          </p>
-        )}
-      </div>
+      <ManagementBadge kind={node.data.kind} />
       <label className="config-field">
         <span>Instance name</span>
         <input
@@ -151,7 +149,23 @@ export default function ServiceInspector({
         <span>Plan / database engine</span>
         <select
           value={p.plan}
-          onChange={(e) => patch({ plan: e.target.value, rates: {} })}
+          onChange={(e) => {
+            const next = s.plans.find((plan) => plan.id === e.target.value)!;
+            onChange({
+              ...node,
+              data: {
+                ...node.data,
+                profile: { ...p, plan: next.id, rates: {} },
+                config:
+                  s.billing === "host"
+                    ? {
+                        ...node.data.config,
+                        ...(next.resources ?? defaultHostResources),
+                      }
+                    : node.data.config,
+              },
+            });
+          }}
         >
           {s.plans.map((plan) => (
             <option key={plan.id} value={plan.id}>
@@ -160,118 +174,7 @@ export default function ServiceInspector({
           ))}
         </select>
       </label>
-      <p className="config-caption">
-        {plan.note}{" "}
-        <a href={s.source} target="_blank" rel="noreferrer">
-          Provider / project source ↗
-        </a>
-      </p>
-      {p.provider === "Hetzner" && (
-        <p className="config-caption">
-          Cloud traffic defaults use a European planning allowance. Update
-          included outbound GB and overage rates for US/Asia and your chosen
-          product. Incoming transfer is free; private endpoints and gateways may
-          still have processing charges.
-        </p>
-      )}
-      {p.provider === "Contabo" && (
-        <p className="config-caption">
-          Traffic is included in these planning budgets. Confirm regional
-          port-speed and fair-use terms. Your OS, application and database
-          operations remain self-hosted on VPS/VDS products.
-        </p>
-      )}
-      <div className="deployment-fields">
-        <label className="config-field">
-          <span>Provider</span>
-          <select
-            disabled={!s.movable}
-            value={p.provider}
-            onChange={(e) => {
-              const provider = e.target.value as ServiceProfile["provider"];
-              patch({ provider, region: regions[provider][0] });
-            }}
-          >
-            {providers.map((provider) => (
-              <option key={provider}>{provider}</option>
-            ))}
-          </select>
-        </label>
-        <label className="config-field">
-          <span>Region</span>
-          <input
-            key={p.provider}
-            defaultValue={p.region}
-            list={`regions-${node.id}`}
-            maxLength={100}
-            onBlur={(e) => {
-              if (e.target.value.trim())
-                patch({ region: e.target.value.trim() });
-              else e.target.value = p.region;
-            }}
-          />
-          <datalist id={`regions-${node.id}`}>
-            {regions[p.provider].map((region) => (
-              <option key={region}>{region}</option>
-            ))}
-          </datalist>
-        </label>
-        <label className="config-field">
-          <span>Availability zone</span>
-          <input
-            defaultValue={p.zone}
-            maxLength={100}
-            onBlur={(e) => {
-              if (e.target.value.trim()) patch({ zone: e.target.value.trim() });
-              else e.target.value = p.zone;
-            }}
-          />
-        </label>
-        <label className="config-field">
-          <span>Private network / VPC name</span>
-          <input
-            key={`${p.provider}-network`}
-            defaultValue={p.network}
-            maxLength={100}
-            placeholder="Empty = public network"
-            list={`networks-${node.id}`}
-            onBlur={(e) => patch({ network: e.target.value.trim() })}
-          />
-          <datalist id={`networks-${node.id}`}>
-            {nodes
-              .filter(
-                (n) =>
-                  services[n.data.kind].billing === "vpc" &&
-                  profileOf(n).provider === p.provider &&
-                  profileOf(n).region === p.region,
-              )
-              .map((n) => (
-                <option key={n.id} value={profileOf(n).label} />
-              ))}
-          </datalist>
-        </label>
-      </div>
-      <p className="config-caption">
-        Matching provider, region, zone and network names model a private path.
-        Same provider alone does not make traffic free. Non-reference regions
-        use planning rates.
-      </p>
-      {s.billing === "vpc" && (
-        <p className="config-caption">
-          Use this instance name as the private network name on connected
-          services. Add NAT, VPN or endpoints separately when your topology
-          needs them.
-        </p>
-      )}
-      {["frontdoor", "cloudcdn", "cfcdn"].includes(node.data.kind) && (
-        <p className="config-caption">
-          This CDN receives the shared download workload. For a storage origin,
-          turn off its viewer delivery and configure origin traffic in
-          Connections. Automatic cache-hit reduction currently applies to
-          CloudFront → S3.
-        </p>
-      )}
-      <div key={`${node.id}-${p.plan}-resources`} className="config-fields">
+      <div className="config-fields">
         {fields.map((key) => (
           <NumberField
             key={key}
@@ -284,15 +187,151 @@ export default function ServiceInspector({
           />
         ))}
       </div>
-      {["Hetzner", "Contabo"].includes(p.provider) &&
-        s.billing === "host" &&
-        (r.monthly ?? 0) > 0 && (
+      {s.billing === "host" && (
+        <p className="sizing-note">
+          <strong>
+            {sizing.multiplier > 1
+              ? `${Number(sizing.multiplier.toFixed(2))}× custom sizing budget`
+              : "Base plan capacity"}
+          </strong>{" "}
+          · {sizing.reference.vcpu} vCPU / {sizing.reference.ramGB} GB RAM
+          {!plan.resources && " (assumed sizing baseline)"}
+          {sizing.bundledDisk
+            ? ` / ${sizing.reference.diskGB} GB SSD included`
+            : ""}
+          . Larger resources scale the base compute budget by the largest
+          capacity ratio; smaller sizes keep the plan minimum.
+          {sizing.multiplier > 1 &&
+            " This is a planning estimate, not an available provider SKU."}
+          {!sizing.bundledDisk &&
+            " Disk is billed separately at the editable storage rate; a zero rate assumes it is included."}
+        </p>
+      )}
+      <details>
+        <summary>Deployment & operating notes</summary>
+        <div className="management-callout">
+          <p>{managementDescriptions[s.management]}</p>
+          {s.management === "self-hosted" && (
+            <p>
+              Each host budget adds capacity. If this application shares an
+              existing VM, set its host/disk rates to zero to avoid counting the
+              same machine twice.
+            </p>
+          )}
+        </div>
+        <p className="config-caption">
+          {plan.note}{" "}
+          <a href={s.source} target="_blank" rel="noreferrer">
+            Provider / project source ↗
+          </a>
+        </p>
+        {p.provider === "Hetzner" && (
           <p className="config-caption">
-            The monthly base covers the selected capacity budget. Changing disk
-            GB does not upgrade that plan. Add a separate volume or edit the
-            unit prices for extra capacity.
+            Cloud traffic defaults use a European planning allowance. Update
+            included outbound GB and overage rates for US/Asia and your chosen
+            product. Incoming transfer is free; private endpoints and gateways
+            may still have processing charges.
           </p>
         )}
+        {p.provider === "Contabo" && (
+          <p className="config-caption">
+            Traffic is included in these planning budgets. Confirm regional
+            port-speed and fair-use terms. Your OS, application and database
+            operations remain self-hosted on VPS/VDS products.
+          </p>
+        )}
+        <div className="deployment-fields">
+          <label className="config-field">
+            <span>Provider</span>
+            <select
+              disabled={!s.movable}
+              value={p.provider}
+              onChange={(e) => {
+                const provider = e.target.value as ServiceProfile["provider"];
+                patch({ provider, region: regions[provider][0] });
+              }}
+            >
+              {providers.map((provider) => (
+                <option key={provider}>{provider}</option>
+              ))}
+            </select>
+          </label>
+          <label className="config-field">
+            <span>Region</span>
+            <input
+              key={p.provider}
+              defaultValue={p.region}
+              list={`regions-${node.id}`}
+              maxLength={100}
+              onBlur={(e) => {
+                if (e.target.value.trim())
+                  patch({ region: e.target.value.trim() });
+                else e.target.value = p.region;
+              }}
+            />
+            <datalist id={`regions-${node.id}`}>
+              {regions[p.provider].map((region) => (
+                <option key={region}>{region}</option>
+              ))}
+            </datalist>
+          </label>
+          <label className="config-field">
+            <span>Availability zone</span>
+            <input
+              defaultValue={p.zone}
+              maxLength={100}
+              onBlur={(e) => {
+                if (e.target.value.trim())
+                  patch({ zone: e.target.value.trim() });
+                else e.target.value = p.zone;
+              }}
+            />
+          </label>
+          <label className="config-field">
+            <span>Private network / VPC name</span>
+            <input
+              key={`${p.provider}-network`}
+              defaultValue={p.network}
+              maxLength={100}
+              placeholder="Empty = public network"
+              list={`networks-${node.id}`}
+              onBlur={(e) => patch({ network: e.target.value.trim() })}
+            />
+            <datalist id={`networks-${node.id}`}>
+              {nodes
+                .filter(
+                  (n) =>
+                    services[n.data.kind].billing === "vpc" &&
+                    profileOf(n).provider === p.provider &&
+                    profileOf(n).region === p.region,
+                )
+                .map((n) => (
+                  <option key={n.id} value={profileOf(n).label} />
+                ))}
+            </datalist>
+          </label>
+        </div>
+        <p className="config-caption">
+          Matching provider, region, zone and network names model a private
+          path. Same provider alone does not make traffic free. Non-reference
+          regions use planning rates.
+        </p>
+        {s.billing === "vpc" && (
+          <p className="config-caption">
+            Use this instance name as the private network name on connected
+            services. Add NAT, VPN or endpoints separately when your topology
+            needs them.
+          </p>
+        )}
+        {["frontdoor", "cloudcdn", "cfcdn"].includes(node.data.kind) && (
+          <p className="config-caption">
+            This CDN receives the shared download workload. For a storage
+            origin, turn off its viewer delivery and configure origin traffic in
+            Connections. Automatic cache-hit reduction currently applies to
+            CloudFront → S3.
+          </p>
+        )}
+      </details>
       {s.category === "Storage" &&
         ["s3", "r2", "object"].includes(s.billing) && (
           <label className="catalog-checkbox">

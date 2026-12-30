@@ -2,6 +2,15 @@
 
 Checked locally on December 30, 2026.
 
+## Node resource cards and arrow layering
+
+- `npm test`: all 61 tests pass. Six new capacity tests cover CPU/RAM/included-disk scaling, plan minimums, replicas, rate overrides, separately billed disks, legacy draft migration, comparison snapshots and malformed sizing inputs. Existing pricing examples and all selectable-plan round-trips still pass.
+- TypeScript and `NODE_ENV=production npm run build -- --base=/costviz/` pass. The production preview was served with `npm run preview -- --port 4181 --base=/costviz/`; the shell's inherited `NODE_ENV=development` was overridden for this build. Vite's existing large-chunk warning remains.
+- Native browser controls opened the Contabo VPS card by clicking the node. Changing RAM from 8 to 16 GB and replicas from one to two changed the card and canvas from $7 to $28/month. Selecting VPS 6 reset CPU/RAM/SSD to 6/12/200 and showed $20 for two instances. Autosave and reload retained those settings. The production preview also showed $40 after changing RAM to 24 GB at two replicas. Switching to Lambda showed its own memory/duration/CPU-time fields.
+- Relevant resource controls precede optional deployment/operating notes, and the cost stays visible while scrolling. The production settings-button path invoked one entrance animation. Full-width inputs and selects fit desktop and 375 × 812 mobile emulation without horizontal overflow. Reduced motion suppressed the entrance animation and visible packet activity.
+- Each tested 2D route retained one visible line. The transparent marker carrier follows the packet elements in SVG paint order, placing arrowheads above dots without drawing a second connector. 3D arrow cones use foreground layering; the production scene rendered six labels without broken images or browser/WebGL errors.
+- Custom sizing is a proportional planning budget, not provider SKU matching or an invoice quote. No physical-device checks, live invoice reconciliation, or Pages deployment were performed for this revision.
+
 ## Hetzner, Contabo and directional ingress
 
 - `npm test`: 55 tests pass. TypeScript and the `/costviz/` production build pass. The production preview loads all 64 distinct SVGs with no broken images or browser errors/warnings and retains the $155.28 starter estimate. Vite's existing large-chunk warning remains.

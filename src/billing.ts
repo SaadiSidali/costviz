@@ -1,4 +1,10 @@
-import { planOf, profileOf, services, regions } from "./catalog";
+import {
+  planOf,
+  profileOf,
+  services,
+  regions,
+  defaultHostResources,
+} from "./catalog";
 import type { UnitRates } from "./catalog";
 import type { Rates, StackNode } from "./model";
 
@@ -71,11 +77,29 @@ export function unitRates(
   }
   return { ...base, ...p.rates };
 }
+export function hostSizing(node: StackNode) {
+  const p = profileOf(node),
+    plan = planOf(node.data.kind, p);
+  const reference = plan.resources ?? defaultHostResources;
+  const c = node.data.config;
+  const bundledDisk =
+    !!reference.diskGB && (p.rates.storage ?? plan.rates.storage ?? 0) === 0;
+  // shortcut: proportional capacity is a planning budget; replace with SKU matching when a live price catalogue is available.
+  const multiplier = Math.max(
+    1,
+    c.vcpu / reference.vcpu,
+    c.ramGB / reference.ramGB,
+    bundledDisk ? c.diskGB / reference.diskGB! : 1,
+  );
+  return { reference, multiplier, bundledDisk };
+}
 export function isPlanning(node: StackNode): boolean {
   const p = profileOf(node),
     plan = planOf(node.data.kind, p);
   return (
     Object.keys(p.rates).length > 0 ||
+    (services[node.data.kind].billing === "host" &&
+      hostSizing(node).multiplier > 1) ||
     (plan?.legacy
       ? ["postgres", "eks"].includes(node.data.kind)
       : !plan?.published) ||

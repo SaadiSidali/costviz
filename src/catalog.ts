@@ -48,6 +48,11 @@ export type Plan = {
   published?: boolean;
   note: string;
   legacy?: boolean;
+  resources?: { vcpu: number; ramGB: number; diskGB?: number };
+};
+export const defaultHostResources: NonNullable<Plan["resources"]> = {
+  vcpu: 2,
+  ramGB: 4,
 };
 type Billing =
   | "s3"
@@ -430,9 +435,18 @@ export const catalog = {
     "contabo",
     "host",
     [
-      hostingPlan("vps4", "Cloud VPS 4 budget", 7, { egress: 0 }),
-      hostingPlan("vps6", "Cloud VPS 6 budget", 10, { egress: 0 }),
-      hostingPlan("vps8", "Cloud VPS 8 budget", 18, { egress: 0 }),
+      {
+        ...hostingPlan("vps4", "Cloud VPS 4 budget", 7, { egress: 0 }),
+        resources: { vcpu: 4, ramGB: 8, diskGB: 100 },
+      },
+      {
+        ...hostingPlan("vps6", "Cloud VPS 6 budget", 10, { egress: 0 }),
+        resources: { vcpu: 6, ramGB: 12, diskGB: 200 },
+      },
+      {
+        ...hostingPlan("vps8", "Cloud VPS 8 budget", 18, { egress: 0 }),
+        resources: { vcpu: 8, ramGB: 24, diskGB: 300 },
+      },
     ],
     "https://contabo.com/en/vps/",
   ),

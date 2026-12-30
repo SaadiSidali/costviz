@@ -69,10 +69,6 @@ export default function TrafficEdge({
         <BaseEdge
           id={id}
           path={path}
-          markerStart={
-            pattern === "return" || twoWay ? `url(#${marker})` : undefined
-          }
-          markerEnd={pattern !== "return" ? `url(#${marker})` : undefined}
           interactionWidth={18}
           style={{
             stroke: appearance.color,
@@ -108,6 +104,18 @@ export default function TrafficEdge({
               );
             }),
           )}
+        <path
+          className="traffic-arrowheads"
+          d={path}
+          fill="none"
+          stroke="transparent"
+          strokeWidth={selected ? 3.6 : 2.6}
+          pointerEvents="none"
+          markerStart={
+            pattern === "return" || twoWay ? `url(#${marker})` : undefined
+          }
+          markerEnd={pattern !== "return" ? `url(#${marker})` : undefined}
+        />
       </g>
       <EdgeLabelRenderer>
         <button
