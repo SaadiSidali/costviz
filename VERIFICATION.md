@@ -2,6 +2,16 @@
 
 Checked locally on December 30, 2026.
 
+## Database topology, zones and regional prices
+
+- `npm test`: all 80 tests pass, including writer/read/standby roles, HA bundle billing, minimum and full-copy replica disks, topology validation, regional SKU rates, custom overrides, legacy zone aliases, replication transfer and JSON round-trips.
+- The provider refresh completed with 94 region/SKU references across six external providers. Imported values carry source/SKU, review/effective date and region. Automated AWS, Azure and Hetzner feeds are supplemented by dated, manually reviewed Google Cloud, Contabo and Cloudflare inputs. Remaining services and regions retain editable estimates; see `docs/pricing-sources.md`.
+- TypeScript and `NODE_ENV=production npm run build -- --base=/costviz/` pass. The preview served with the same base path loads the pricing snapshot and all 94 references, with no broken rendered images or browser warnings/errors. Vite still reports its existing large-chunk warning.
+- Browser controls added two RDS readers to one writer, with zones us-east-1a/b/c, two replication connections and $13.98/month per instance. Autosave/reload retained all roles and routes. Source/SKU/date/minimum-disk information appeared in the settings card. Zero replication usage displays an explicit warning.
+- The production preview added a self-hosted failover standby as a separately billed $20.55/month instance, with a no-reads label. Managed standby inclusion and matching single-instance reader prices are verified in model tests.
+- At 375 × 812 with reduced motion, the topology card and controls fit the viewport with no horizontal overflow or native select/datalist menus. Desktop and production controls remain usable. This is browser emulation, not a physical-device or screen-reader check.
+- No cloud accounts were connected, database infrastructure provisioned or promoted, live invoices reconciled, or Pages deployment triggered. Pricing coverage is scoped rather than exhaustive.
+
 ## Shared settings controls and design reference
 
 - `design.md` records the canvas, floating-panel, pricing, routing, artwork, accessibility and shared-control decisions, including the rule against native select/datalist menus.

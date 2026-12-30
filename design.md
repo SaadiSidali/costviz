@@ -43,7 +43,7 @@ The stack-name header, service search, command search and the existing reusable 
 - Arrow keys and Home/End navigate, type-ahead jumps to a choice, Enter/Space commits, Escape cancels, and Tab closes and continues normal focus navigation. Pointer selection returns focus to the trigger.
 - Merely inspecting a menu, cancelling it, or confirming the current plan must preserve saved values and custom prices.
 - Custom text commits on blur or Enter. Escape restores the previous value. Required text cannot be saved empty; only private-network names intentionally permit empty values.
-- Region and availability-zone choices are **planning labels**, not an exhaustive provider API, a capacity guarantee or a live regional quote. Cloudflare's catalogue defaults to `global` and provider-managed placement; custom labels do not move an R2 bucket or provision a zone.
+- Offer provider-specific availability-zone names: AWS region/letter names, Google Cloud zone names and Azure logical zone numbers. Normalize legacy letter labels when classifying traffic. AWS/Azure labels are account/subscription mapped; product availability still needs confirmation. Custom zones remain editable planning labels. Hetzner, Contabo and Cloudflare locations must not imply guaranteed independent availability zones; R2 placement remains provider managed.
 - Private network suggestions come from relevant network nodes in the same provider and region. An empty network means public routing; matching names alone never waive provider, zone, region, gateway or transfer charges.
 
 ## Decision support and pricing
@@ -51,8 +51,17 @@ The stack-name header, service search, command search and the existing reusable 
 - Explain when to use managed, self-hosted and managed-control-plane services, including what maintenance remains the user's responsibility. Filtering an operating model does not convert existing services.
 - Show plan capacities, base budgets and useful trade-offs in the picker. Keep full source/operating notes available in the inspector.
 - Distinguish reference rates from editable planning estimates. A smaller budget does not establish equal capacity, reliability or features.
+- Published regional plans show the SKU, source, review/effective date and minimum disk beside their price. Unsupported regions, future-effective prices and custom sizing stay visibly labelled as planning estimates. Preserve old budget plan IDs and saved overrides when importing references.
 - Custom host sizing scales a base planning budget; it is not automatic matching to a purchasable SKU. Keep replicas, disk, runtime and unit-price assumptions explicit.
 - Comparisons use the same workload for each architecture independently. Preserve node identity, saved configurations, editable prices and JSON/CSV data when refining controls.
+
+## Database topology
+
+- Use **writer / primary**, **read replica** and **failover standby** labels. Read capacity and recovery capacity are different decisions. Show roles on both canvas views and in the inspector.
+- One node represents one named SQL instance. Keep existing aggregate budgets intact; require an instance count of one before adding named replicas. Each replica has independent placement, sizing and billing, with a replication connection to its writer.
+- Managed HA plans include their provider-managed standby and storage. Show that member inside the topology card without creating a duplicate billable node. Separate read replicas start from the matching single-instance price. Self-hosted standby nodes are separately billed.
+- Do not guess replication bytes from downloads or request counts. Start replication routes at zero with a visible warning and let users enter WAL/binlog GB. Warn about missing replication connections. Provider-specific same-region waivers apply only to the appropriate path.
+- Removing a writer preserves its remaining planner nodes and their budgets as independent writers. This is a diagram edit, not a cloud promotion or failover operation. Role relationships and plan-engine compatibility must survive JSON validation, autosave and comparison exports.
 
 ## Routes and accessibility
 

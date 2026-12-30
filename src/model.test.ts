@@ -56,7 +56,7 @@ describe("cost estimates", () => {
       250 * 0.023,
     );
     expect(r.items.find((i) => i.id === "r2")!.storage).toBeCloseTo(
-      240 * 0.0185,
+      240 * 0.015,
     );
     expect(r.items.find((i) => i.id === "r2")!.bandwidth).toBe(0);
     expect(r.egressGB).toBe(2441.40625);

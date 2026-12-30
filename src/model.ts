@@ -7,10 +7,13 @@ import {
   providers,
   rateLabels,
   planOf,
+  profileOf,
   defaultHostResources,
 } from "./catalog";
 import type { Kind, ServiceProfile } from "./catalog";
 import { parseRoute } from "./network";
+import { databaseEngine, readReplicaLimit } from "./database";
+import type { DatabaseTopology } from "./database";
 export { serviceIds, services } from "./catalog";
 export type { Kind, ServiceId } from "./catalog";
 export { estimate, tieredCost } from "./estimate";
@@ -33,6 +36,7 @@ export type StackNode = Node<
     kind: Kind;
     config: ServiceConfig;
     profile?: ServiceProfile;
+    database?: DatabaseTopology;
     cost?: number;
     detail?: string;
   },
@@ -159,6 +163,12 @@ export function makeNode(
       config: {
         ...defaultConfig,
         ...services[kind].plans[0]?.resources,
+        diskGB:
+          services[kind].plans[0]?.resources?.diskGB ??
+          Math.max(
+            defaultConfig.diskGB,
+            services[kind].plans[0]?.minimumDiskGB ?? 0,
+          ),
         nodeCount: kind === "eks" ? 3 : 1,
       },
     },
@@ -473,10 +483,68 @@ export function parseProject(value: unknown): Project {
         kind: n.data.kind,
         config,
         ...(profile ? { profile } : {}),
+        ...(Object.hasOwn(n.data, "database")
+          ? { database: parseDatabase(n.data.database) }
+          : {}),
       },
     };
   });
   if (!seen.has("users")) throw new Error("The audience service is missing.");
+  for (const node of nodes) {
+    const d = node.data.database;
+    if (!d) continue;
+    const primary = nodes.find((n) => n.id === d.primaryId);
+    if (
+      !databaseEngine(node) ||
+      node.data.config.nodeCount !== 1 ||
+      (d.role === "writer"
+        ? d.primaryId !== ""
+        : !primary ||
+          primary.id === node.id ||
+          primary.data.database?.role !== "writer" ||
+          databaseEngine(primary) !== databaseEngine(node))
+    )
+      throw Error("Saved database topology is invalid.");
+    if (
+      d.role === "standby" &&
+      services[node.data.kind].management !== "self-hosted"
+    )
+      throw Error("Managed HA must use a provider HA plan.");
+    if (
+      d.role === "read-replica" &&
+      ["azurepg", "azuremysql", "cloudsql"].includes(node.data.kind) &&
+      planOf(node.data.kind, profileOf(node)).haIncluded
+    )
+      throw Error(
+        "This planner models managed read replicas as single instances, not HA bundles.",
+      );
+    if (
+      d.role !== "writer" &&
+      services[node.data.kind].management === "managed" &&
+      primary?.data.kind !== node.data.kind
+    )
+      throw Error(
+        "Managed replicas must use the same database service as their primary.",
+      );
+    if (
+      d.role === "standby" &&
+      nodes.filter(
+        (n) =>
+          n.data.database?.role === "standby" &&
+          n.data.database.primaryId === d.primaryId,
+      ).length > 1
+    )
+      throw Error("Saved database has duplicate standbys.");
+    if (
+      d.role === "writer" &&
+      nodes.filter(
+        (n) =>
+          n.data.database?.primaryId === node.id &&
+          n.data.database.role === "read-replica",
+      ).length > readReplicaLimit(node)
+    )
+      throw Error("Saved database exceeds the direct read-replica limit.");
+  }
   const workload = { freeTier: p.workload.freeTier } as Workload;
   if (typeof workload.freeTier !== "boolean")
     throw new Error("Saved usage is invalid.");
@@ -516,6 +584,18 @@ export function parseProject(value: unknown): Project {
   return { version: 1, name: p.name, nodes, edges, workload };
 }
 
+function parseDatabase(value: unknown): DatabaseTopology {
+  if (!value || typeof value !== "object")
+    throw Error("Saved database topology is invalid.");
+  const d = value as DatabaseTopology;
+  if (
+    !["writer", "read-replica", "standby"].includes(d.role) ||
+    typeof d.primaryId !== "string" ||
+    d.primaryId.length > 100
+  )
+    throw Error("Saved database topology is invalid.");
+  return { role: d.role, primaryId: d.primaryId };
+}
 export function parseProfile(kind: Kind, value: unknown): ServiceProfile {
   if (!value || typeof value !== "object")
     throw new Error("Saved service plan is invalid.");
@@ -538,6 +618,11 @@ export function parseProfile(kind: Kind, value: unknown): ServiceProfile {
     viewerDelivery: p.viewerDelivery,
     rates: {},
   } as ServiceProfile;
+  if (p.standbyZone !== undefined) {
+    if (typeof p.standbyZone !== "string" || p.standbyZone.length > 100)
+      throw Error("Saved standby zone is invalid.");
+    result.standbyZone = p.standbyZone;
+  }
   for (const key of ["label", "region", "zone", "network"] as const) {
     if (
       typeof p[key] !== "string" ||

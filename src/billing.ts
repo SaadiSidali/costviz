@@ -4,9 +4,11 @@ import {
   services,
   regions,
   defaultHostResources,
+  pricingReviewDate,
 } from "./catalog";
 import type { UnitRates } from "./catalog";
 import type { Rates, StackNode } from "./model";
+import { canonicalZone, zoneChoices } from "./locations";
 
 export function unitRates(
   node: StackNode,
@@ -15,7 +17,8 @@ export function unitRates(
   const p = profileOf(node),
     plan = planOf(node.data.kind, p),
     c = node.data.config;
-  let base: Partial<UnitRates> = plan?.rates ?? {};
+  let base: Partial<UnitRates> =
+    plan?.references?.[p.region]?.rates ?? plan?.rates ?? {};
   if (plan?.legacy) {
     switch (node.data.kind) {
       case "s3":
@@ -98,12 +101,23 @@ export function isPlanning(node: StackNode): boolean {
     plan = planOf(node.data.kind, p);
   return (
     Object.keys(p.rates).length > 0 ||
+    (["AWS", "Azure", "Google Cloud"].includes(p.provider) &&
+      !zoneChoices(p.provider, p.region).some(
+        (z) => z.value === canonicalZone(p),
+      )) ||
+    (!!plan?.haIncluded &&
+      !!p.standbyZone &&
+      canonicalZone({ ...p, zone: p.standbyZone }) === canonicalZone(p)) ||
     (services[node.data.kind].billing === "host" &&
       hostSizing(node).multiplier > 1) ||
+    (!!plan?.references &&
+      (!plan.references[p.region] ||
+        plan.references[p.region].effective > pricingReviewDate ||
+        (services[node.data.kind].billing === "host" && !plan.resources))) ||
     (plan?.legacy
       ? ["postgres", "eks"].includes(node.data.kind)
       : !plan?.published) ||
-    p.region !== regions[p.provider][0]
+    (!plan?.references && p.region !== regions[p.provider][0])
   );
 }
 export function nodeLabel(node: StackNode): string {

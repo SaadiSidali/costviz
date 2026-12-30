@@ -1,6 +1,7 @@
 import { planOf, profileOf, services } from "./catalog";
 import { hostSizing, isPlanning, unitRates } from "./billing";
 import { networkEstimates } from "./network";
+import { databaseEngine, databaseRole, requiredDatabaseDisk } from "./database";
 import type { CostItem, Estimate, Project, Rates } from "./model";
 
 export function tieredCost(gb: number, tiers: [number, number][]): number {
@@ -266,7 +267,10 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
             c.nodeCount *
             hostSizing(n).multiplier *
             ((r.monthly ?? 0) + 730 * (r.hourly ?? 0));
-          storage = c.nodeCount * c.diskGB * (r.storage ?? 0);
+          storage =
+            c.nodeCount *
+            Math.max(c.diskGB, requiredDatabaseDisk(n, nodes)) *
+            (r.storage ?? 0);
           break;
         case "object": {
           const isBucket = s.category === "Storage";
@@ -340,7 +344,7 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
         case "vpc":
           break;
       }
-      const detail = `${p.label} · ${plan.name}${s.billing === "host" ? ` · ${c.vcpu} vCPU / ${c.ramGB} GB RAM${hostSizing(n).multiplier > 1 ? " · custom sizing" : ""}` : ""} · ${isPlanning(n) ? "planning estimate" : "reference rates"}`;
+      const detail = `${p.label} · ${plan.name}${databaseEngine(n) ? ` · ${databaseRole(n)}` : ""}${s.billing === "host" ? ` · ${c.vcpu} vCPU / ${c.ramGB} GB RAM${hostSizing(n).multiplier > 1 ? " · custom sizing" : ""}` : ""} · ${isPlanning(n) ? "planning estimate" : "reference rates"}`;
       return {
         id: n.id,
         kind,

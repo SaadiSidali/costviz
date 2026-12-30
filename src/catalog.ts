@@ -1,3 +1,5 @@
+import referenceSnapshot from "../public/provider-pricing.json";
+export const pricingReviewDate = referenceSnapshot.checkedAt;
 export const providers = [
   "AWS",
   "Azure",
@@ -48,6 +50,18 @@ export type Plan = {
   published?: boolean;
   note: string;
   legacy?: boolean;
+  haIncluded?: boolean;
+  minimumDiskGB?: number;
+  references?: Record<
+    string,
+    {
+      source: string;
+      checkedAt: string;
+      sku: string;
+      effective: string;
+      rates: Partial<UnitRates>;
+    }
+  >;
   resources?: { vcpu: number; ramGB: number; diskGB?: number };
 };
 export const defaultHostResources: NonNullable<Plan["resources"]> = {
@@ -1729,6 +1743,85 @@ export const catalog = {
 } satisfies Record<string, Definition>;
 export type ServiceId = keyof typeof catalog;
 export type Kind = ServiceId | "users";
+if (referenceSnapshot.currency !== "USD")
+  throw Error("Provider price currency must be USD.");
+for (const entry of referenceSnapshot.entries) {
+  const service = (catalog as Record<string, Definition>)[entry.service];
+  if (
+    !service ||
+    !/^[a-zA-Z0-9_-]+$/.test(entry.id) ||
+    !entry.region ||
+    !entry.name ||
+    !entry.sku ||
+    !/^https:\/\//.test(entry.source) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(entry.checkedAt) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(entry.effective) ||
+    Object.entries(entry.rates).some(
+      ([key, value]) =>
+        !Object.hasOwn(rateLabels, key) ||
+        typeof value !== "number" ||
+        !Number.isFinite(value) ||
+        value < 0,
+    )
+  )
+    throw Error("Provider price snapshot is invalid.");
+  const resources = "resources" in entry ? entry.resources : undefined;
+  if (
+    resources &&
+    (!Number.isInteger(resources.vcpu) ||
+      resources.vcpu < 1 ||
+      !Number.isFinite(resources.ramGB) ||
+      resources.ramGB <= 0 ||
+      ("diskGB" in resources && (resources.diskGB ?? 0) < 0))
+  )
+    throw Error("Provider price capacity is invalid.");
+  let selected = service.plans.find((p) => p.id === entry.id);
+  if (!selected) {
+    selected = {
+      id: entry.id,
+      name: entry.name,
+      rates: entry.rates,
+      note: entry.note,
+      published: true,
+      ...(resources ? { resources } : {}),
+      ...("haIncluded" in entry ? { haIncluded: entry.haIncluded } : {}),
+      ...("minimumDiskGB" in entry
+        ? { minimumDiskGB: entry.minimumDiskGB }
+        : {}),
+    };
+    service.plans.push(selected);
+  }
+  selected.references ??= Object.create(null) as NonNullable<
+    Plan["references"]
+  >;
+  selected.references[entry.region] = {
+    source: entry.source,
+    checkedAt: entry.checkedAt,
+    effective: entry.effective,
+    sku: entry.sku,
+    rates: entry.rates,
+  };
+}
+for (const service of Object.values(catalog) as Definition[]) {
+  const references = service.plans.filter(
+    (p) =>
+      p.references &&
+      Object.values(p.references).some((r) => r.effective <= pricingReviewDate),
+  );
+  references.sort(
+    (a, b) =>
+      Number(a.haIncluded ?? false) - Number(b.haIncluded ?? false) ||
+      Number(!a.id.startsWith("postgres")) -
+        Number(!b.id.startsWith("postgres")) ||
+      (a.rates.monthly ?? 0) +
+        730 * (a.rates.hourly ?? 0) -
+        ((b.rates.monthly ?? 0) + 730 * (b.rates.hourly ?? 0)),
+  );
+  service.plans = [
+    ...references,
+    ...service.plans.filter((p) => !references.includes(p)),
+  ];
+}
 export const serviceIds = Object.keys(catalog) as ServiceId[];
 export const services: Record<Kind, Definition> = {
   ...catalog,
@@ -1753,6 +1846,7 @@ export type ServiceProfile = {
   region: string;
   zone: string;
   network: string;
+  standbyZone?: string;
   viewerDelivery: boolean;
   rates: Partial<UnitRates>;
 };

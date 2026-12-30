@@ -16,6 +16,7 @@ function host() {
   const project = makeProject("blank");
   const node = makeNode("contabovps", { x: 0, y: 0 }, "vps");
   node.data.profile = defaultProfile("contabovps");
+  node.data.profile.plan = "vps4";
   project.nodes.push(node);
   return { project, node };
 }

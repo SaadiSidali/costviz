@@ -76,6 +76,8 @@ import {
 import type { Management } from "./catalog";
 import RichSelect from "./RichSelect";
 import { ToggleField } from "./SettingsField";
+import { addDatabaseReplicas, detachMissingPrimaries } from "./database";
+import DatabaseBadge from "./DatabaseBadge";
 import { providerChoices } from "./service-choices";
 import ManagementBadge from "./ManagementBadge";
 import TrafficEdge from "./TrafficEdge";
@@ -161,6 +163,7 @@ function ServiceNode({ id, data, selected }: NodeProps<StackNode>) {
       </div>
       <div className="node-detail">{data.detail}</div>
       <ManagementBadge kind={data.kind} />
+      <DatabaseBadge node={{ data }} />
       <div className="node-footer">
         <span>
           <i style={{ background: s.color }} />
@@ -327,7 +330,7 @@ export default function App() {
   const canvasRef = useRef<HTMLDivElement>(null);
   const flow = useReactFlow<StackNode>();
   const pricing = useQuery<Rates>({
-    queryKey: ["pricing", "2026-12-30"],
+    queryKey: ["pricing", "2026-12-30-regional-v2"],
     queryFn: async ({ signal }) => {
       const response = await fetch(`${import.meta.env.BASE_URL}pricing.json`, {
         signal,
@@ -487,7 +490,7 @@ export default function App() {
   function removeSelected() {
     setProject((p) => ({
       ...p,
-      nodes: p.nodes.filter((n) => n.id !== selected),
+      nodes: detachMissingPrimaries(p.nodes.filter((n) => n.id !== selected)),
       edges: p.edges
         .filter((e) => e.source !== selected && e.target !== selected)
         .map((e) =>
@@ -554,6 +557,7 @@ export default function App() {
                 ? "Audience"
                 : managementLabels[services[n.data.kind].management],
             config: n.data.config,
+            database: n.data.database,
             profile: n.data.profile,
           })),
         ),
@@ -848,7 +852,7 @@ export default function App() {
                   const ids = new Set(nextNodes.map((n) => n.id));
                   return {
                     ...p,
-                    nodes: nextNodes,
+                    nodes: detachMissingPrimaries(nextNodes),
                     edges: p.edges
                       .filter((e) => ids.has(e.source) && ids.has(e.target))
                       .map((e) =>
@@ -1561,8 +1565,34 @@ export default function App() {
             key={selectedNode.id}
             node={selectedNode}
             nodes={project.nodes}
+            edges={project.edges}
             rates={pricing.data}
             cost={result?.items.find((i) => i.id === selected)}
+            onAddReplica={(role, count) => {
+              try {
+                const next = addDatabaseReplicas(
+                  project,
+                  selectedNode.id,
+                  role,
+                  count,
+                  Array.from(
+                    { length: count },
+                    () => `db-${crypto.randomUUID()}`,
+                  ),
+                );
+                setProject(next);
+                setFitVersion((v) => v + 1);
+                setNotice(
+                  `${count} ${role === "standby" ? "standby" : "read replica(s)"} added. Set replication GB in Connections.`,
+                );
+              } catch (error) {
+                setNotice(
+                  error instanceof Error
+                    ? error.message
+                    : "Could not add replicas.",
+                );
+              }
+            }}
             onChange={(node) =>
               setProject((p) => ({
                 ...p,
@@ -1750,9 +1780,41 @@ export default function App() {
           <div className="pricing-meta">
             <Globe2 size={18} />
             <span>
-              US reference regions · USD · editable planning estimates
+              Regional references · USD · editable planning assumptions
             </span>
             <span>Snapshot: {pricing.data?.checkedAt ?? "loading"}</span>
+          </div>
+          <div className="pricing-coverage">
+            <h3>Published reference coverage</h3>
+            <p>
+              Regional SKU references are verified base rates, not complete
+              invoices. Other catalogue plans remain editable budgets.
+              Custom-host software needs your own hardware/hosting quote.
+              Account terms, setup, tax, backups, CPU credits, I/O and transfer
+              allowances may change the total.
+            </p>
+            <div>
+              {providerChoices.map(({ value: provider }) => {
+                const plans = serviceIds
+                  .filter((id) => services[id].provider === provider)
+                  .flatMap((id) => services[id].plans);
+                const references = plans.filter((p) => p.references);
+                return (
+                  <p key={provider}>
+                    <strong>{provider}</strong>
+                    <span>
+                      {references.length} SKU references ·{" "}
+                      {plans.length - references.length} other plans / budgets
+                    </span>
+                  </p>
+                );
+              })}
+            </div>
+            <p>
+              R2: $0.015/GB-month for existing subscriptions before 2027-01-01
+              until 2027-03-15. New subscriptions from 2027-01-01 use $0.0185;
+              choose that announced plan explicitly.
+            </p>
           </div>
           <div className="assumptions-grid">
             <section>
@@ -1902,7 +1964,7 @@ export default function App() {
                   Drag a service from the library, or press Ctrl+K (Cmd+K on
                   Mac) to find a service. Choose it, then click anywhere on the
                   canvas to place it. Enter places at the cursor; Escape
-                  cancels. Each service can be added once.
+                  cancels. Add multiple instances to model separate resources.
                 </p>
               </section>
             </div>

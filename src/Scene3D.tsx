@@ -8,6 +8,7 @@ import { nodeLabel } from "./billing";
 import type { Kind, StackNode } from "./model";
 import { ServiceIcon } from "./ServiceIcon";
 import ManagementBadge from "./ManagementBadge";
+import DatabaseBadge from "./DatabaseBadge";
 import type { RouteEstimate } from "./network";
 import {
   ingressColors,
@@ -404,6 +405,7 @@ export default function Scene3D({
             <ServiceIcon kind={n.data.kind} small />
             <strong>{nodeLabel(n)}</strong>
             <ManagementBadge kind={n.data.kind} />
+            <DatabaseBadge node={n} />
             <span>
               {n.data.kind === "users"
                 ? n.data.detail?.split(" people")[0] + " people"

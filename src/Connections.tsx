@@ -145,6 +145,15 @@ export default function Connections({
             <span className="pricing-status planning">
               {r?.classification ?? "Planning estimate"}
             </span>
+            {c.purpose === "replication" && (
+              <p className="database-note">
+                Database replication path. Enter WAL/binlog GB per month,
+                including initial copy if relevant. Same-region RDS replication
+                is transfer-free; self-hosted cross-zone paths and cross-region
+                replication can incur fees. This traffic is additional to
+                application requests.
+              </p>
+            )}
             <div className="route-ingress-cards">
               {(["forward", "return"] as const).map((direction) => {
                 const lane = ingressLane(r, direction),

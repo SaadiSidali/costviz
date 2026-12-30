@@ -255,25 +255,25 @@ describe("expanded catalogue and saved deployments", () => {
   });
 });
 describe("network transfer and processing", () => {
-  it("makes same-zone private traffic free and charges both AWS cross-zone endpoints", () => {
+  it("makes same-zone private traffic free and charges the EC2 endpoint for RDS cross-zone traffic", () => {
     const a = instance("ec2"),
       b = instance("rds");
     const p = routeProject(a, b);
     expect(estimate(p, rates).routes[0].total).toBe(0);
     b.data.profile!.zone = "b";
     const r = estimate(p, rates).routes[0];
-    expect(r.egress).toBeCloseTo(1.2);
-    expect(r.ingress).toBeCloseTo(1.2);
-    expect(r.total).toBeCloseTo(2.4);
+    expect(r.egress).toBeCloseTo(1);
+    expect(r.ingress).toBeCloseTo(0.2);
+    expect(r.total).toBeCloseTo(1.2);
   });
   it("uses Google sender-only cross-zone rates and private cross-region estimates", () => {
     const a = instance("gce"),
       b = instance("cloudsql");
     b.data.profile!.zone = "b";
     const p = routeProject(a, b);
-    expect(estimate(p, rates).routes[0].total).toBeCloseTo(1.2);
+    expect(estimate(p, rates).routes[0].total).toBeCloseTo(1);
     b.data.profile!.region = "us-east1";
-    expect(estimate(p, rates).routes[0].total).toBeCloseTo(2.4);
+    expect(estimate(p, rates).routes[0].total).toBeCloseTo(4.4);
   });
   it("never treats identical VPC names across cloud providers as a free network", () => {
     const p = routeProject(instance("ec2"), instance("azurepg"), {
@@ -319,8 +319,8 @@ describe("network transfer and processing", () => {
       baseline.items.reduce((sum, i) => sum + i.total, 0),
     );
     nat.data.profile!.zone = "b";
-    expect(estimate(p, rates).routes[0].egress).toBeCloseTo(2.4);
-    expect(estimate(p, rates).routes[0].ingress).toBeCloseTo(2.4);
+    expect(estimate(p, rates).routes[0].egress).toBeCloseTo(2.2);
+    expect(estimate(p, rates).routes[0].ingress).toBeCloseTo(1.4);
   });
   it("charges endpoint processing once when it is also the selected route gateway", () => {
     const a = instance("ec2"),

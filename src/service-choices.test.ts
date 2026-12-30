@@ -7,7 +7,7 @@ describe("rich choice details", () => {
     const text = planHighlights(services.contabovps.plans[0]);
     expect(text).toContain("4 vCPU · 8 GB RAM");
     expect(text).toContain("100 GB SSD");
-    expect(text).toContain("$7.00/mo base");
+    expect(text).toContain("$7.70/mo base");
     expect(text).toContain("No internet egress fee");
   });
   it("converts a base hourly rate at 730 hours and keeps disk/transfer separate", () => {

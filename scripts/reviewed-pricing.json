@@ -1,0 +1,49 @@
+{
+  "checkedAt": "2026-12-30",
+  "cloudsql": {
+    "source": "https://cloud.google.com/sql/pricing",
+    "region": "us-central1",
+    "cpuHourly": 0.0413,
+    "ramGiBHourly": 0.007,
+    "ssdGiBMonth": 0.17,
+    "internetEgressGiB": 0.19,
+    "note": "Enterprise edition, N2, Iowa. Two vCPU and 8 GiB RAM; SSD billed per GiB-month. HA doubles CPU, RAM and SSD rates. Backups, PITR, IP, I/O, DNS and extended support are additional. Read replicas are separately billed instances."
+  },
+  "contabo": {
+    "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+    "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote.",
+    "vps": [
+      [4, 7.7, 4, 8, 100],
+      [6, 9.95, 6, 12, 200],
+      [8, 18.6, 8, 24, 300],
+      [12, 32.4, 12, 48, 400],
+      [16, 48, 16, 64, 500],
+      [18, 62.4, 18, 96, 600]
+    ],
+    "plus": [
+      [4, 16.25],
+      [6, 23],
+      [8, 42],
+      [12, 71],
+      [16, 95],
+      [18, 119]
+    ],
+    "vds": [
+      ["S", 65, 6, 24, 180],
+      ["M", 81.5, 8, 32, 240],
+      ["L", 115, 12, 48, 360],
+      ["XL", 155],
+      ["XXL", 227]
+    ]
+  },
+  "cloudflare": {
+    "source": "https://developers.cloudflare.com/r2/pricing/",
+    "currentStorage": 0.015,
+    "newSubscriptionStorage2027": 0.0185,
+    "readPerMillion": 0.36,
+    "writePerMillion": 4.5,
+    "freeStorage": 10,
+    "freeReads": 10000000,
+    "freeWrites": 1000000
+  }
+}

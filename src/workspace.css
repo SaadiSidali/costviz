@@ -1411,6 +1411,115 @@
   line-height: 1.6;
   color: #625d73;
 }
+.database-topology,
+.pricing-coverage {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  background: #f8f6fc;
+  border: 1px solid #ded4ea;
+  border-radius: 11px;
+  min-width: 0;
+}
+.database-topology > strong {
+  font-size: 13px;
+  color: #4e3c63;
+}
+.database-topology p,
+.database-topology > small,
+.pricing-coverage > p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #675675;
+}
+.database-members {
+  display: grid;
+  gap: 8px;
+}
+.database-members > div {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid #e5dcef;
+  border-radius: 8px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.database-members span,
+.database-members small {
+  font-size: 11px;
+  color: #685579;
+}
+.database-members strong {
+  font-size: 12px;
+  color: #493753;
+}
+.database-note {
+  padding: 11px;
+  border: 1px solid #ead4b4;
+  border-radius: 8px;
+  background: #fff7e9;
+  color: #765328;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.database-role {
+  margin-left: 5px;
+  color: #355d8b;
+  background: #eef5ff;
+  border-color: #cbdcf1;
+}
+.database-role.role-standby {
+  color: #775b33;
+  background: #fff5e4;
+  border-color: #e7d3b3;
+}
+.pricing-reference {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #eff7f2;
+  color: #3b6554;
+  font-size: 11px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.pricing-reference a {
+  color: #355a49;
+  text-decoration: underline;
+}
+.pricing-coverage {
+  margin-bottom: 22px;
+}
+.pricing-coverage h3 {
+  margin: 0;
+  font-size: 15px;
+  color: #4e3c63;
+}
+.pricing-coverage > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 9px;
+}
+.pricing-coverage > div > p {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #e3dbea;
+  border-radius: 8px;
+  background: #fff;
+}
+.pricing-coverage strong {
+  font-size: 12px;
+  color: #4e3c63;
+}
+.pricing-coverage span {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #675675;
+}
 .comparison-instance-info {
   display: grid;
   gap: 5px;

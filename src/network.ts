@@ -2,12 +2,14 @@ import { profileOf, services } from "./catalog";
 import { unitRates } from "./billing";
 import type { Edge } from "@xyflow/react";
 import type { Project, Rates, StackNode } from "./model";
+import { canonicalZone } from "./locations";
 
 export type RouteConfig = {
   mode: "auto" | "private" | "public";
   forwardGB: number;
   returnGB: number;
   via: string;
+  purpose?: "replication";
   egressRate?: number;
   ingressRate?: number;
   returnEgressRate?: number;
@@ -50,6 +52,7 @@ export function routeOf(edge: Edge): RouteConfig {
   };
 }
 function internetOut(node: StackNode): number {
+  if (node.data.kind === "cloudsql") return 0.19;
   switch (profileOf(node).provider) {
     case "AWS":
       return 0.09;
@@ -72,6 +75,7 @@ function transfer(
   to: StackNode,
   mode: RouteConfig["mode"],
   rates: Rates,
+  replication = false,
 ) {
   const a = profileOf(from),
     b = profileOf(to);
@@ -95,6 +99,29 @@ function transfer(
     };
   if (a.provider !== b.provider)
     return { out: egress, incoming: ingress, classification: "Cross-provider" };
+  if (
+    replication &&
+    from.data.kind === "rds" &&
+    to.data.kind === "rds" &&
+    a.region === b.region
+  )
+    return {
+      out: 0,
+      incoming: 0,
+      classification: "RDS · same-region replication included",
+    };
+  if (
+    from.data.kind === "cloudsql" &&
+    ["cloudsql", "gce"].includes(to.data.kind)
+  )
+    return {
+      out: a.region === b.region ? 0 : 0.12,
+      incoming: ingress,
+      classification:
+        a.region === b.region
+          ? "Cloud SQL · same-region transfer"
+          : "Cloud SQL · cross-region replication",
+    };
   if (a.provider === "Contabo" || a.provider === "Hetzner") {
     const sameZone =
       a.provider === "Contabo"
@@ -153,10 +180,11 @@ function transfer(
       incoming: ingress,
       classification: "Same-region object service",
     };
-  if (a.zone !== b.zone)
+  if (canonicalZone(a) !== canonicalZone(b))
     return {
-      out: a.provider === "Azure" ? 0 : 0.01,
-      incoming: ingress + (a.provider === "AWS" ? 0.01 : 0),
+      out: a.provider === "Azure" || from.data.kind === "rds" ? 0 : 0.01,
+      incoming:
+        ingress + (a.provider === "AWS" && to.data.kind !== "rds" ? 0.01 : 0),
       classification: "Private · cross-zone",
     };
   return { out: 0, incoming: ingress, classification: "Private · same zone" };
@@ -216,18 +244,21 @@ export function networkEstimates(
       gateway = project.nodes.find(
         (n) => n.id === c.via && n.id !== from.id && n.id !== to.id,
       );
+    const replication =
+      to.data.database?.primaryId === from.id ||
+      from.data.database?.primaryId === to.id;
     const legs = gateway
       ? [
           transfer(from, gateway, c.mode, rates),
           transfer(gateway, to, c.mode, rates),
         ]
-      : [transfer(from, to, c.mode, rates)];
+      : [transfer(from, to, c.mode, rates, replication)];
     const back = gateway
       ? [
           transfer(to, gateway, c.mode, rates),
           transfer(gateway, from, c.mode, rates),
         ]
-      : [transfer(to, from, c.mode, rates)];
+      : [transfer(to, from, c.mode, rates, replication)];
     const f = {
       out: legs.reduce((s, leg) => s + leg.out, 0),
       incoming: legs.reduce((s, leg) => s + leg.incoming, 0),
@@ -377,6 +408,11 @@ export function parseRoute(
     forwardGB: c.forwardGB,
     returnGB: c.returnGB,
   };
+  if (c.purpose !== undefined) {
+    if (c.purpose !== "replication")
+      throw Error("Saved route purpose is invalid.");
+    result.purpose = c.purpose;
+  }
   for (const key of [
     "forwardGB",
     "returnGB",

@@ -236,6 +236,7 @@ export default function Comparison({
                 ? "Audience"
                 : managementLabels[services[n.data.kind].management],
             config: n.data.config,
+            database: n.data.database,
             instance: n.id,
             deployment: n.data.profile,
           })),
@@ -248,6 +249,7 @@ export default function Comparison({
                 ? "Audience"
                 : managementLabels[services[n.data.kind].management],
             config: n.data.config,
+            database: n.data.database,
             instance: n.id,
             deployment: n.data.profile,
           })),

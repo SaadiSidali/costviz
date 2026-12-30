@@ -99,7 +99,7 @@ describe("provider ownership and plans", () => {
     n.data.config.nodeCount = 3;
     p.nodes.push(n);
     const item = estimate(p, rates).items[0];
-    expect(item.compute).toBe(15);
+    expect(item.compute).toBeCloseTo(19.47);
     expect(item.storage).toBe(0);
     n.data.profile!.plan = "medium";
     expect(estimate(p, rates).items[0].total).toBe(30);

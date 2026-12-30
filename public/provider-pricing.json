@@ -1,0 +1,2102 @@
+{
+  "checkedAt": "2026-12-30",
+  "currency": "USD",
+  "note": "Scoped published base references, not an exhaustive live catalogue or invoice. Unknown SKUs/regions remain editable planning budgets. Manual web-reviewed entries retain their review date on refresh.",
+  "entries": [
+    {
+      "service": "azuremysql",
+      "id": "d2ds-v5-ha",
+      "name": "MySQL · D2ds v5 · HA + standby",
+      "region": "eastus",
+      "rates": {
+        "hourly": 0.342,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Azure%20Database%20for%20MySQL'%20and%20armRegionName%20eq%20'eastus'%20and%20priceType%20eq%20'Consumption'",
+      "sku": "7c65361e-7bb4-5985-8454-35afdc77ff95",
+      "checkedAt": "2026-12-30",
+      "effective": "2025-07-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 32,
+      "haIncluded": true,
+      "note": "Flexible Server General Purpose, D2ds v5, 2 vCore / 8 GiB. HA derives primary + identical standby compute/storage; do not double-bill it. Backups, IOPS, IP/network, licenses, support and tax are additional. Replicas are separately billed. Zone/HA support and quotas must be checked."
+    },
+    {
+      "service": "azuremysql",
+      "id": "d2ds-v5-ha",
+      "name": "MySQL · D2ds v5 · HA + standby",
+      "region": "westeurope",
+      "rates": {
+        "hourly": 0.406,
+        "storage": 0.2738,
+        "ingress": 0
+      },
+      "source": "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Azure%20Database%20for%20MySQL'%20and%20armRegionName%20eq%20'westeurope'%20and%20priceType%20eq%20'Consumption'",
+      "sku": "8d57c5b7-fecb-5b78-a693-fcc9813cacc7",
+      "checkedAt": "2026-12-30",
+      "effective": "2025-07-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 32,
+      "haIncluded": true,
+      "note": "Flexible Server General Purpose, D2ds v5, 2 vCore / 8 GiB. HA derives primary + identical standby compute/storage; do not double-bill it. Backups, IOPS, IP/network, licenses, support and tax are additional. Replicas are separately billed. Zone/HA support and quotas must be checked."
+    },
+    {
+      "service": "azuremysql",
+      "id": "d2ds-v5-ha",
+      "name": "MySQL · D2ds v5 · HA + standby",
+      "region": "westus2",
+      "rates": {
+        "hourly": 0.342,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Azure%20Database%20for%20MySQL'%20and%20armRegionName%20eq%20'westus2'%20and%20priceType%20eq%20'Consumption'",
+      "sku": "64d99bf2-ce6c-56c3-8f9f-2e5989e9f941",
+      "checkedAt": "2026-12-30",
+      "effective": "2025-07-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 32,
+      "haIncluded": true,
+      "note": "Flexible Server General Purpose, D2ds v5, 2 vCore / 8 GiB. HA derives primary + identical standby compute/storage; do not double-bill it. Backups, IOPS, IP/network, licenses, support and tax are additional. Replicas are separately billed. Zone/HA support and quotas must be checked."
+    },
+    {
+      "service": "azuremysql",
+      "id": "d2ds-v5",
+      "name": "MySQL · D2ds v5 · Single server",
+      "region": "eastus",
+      "rates": {
+        "hourly": 0.171,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Azure%20Database%20for%20MySQL'%20and%20armRegionName%20eq%20'eastus'%20and%20priceType%20eq%20'Consumption'",
+      "sku": "7c65361e-7bb4-5985-8454-35afdc77ff95",
+      "checkedAt": "2026-12-30",
+      "effective": "2025-07-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 32,
+      "haIncluded": false,
+      "note": "Flexible Server General Purpose, D2ds v5, 2 vCore / 8 GiB. HA derives primary + identical standby compute/storage; do not double-bill it. Backups, IOPS, IP/network, licenses, support and tax are additional. Replicas are separately billed. Zone/HA support and quotas must be checked."
+    },
+    {
+      "service": "azuremysql",
+      "id": "d2ds-v5",
+      "name": "MySQL · D2ds v5 · Single server",
+      "region": "westeurope",
+      "rates": {
+        "hourly": 0.203,
+        "storage": 0.1369,
+        "ingress": 0
+      },
+      "source": "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Azure%20Database%20for%20MySQL'%20and%20armRegionName%20eq%20'westeurope'%20and%20priceType%20eq%20'Consumption'",
+      "sku": "8d57c5b7-fecb-5b78-a693-fcc9813cacc7",
+      "checkedAt": "2026-12-30",
+      "effective": "2025-07-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 32,
+      "haIncluded": false,
+      "note": "Flexible Server General Purpose, D2ds v5, 2 vCore / 8 GiB. HA derives primary + identical standby compute/storage; do not double-bill it. Backups, IOPS, IP/network, licenses, support and tax are additional. Replicas are separately billed. Zone/HA support and quotas must be checked."
+    },
+    {
+      "service": "azuremysql",
+      "id": "d2ds-v5",
+      "name": "MySQL · D2ds v5 · Single server",
+      "region": "westus2",
+      "rates": {
+        "hourly": 0.171,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Azure%20Database%20for%20MySQL'%20and%20armRegionName%20eq%20'westus2'%20and%20priceType%20eq%20'Consumption'",
+      "sku": "64d99bf2-ce6c-56c3-8f9f-2e5989e9f941",
+      "checkedAt": "2026-12-30",
+      "effective": "2025-07-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 32,
+      "haIncluded": false,
+      "note": "Flexible Server General Purpose, D2ds v5, 2 vCore / 8 GiB. HA derives primary + identical standby compute/storage; do not double-bill it. Backups, IOPS, IP/network, licenses, support and tax are additional. Replicas are separately billed. Zone/HA support and quotas must be checked."
+    },
+    {
+      "service": "azurepg",
+      "id": "d2ds-v5-ha",
+      "name": "PostgreSQL · D2ds v5 · HA + standby",
+      "region": "eastus",
+      "rates": {
+        "hourly": 0.356,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Azure%20Database%20for%20PostgreSQL'%20and%20armRegionName%20eq%20'eastus'%20and%20priceType%20eq%20'Consumption'",
+      "sku": "71f7052a-b259-5928-b57b-d6fbbc1c8cd1",
+      "checkedAt": "2026-12-30",
+      "effective": "2023-03-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 32,
+      "haIncluded": true,
+      "note": "Flexible Server General Purpose, D2ds v5, 2 vCore / 8 GiB. HA derives primary + identical standby compute/storage; do not double-bill it. Backups, IOPS, IP/network, licenses, support and tax are additional. Replicas are separately billed. Zone/HA support and quotas must be checked."
+    },
+    {
+      "service": "azurepg",
+      "id": "d2ds-v5-ha",
+      "name": "PostgreSQL · D2ds v5 · HA + standby",
+      "region": "westeurope",
+      "rates": {
+        "hourly": 0.424,
+        "storage": 0.2738,
+        "ingress": 0
+      },
+      "source": "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Azure%20Database%20for%20PostgreSQL'%20and%20armRegionName%20eq%20'westeurope'%20and%20priceType%20eq%20'Consumption'",
+      "sku": "ea089c83-8390-5aa1-ba63-de098e2b8475",
+      "checkedAt": "2026-12-30",
+      "effective": "2023-03-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 32,
+      "haIncluded": true,
+      "note": "Flexible Server General Purpose, D2ds v5, 2 vCore / 8 GiB. HA derives primary + identical standby compute/storage; do not double-bill it. Backups, IOPS, IP/network, licenses, support and tax are additional. Replicas are separately billed. Zone/HA support and quotas must be checked."
+    },
+    {
+      "service": "azurepg",
+      "id": "d2ds-v5-ha",
+      "name": "PostgreSQL · D2ds v5 · HA + standby",
+      "region": "westus2",
+      "rates": {
+        "hourly": 0.356,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Azure%20Database%20for%20PostgreSQL'%20and%20armRegionName%20eq%20'westus2'%20and%20priceType%20eq%20'Consumption'",
+      "sku": "541cdf7c-414a-5bba-b00c-c9d11c3ce307",
+      "checkedAt": "2026-12-30",
+      "effective": "2023-03-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 32,
+      "haIncluded": true,
+      "note": "Flexible Server General Purpose, D2ds v5, 2 vCore / 8 GiB. HA derives primary + identical standby compute/storage; do not double-bill it. Backups, IOPS, IP/network, licenses, support and tax are additional. Replicas are separately billed. Zone/HA support and quotas must be checked."
+    },
+    {
+      "service": "azurepg",
+      "id": "d2ds-v5",
+      "name": "PostgreSQL · D2ds v5 · Single server",
+      "region": "eastus",
+      "rates": {
+        "hourly": 0.178,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Azure%20Database%20for%20PostgreSQL'%20and%20armRegionName%20eq%20'eastus'%20and%20priceType%20eq%20'Consumption'",
+      "sku": "71f7052a-b259-5928-b57b-d6fbbc1c8cd1",
+      "checkedAt": "2026-12-30",
+      "effective": "2023-03-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 32,
+      "haIncluded": false,
+      "note": "Flexible Server General Purpose, D2ds v5, 2 vCore / 8 GiB. HA derives primary + identical standby compute/storage; do not double-bill it. Backups, IOPS, IP/network, licenses, support and tax are additional. Replicas are separately billed. Zone/HA support and quotas must be checked."
+    },
+    {
+      "service": "azurepg",
+      "id": "d2ds-v5",
+      "name": "PostgreSQL · D2ds v5 · Single server",
+      "region": "westeurope",
+      "rates": {
+        "hourly": 0.212,
+        "storage": 0.1369,
+        "ingress": 0
+      },
+      "source": "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Azure%20Database%20for%20PostgreSQL'%20and%20armRegionName%20eq%20'westeurope'%20and%20priceType%20eq%20'Consumption'",
+      "sku": "ea089c83-8390-5aa1-ba63-de098e2b8475",
+      "checkedAt": "2026-12-30",
+      "effective": "2023-03-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 32,
+      "haIncluded": false,
+      "note": "Flexible Server General Purpose, D2ds v5, 2 vCore / 8 GiB. HA derives primary + identical standby compute/storage; do not double-bill it. Backups, IOPS, IP/network, licenses, support and tax are additional. Replicas are separately billed. Zone/HA support and quotas must be checked."
+    },
+    {
+      "service": "azurepg",
+      "id": "d2ds-v5",
+      "name": "PostgreSQL · D2ds v5 · Single server",
+      "region": "westus2",
+      "rates": {
+        "hourly": 0.178,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Azure%20Database%20for%20PostgreSQL'%20and%20armRegionName%20eq%20'westus2'%20and%20priceType%20eq%20'Consumption'",
+      "sku": "541cdf7c-414a-5bba-b00c-c9d11c3ce307",
+      "checkedAt": "2026-12-30",
+      "effective": "2023-03-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 32,
+      "haIncluded": false,
+      "note": "Flexible Server General Purpose, D2ds v5, 2 vCore / 8 GiB. HA derives primary + identical standby compute/storage; do not double-bill it. Backups, IOPS, IP/network, licenses, support and tax are additional. Replicas are separately billed. Zone/HA support and quotas must be checked."
+    },
+    {
+      "service": "cloudsql",
+      "id": "mysql-n2-2-8-ha",
+      "name": "MySQL · Enterprise N2 2 vCPU / 8 GiB · HA",
+      "region": "us-central1",
+      "rates": {
+        "hourly": 0.2772,
+        "storage": 0.34,
+        "ingress": 0,
+        "egress": 0.19
+      },
+      "source": "https://cloud.google.com/sql/pricing",
+      "sku": "N2 custom 2 vCPU / 8 GiB",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 10,
+      "haIncluded": true,
+      "note": "Enterprise edition, N2, Iowa. Two vCPU and 8 GiB RAM; SSD billed per GiB-month. HA doubles CPU, RAM and SSD rates. Backups, PITR, IP, I/O, DNS and extended support are additional. Read replicas are separately billed instances."
+    },
+    {
+      "service": "cloudsql",
+      "id": "mysql-n2-2-8",
+      "name": "MySQL · Enterprise N2 2 vCPU / 8 GiB · Zonal",
+      "region": "us-central1",
+      "rates": {
+        "hourly": 0.1386,
+        "storage": 0.17,
+        "ingress": 0,
+        "egress": 0.19
+      },
+      "source": "https://cloud.google.com/sql/pricing",
+      "sku": "N2 custom 2 vCPU / 8 GiB",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 10,
+      "haIncluded": false,
+      "note": "Enterprise edition, N2, Iowa. Two vCPU and 8 GiB RAM; SSD billed per GiB-month. HA doubles CPU, RAM and SSD rates. Backups, PITR, IP, I/O, DNS and extended support are additional. Read replicas are separately billed instances."
+    },
+    {
+      "service": "cloudsql",
+      "id": "postgres-n2-2-8-ha",
+      "name": "PostgreSQL · Enterprise N2 2 vCPU / 8 GiB · HA",
+      "region": "us-central1",
+      "rates": {
+        "hourly": 0.2772,
+        "storage": 0.34,
+        "ingress": 0,
+        "egress": 0.19
+      },
+      "source": "https://cloud.google.com/sql/pricing",
+      "sku": "N2 custom 2 vCPU / 8 GiB",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 10,
+      "haIncluded": true,
+      "note": "Enterprise edition, N2, Iowa. Two vCPU and 8 GiB RAM; SSD billed per GiB-month. HA doubles CPU, RAM and SSD rates. Backups, PITR, IP, I/O, DNS and extended support are additional. Read replicas are separately billed instances."
+    },
+    {
+      "service": "cloudsql",
+      "id": "postgres-n2-2-8",
+      "name": "PostgreSQL · Enterprise N2 2 vCPU / 8 GiB · Zonal",
+      "region": "us-central1",
+      "rates": {
+        "hourly": 0.1386,
+        "storage": 0.17,
+        "ingress": 0,
+        "egress": 0.19
+      },
+      "source": "https://cloud.google.com/sql/pricing",
+      "sku": "N2 custom 2 vCPU / 8 GiB",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 8
+      },
+      "minimumDiskGB": 10,
+      "haIncluded": false,
+      "note": "Enterprise edition, N2, Iowa. Two vCPU and 8 GiB RAM; SSD billed per GiB-month. HA doubles CPU, RAM and SSD rates. Backups, PITR, IP, I/O, DNS and extended support are additional. Read replicas are separately billed instances."
+    },
+    {
+      "service": "contaboperformance",
+      "id": "official-12",
+      "name": "Cloud VPS Plus 12 · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 71,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VPS Plus 12",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contaboperformance",
+      "id": "official-16",
+      "name": "Cloud VPS Plus 16 · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 95,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VPS Plus 16",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contaboperformance",
+      "id": "official-18",
+      "name": "Cloud VPS Plus 18 · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 119,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VPS Plus 18",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contaboperformance",
+      "id": "official-4",
+      "name": "Cloud VPS Plus 4 · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 16.25,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VPS Plus 4",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contaboperformance",
+      "id": "official-6",
+      "name": "Cloud VPS Plus 6 · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 23,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VPS Plus 6",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contaboperformance",
+      "id": "official-8",
+      "name": "Cloud VPS Plus 8 · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 42,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VPS Plus 8",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contabovds",
+      "id": "official-l",
+      "name": "Cloud VDS L · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 115,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VDS L",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 12,
+        "ramGB": 48,
+        "diskGB": 360
+      },
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contabovds",
+      "id": "official-m",
+      "name": "Cloud VDS M · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 81.5,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VDS M",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 8,
+        "ramGB": 32,
+        "diskGB": 240
+      },
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contabovds",
+      "id": "official-s",
+      "name": "Cloud VDS S · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 65,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VDS S",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 6,
+        "ramGB": 24,
+        "diskGB": 180
+      },
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contabovds",
+      "id": "official-xl",
+      "name": "Cloud VDS XL · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 155,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VDS XL",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contabovds",
+      "id": "official-xxl",
+      "name": "Cloud VDS XXL · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 227,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VDS XXL",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contabovps",
+      "id": "official-12",
+      "name": "Cloud VPS 12 · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 32.4,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VPS 12",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 12,
+        "ramGB": 48,
+        "diskGB": 400
+      },
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contabovps",
+      "id": "official-16",
+      "name": "Cloud VPS 16 · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 48,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VPS 16",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 16,
+        "ramGB": 64,
+        "diskGB": 500
+      },
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contabovps",
+      "id": "official-18",
+      "name": "Cloud VPS 18 · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 62.4,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VPS 18",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 18,
+        "ramGB": 96,
+        "diskGB": 600
+      },
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contabovps",
+      "id": "official-4",
+      "name": "Cloud VPS 4 · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 7.7,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VPS 4",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 4,
+        "ramGB": 8,
+        "diskGB": 100
+      },
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contabovps",
+      "id": "official-6",
+      "name": "Cloud VPS 6 · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 9.95,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VPS 6",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 6,
+        "ramGB": 12,
+        "diskGB": 200
+      },
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "contabovps",
+      "id": "official-8",
+      "name": "Cloud VPS 8 · USD monthly contract",
+      "region": "EU",
+      "rates": {
+        "monthly": 18.6,
+        "hourly": 0,
+        "storage": 0,
+        "egress": 0,
+        "ingress": 0
+      },
+      "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
+      "sku": "Cloud VPS 8",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 8,
+        "ramGB": 24,
+        "diskGB": 300
+      },
+      "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
+    },
+    {
+      "service": "hetznerarm",
+      "id": "cax11",
+      "name": "CAX11 · published monthly cap · IPv6",
+      "region": "fsn1",
+      "rates": {
+        "monthly": 6.99,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_111",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4,
+        "diskGB": 40
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznerarm",
+      "id": "cax11",
+      "name": "CAX11 · published monthly cap · IPv6",
+      "region": "hel1",
+      "rates": {
+        "monthly": 6.99,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_111",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4,
+        "diskGB": 40
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznerarm",
+      "id": "cax11",
+      "name": "CAX11 · published monthly cap · IPv6",
+      "region": "nbg1",
+      "rates": {
+        "monthly": 6.99,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_111",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4,
+        "diskGB": 40
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznerarm",
+      "id": "cax21",
+      "name": "CAX21 · published monthly cap · IPv6",
+      "region": "fsn1",
+      "rates": {
+        "monthly": 12.49,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_112",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 4,
+        "ramGB": 8,
+        "diskGB": 80
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznerarm",
+      "id": "cax21",
+      "name": "CAX21 · published monthly cap · IPv6",
+      "region": "hel1",
+      "rates": {
+        "monthly": 12.49,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_112",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 4,
+        "ramGB": 8,
+        "diskGB": 80
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznerarm",
+      "id": "cax21",
+      "name": "CAX21 · published monthly cap · IPv6",
+      "region": "nbg1",
+      "rates": {
+        "monthly": 12.49,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_112",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 4,
+        "ramGB": 8,
+        "diskGB": 80
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznerarm",
+      "id": "cax31",
+      "name": "CAX31 · published monthly cap · IPv6",
+      "region": "fsn1",
+      "rates": {
+        "monthly": 24.99,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_113",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 8,
+        "ramGB": 16,
+        "diskGB": 160
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznerarm",
+      "id": "cax31",
+      "name": "CAX31 · published monthly cap · IPv6",
+      "region": "hel1",
+      "rates": {
+        "monthly": 24.99,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_113",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 8,
+        "ramGB": 16,
+        "diskGB": 160
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznerarm",
+      "id": "cax31",
+      "name": "CAX31 · published monthly cap · IPv6",
+      "region": "nbg1",
+      "rates": {
+        "monthly": 24.99,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_113",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 8,
+        "ramGB": 16,
+        "diskGB": 160
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznerarm",
+      "id": "cax41",
+      "name": "CAX41 · published monthly cap · IPv6",
+      "region": "fsn1",
+      "rates": {
+        "monthly": 48.49,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_114",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 16,
+        "ramGB": 32,
+        "diskGB": 320
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznerarm",
+      "id": "cax41",
+      "name": "CAX41 · published monthly cap · IPv6",
+      "region": "hel1",
+      "rates": {
+        "monthly": 48.49,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_114",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 16,
+        "ramGB": 32,
+        "diskGB": 320
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznerarm",
+      "id": "cax41",
+      "name": "CAX41 · published monthly cap · IPv6",
+      "region": "nbg1",
+      "rates": {
+        "monthly": 48.49,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_114",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 16,
+        "ramGB": 32,
+        "diskGB": 320
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznercloud",
+      "id": "cx23",
+      "name": "CX23 · published monthly cap · IPv6",
+      "region": "fsn1",
+      "rates": {
+        "monthly": 6.49,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_132",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4,
+        "diskGB": 40
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznercloud",
+      "id": "cx23",
+      "name": "CX23 · published monthly cap · IPv6",
+      "region": "hel1",
+      "rates": {
+        "monthly": 6.49,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_132",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4,
+        "diskGB": 40
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznercloud",
+      "id": "cx23",
+      "name": "CX23 · published monthly cap · IPv6",
+      "region": "nbg1",
+      "rates": {
+        "monthly": 6.49,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_132",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4,
+        "diskGB": 40
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznercloud",
+      "id": "cx33",
+      "name": "CX33 · published monthly cap · IPv6",
+      "region": "fsn1",
+      "rates": {
+        "monthly": 9.99,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_133",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 4,
+        "ramGB": 8,
+        "diskGB": 80
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznercloud",
+      "id": "cx33",
+      "name": "CX33 · published monthly cap · IPv6",
+      "region": "hel1",
+      "rates": {
+        "monthly": 9.99,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_133",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 4,
+        "ramGB": 8,
+        "diskGB": 80
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznercloud",
+      "id": "cx33",
+      "name": "CX33 · published monthly cap · IPv6",
+      "region": "nbg1",
+      "rates": {
+        "monthly": 9.99,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_133",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 4,
+        "ramGB": 8,
+        "diskGB": 80
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznercloud",
+      "id": "cx43",
+      "name": "CX43 · published monthly cap · IPv6",
+      "region": "fsn1",
+      "rates": {
+        "monthly": 18.49,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_134",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 8,
+        "ramGB": 16,
+        "diskGB": 160
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznercloud",
+      "id": "cx43",
+      "name": "CX43 · published monthly cap · IPv6",
+      "region": "hel1",
+      "rates": {
+        "monthly": 18.49,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_134",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 8,
+        "ramGB": 16,
+        "diskGB": 160
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznercloud",
+      "id": "cx43",
+      "name": "CX43 · published monthly cap · IPv6",
+      "region": "nbg1",
+      "rates": {
+        "monthly": 18.49,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_134",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 8,
+        "ramGB": 16,
+        "diskGB": 160
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznercloud",
+      "id": "cx53",
+      "name": "CX53 · published monthly cap · IPv6",
+      "region": "fsn1",
+      "rates": {
+        "monthly": 34.99,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_135",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 16,
+        "ramGB": 32,
+        "diskGB": 320
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznercloud",
+      "id": "cx53",
+      "name": "CX53 · published monthly cap · IPv6",
+      "region": "hel1",
+      "rates": {
+        "monthly": 34.99,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_135",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 16,
+        "ramGB": 32,
+        "diskGB": 320
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "hetznercloud",
+      "id": "cx53",
+      "name": "CX53 · published monthly cap · IPv6",
+      "region": "nbg1",
+      "rates": {
+        "monthly": 34.99,
+        "hourly": 0,
+        "storage": 0,
+        "ingress": 0,
+        "egress": 0.0012,
+        "freeEgress": 20000
+      },
+      "source": "https://www.hetzner.com/_resources/app/data/app/live_data_prices.json",
+      "sku": "CLOUD_135",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-30",
+      "resources": {
+        "vcpu": 16,
+        "ramGB": 32,
+        "diskGB": 320
+      },
+      "note": "Full-month USD cap, net VAT, IPv6-only; add IPv4, backups and any setup separately. EU traffic includes 20 TB; overage is a marginal planning conversion. Region/capacity availability is not guaranteed. Partial-month hourly billing is not modeled."
+    },
+    {
+      "service": "r2",
+      "id": "standard-2027",
+      "name": "Standard · new subscriptions from 2027-01-01",
+      "region": "global",
+      "rates": {
+        "storage": 0.0185,
+        "read": 0.36,
+        "write": 4.5,
+        "egress": 0,
+        "freeStorage": 10,
+        "freeReads": 10000000,
+        "freeWrites": 1000000
+      },
+      "source": "https://developers.cloudflare.com/r2/pricing/",
+      "sku": "R2 Standard 2027 new subscription",
+      "checkedAt": "2026-12-30",
+      "effective": "2027-01-01",
+      "note": "Announced future new-subscription rate. Existing subscriptions retain $0.015/GB-month until 2027-03-15; contracts can differ. Egress remains free."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-medium-ha",
+      "name": "MySQL · db.t4g.medium · Multi-AZ + standby",
+      "region": "eu-west-1",
+      "rates": {
+        "hourly": 0.138,
+        "storage": 0.254,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/eu-west-1/index.json",
+      "sku": "WBNEUKEE2R994EX6",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-medium-ha",
+      "name": "MySQL · db.t4g.medium · Multi-AZ + standby",
+      "region": "us-east-1",
+      "rates": {
+        "hourly": 0.129,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.json",
+      "sku": "4B2R4GGX8Q8RG2WA",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-medium-ha",
+      "name": "MySQL · db.t4g.medium · Multi-AZ + standby",
+      "region": "us-west-2",
+      "rates": {
+        "hourly": 0.129,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-west-2/index.json",
+      "sku": "AFRCDTTWCHR5SCZ8",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-medium",
+      "name": "MySQL · db.t4g.medium · Single-AZ",
+      "region": "eu-west-1",
+      "rates": {
+        "hourly": 0.069,
+        "storage": 0.127,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/eu-west-1/index.json",
+      "sku": "YHAFK6QA8Y8RN78H",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-medium",
+      "name": "MySQL · db.t4g.medium · Single-AZ",
+      "region": "us-east-1",
+      "rates": {
+        "hourly": 0.065,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.json",
+      "sku": "UQ79SE25SFFPAFCG",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-medium",
+      "name": "MySQL · db.t4g.medium · Single-AZ",
+      "region": "us-west-2",
+      "rates": {
+        "hourly": 0.065,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-west-2/index.json",
+      "sku": "4TARW2ACNA4W37VJ",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-micro-ha",
+      "name": "MySQL · db.t4g.micro · Multi-AZ + standby",
+      "region": "eu-west-1",
+      "rates": {
+        "hourly": 0.035,
+        "storage": 0.254,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/eu-west-1/index.json",
+      "sku": "8SG8VRDN66R8UTE9",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 1
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-micro-ha",
+      "name": "MySQL · db.t4g.micro · Multi-AZ + standby",
+      "region": "us-east-1",
+      "rates": {
+        "hourly": 0.032,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.json",
+      "sku": "F2KGHFYN45729EWR",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 1
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-micro-ha",
+      "name": "MySQL · db.t4g.micro · Multi-AZ + standby",
+      "region": "us-west-2",
+      "rates": {
+        "hourly": 0.032,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-west-2/index.json",
+      "sku": "VHMM95YQM9NTD8JN",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 1
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-micro",
+      "name": "MySQL · db.t4g.micro · Single-AZ",
+      "region": "eu-west-1",
+      "rates": {
+        "hourly": 0.017,
+        "storage": 0.127,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/eu-west-1/index.json",
+      "sku": "GTUCDXE9SAFY8AU7",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 1
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-micro",
+      "name": "MySQL · db.t4g.micro · Single-AZ",
+      "region": "us-east-1",
+      "rates": {
+        "hourly": 0.016,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.json",
+      "sku": "U4AUM7WC9VCSGAY9",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 1
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-micro",
+      "name": "MySQL · db.t4g.micro · Single-AZ",
+      "region": "us-west-2",
+      "rates": {
+        "hourly": 0.016,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-west-2/index.json",
+      "sku": "VZCWBR7N7DU9T99N",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 1
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-small-ha",
+      "name": "MySQL · db.t4g.small · Multi-AZ + standby",
+      "region": "eu-west-1",
+      "rates": {
+        "hourly": 0.069,
+        "storage": 0.254,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/eu-west-1/index.json",
+      "sku": "WC4FPAH5T6HS7RWA",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 2
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-small-ha",
+      "name": "MySQL · db.t4g.small · Multi-AZ + standby",
+      "region": "us-east-1",
+      "rates": {
+        "hourly": 0.065,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.json",
+      "sku": "P4GXUTCT4ND5UFX6",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 2
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-small-ha",
+      "name": "MySQL · db.t4g.small · Multi-AZ + standby",
+      "region": "us-west-2",
+      "rates": {
+        "hourly": 0.065,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-west-2/index.json",
+      "sku": "4RJHQ74WSP7SEFF9",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 2
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-small",
+      "name": "MySQL · db.t4g.small · Single-AZ",
+      "region": "eu-west-1",
+      "rates": {
+        "hourly": 0.035,
+        "storage": 0.127,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/eu-west-1/index.json",
+      "sku": "9NHYW7WAFM6RJPPV",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 2
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-small",
+      "name": "MySQL · db.t4g.small · Single-AZ",
+      "region": "us-east-1",
+      "rates": {
+        "hourly": 0.032,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.json",
+      "sku": "T3Q9GS9SNACZAUSP",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 2
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "mysql-t4g-small",
+      "name": "MySQL · db.t4g.small · Single-AZ",
+      "region": "us-west-2",
+      "rates": {
+        "hourly": 0.032,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-west-2/index.json",
+      "sku": "RFGXHBWT4JPRCA5V",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 2
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-medium-ha",
+      "name": "PostgreSQL · db.t4g.medium · Multi-AZ + standby",
+      "region": "eu-west-1",
+      "rates": {
+        "hourly": 0.138,
+        "storage": 0.254,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/eu-west-1/index.json",
+      "sku": "XD54R8M4F2H4C2N5",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-medium-ha",
+      "name": "PostgreSQL · db.t4g.medium · Multi-AZ + standby",
+      "region": "us-east-1",
+      "rates": {
+        "hourly": 0.129,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.json",
+      "sku": "SCBZU9XX357QUA4D",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-medium-ha",
+      "name": "PostgreSQL · db.t4g.medium · Multi-AZ + standby",
+      "region": "us-west-2",
+      "rates": {
+        "hourly": 0.129,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-west-2/index.json",
+      "sku": "2FY9XF3JKXKM38Q7",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-medium",
+      "name": "PostgreSQL · db.t4g.medium · Single-AZ",
+      "region": "eu-west-1",
+      "rates": {
+        "hourly": 0.069,
+        "storage": 0.127,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/eu-west-1/index.json",
+      "sku": "NWEQQDNM26YFTFCG",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-medium",
+      "name": "PostgreSQL · db.t4g.medium · Single-AZ",
+      "region": "us-east-1",
+      "rates": {
+        "hourly": 0.065,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.json",
+      "sku": "6T9XP2QUFF4B5P26",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-medium",
+      "name": "PostgreSQL · db.t4g.medium · Single-AZ",
+      "region": "us-west-2",
+      "rates": {
+        "hourly": 0.065,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-west-2/index.json",
+      "sku": "N2BHMKBGM78G338C",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 4
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-micro-ha",
+      "name": "PostgreSQL · db.t4g.micro · Multi-AZ + standby",
+      "region": "eu-west-1",
+      "rates": {
+        "hourly": 0.035,
+        "storage": 0.254,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/eu-west-1/index.json",
+      "sku": "J4W7U8CXJ4JGUZQY",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 1
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-micro-ha",
+      "name": "PostgreSQL · db.t4g.micro · Multi-AZ + standby",
+      "region": "us-east-1",
+      "rates": {
+        "hourly": 0.032,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.json",
+      "sku": "RGZ43Q28J3F87JYA",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 1
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-micro-ha",
+      "name": "PostgreSQL · db.t4g.micro · Multi-AZ + standby",
+      "region": "us-west-2",
+      "rates": {
+        "hourly": 0.032,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-west-2/index.json",
+      "sku": "P7NF7E45KMYTCGB6",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 1
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-micro",
+      "name": "PostgreSQL · db.t4g.micro · Single-AZ",
+      "region": "eu-west-1",
+      "rates": {
+        "hourly": 0.017,
+        "storage": 0.127,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/eu-west-1/index.json",
+      "sku": "M4GMEFVGGWNKH9B6",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 1
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-micro",
+      "name": "PostgreSQL · db.t4g.micro · Single-AZ",
+      "region": "us-east-1",
+      "rates": {
+        "hourly": 0.016,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.json",
+      "sku": "9HPEGXQTDDGH53C9",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 1
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-micro",
+      "name": "PostgreSQL · db.t4g.micro · Single-AZ",
+      "region": "us-west-2",
+      "rates": {
+        "hourly": 0.016,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-west-2/index.json",
+      "sku": "CT79XNCJJGH56FA8",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 1
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-small-ha",
+      "name": "PostgreSQL · db.t4g.small · Multi-AZ + standby",
+      "region": "eu-west-1",
+      "rates": {
+        "hourly": 0.069,
+        "storage": 0.254,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/eu-west-1/index.json",
+      "sku": "7NEFTN26Y2ANPCM5",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 2
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-small-ha",
+      "name": "PostgreSQL · db.t4g.small · Multi-AZ + standby",
+      "region": "us-east-1",
+      "rates": {
+        "hourly": 0.065,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.json",
+      "sku": "5SY529FVXY3EARD8",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 2
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-small-ha",
+      "name": "PostgreSQL · db.t4g.small · Multi-AZ + standby",
+      "region": "us-west-2",
+      "rates": {
+        "hourly": 0.065,
+        "storage": 0.23,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-west-2/index.json",
+      "sku": "V4XSADU6YK5MB9CX",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 2
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": true,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-small",
+      "name": "PostgreSQL · db.t4g.small · Single-AZ",
+      "region": "eu-west-1",
+      "rates": {
+        "hourly": 0.035,
+        "storage": 0.127,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/eu-west-1/index.json",
+      "sku": "2D532CNMF9JP76WX",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 2
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-small",
+      "name": "PostgreSQL · db.t4g.small · Single-AZ",
+      "region": "us-east-1",
+      "rates": {
+        "hourly": 0.032,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.json",
+      "sku": "S9H3AXMBHSKRFJTA",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 2
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    },
+    {
+      "service": "rds",
+      "id": "postgres-t4g-small",
+      "name": "PostgreSQL · db.t4g.small · Single-AZ",
+      "region": "us-west-2",
+      "rates": {
+        "hourly": 0.032,
+        "storage": 0.115,
+        "ingress": 0
+      },
+      "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-west-2/index.json",
+      "sku": "VNDRBDV7GJ67Z9MK",
+      "checkedAt": "2026-12-30",
+      "effective": "2026-12-01",
+      "resources": {
+        "vcpu": 2,
+        "ramGB": 2
+      },
+      "minimumDiskGB": 20,
+      "haIncluded": false,
+      "note": "On-demand, PostgreSQL/MySQL, gp3; 730 hours/month. Multi-AZ bundle includes one non-readable standby and its storage. Read replicas are separate Single-AZ instances. CPU credits, backups, IOPS/throughput above baseline, IPv4, extended support, tax and discounts are additional."
+    }
+  ]
+}

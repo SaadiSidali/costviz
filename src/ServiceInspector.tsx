@@ -22,19 +22,27 @@ import {
 } from "./SettingsField";
 import { ServiceIcon } from "./ServiceIcon";
 import { planHighlights, providerChoices } from "./service-choices";
+import { canonicalZone, zoneChoices } from "./locations";
+import { databaseEngine, requiredDatabaseDisk } from "./database";
+import DatabaseTopology from "./DatabaseTopology";
+import type { Edge } from "@xyflow/react";
 
 export default function ServiceInspector({
   node,
   rates,
   cost,
   nodes,
+  edges,
   onChange,
+  onAddReplica,
 }: {
   node: StackNode;
   rates?: Rates;
   cost?: CostItem;
   nodes: StackNode[];
+  edges: Edge[];
   onChange: (node: StackNode) => void;
+  onAddReplica: (role: "read-replica" | "standby", count: number) => void;
 }) {
   const p = profileOf(node),
     s = services[node.data.kind],
@@ -49,13 +57,32 @@ export default function ServiceInspector({
     });
   const r = rates ? unitRates(node, rates) : { ...plan.rates, ...p.rates };
   const sizing = hostSizing(node);
+  const reference = plan.references?.[p.region];
+  const linked =
+    (!!node.data.database && node.data.database.role !== "writer") ||
+    nodes.some((n) => n.data.database?.primaryId === node.id);
+  const selectablePlans = s.plans.filter(
+    (plan) =>
+      (!linked ||
+        databaseEngine({
+          ...node,
+          data: { ...node.data, profile: { ...p, plan: plan.id } },
+        }) === databaseEngine(node)) &&
+      !(
+        node.data.database?.role === "read-replica" &&
+        ["azurepg", "azuremysql", "cloudsql"].includes(node.data.kind) &&
+        plan.haIncluded
+      ),
+  );
   const fields: (keyof ServiceConfig)[] =
     s.billing === "warehouse"
       ? ["diskGB", "scanGB"]
       : s.billing === "cluster"
         ? ["nodeCount", "diskGB"]
         : s.billing === "host"
-          ? ["vcpu", "ramGB", "diskGB", "nodeCount"]
+          ? node.data.database
+            ? ["vcpu", "ramGB", "diskGB"]
+            : ["vcpu", "ramGB", "diskGB", "nodeCount"]
           : ["lambda", "serverless"].includes(s.billing)
             ? ["memoryMB", "durationMs", "cpuMs"]
             : s.billing === "workers"
@@ -109,22 +136,37 @@ export default function ServiceInspector({
         value={p.plan}
         onChange={(value) => {
           const next = s.plans.find((plan) => plan.id === value)!;
+          const data = { ...node.data };
+          if (
+            !linked &&
+            !databaseEngine({
+              ...node,
+              data: { ...data, profile: { ...p, plan: value } },
+            })
+          )
+            delete data.database;
           onChange({
             ...node,
             data: {
-              ...node.data,
+              ...data,
               profile: { ...p, plan: next.id, rates: {} },
               config:
                 s.billing === "host"
                   ? {
                       ...node.data.config,
                       ...(next.resources ?? defaultHostResources),
+                      diskGB:
+                        next.resources?.diskGB ??
+                        Math.max(
+                          node.data.config.diskGB,
+                          next.minimumDiskGB ?? 0,
+                        ),
                     }
                   : node.data.config,
             },
           });
         }}
-        options={s.plans.map((plan, index) => ({
+        options={selectablePlans.map((plan, index) => ({
           value: plan.id,
           label: plan.name,
           icon: <ServiceIcon kind={node.data.kind} small />,
@@ -143,18 +185,45 @@ export default function ServiceInspector({
                 )
               : plan.rates,
           ),
-          description: plan.resources
-            ? `${index === 0 ? "Lower fixed budget; less CPU and memory headroom." : "More CPU, memory and disk headroom; a higher fixed budget."} You manage the OS, patches and backups. Prices are editable planning budgets.`
-            : plan.note,
+          description: plan.references
+            ? plan.note
+                .split(/(?<=[.!?])\s+/)
+                .slice(0, 2)
+                .join(" ")
+            : plan.resources
+              ? `${index === 0 ? "Lower fixed budget; less CPU and memory headroom." : "More CPU, memory and disk headroom; a higher fixed budget."} You manage the OS, patches and backups. Prices are editable planning budgets.`
+              : plan.note,
         }))}
       />
+      {reference && (
+        <p className="pricing-reference">
+          Reference base rates · {p.region} · USD
+          <br />
+          SKU {reference.sku} · checked {reference.checkedAt} · effective{" "}
+          {reference.effective}
+          <br />
+          <a href={reference.source} target="_blank" rel="noreferrer">
+            Official pricing data ↗
+          </a>
+          {plan.minimumDiskGB
+            ? ` · ${plan.minimumDiskGB} GB minimum billable disk`
+            : ""}
+        </p>
+      )}
       <div className="config-fields">
         {fields.map((key) => (
           <NumberField
             key={key}
             label={labels[key] ?? key}
             value={node.data.config[key]}
-            min={configLimits[key][0]}
+            min={
+              key === "diskGB"
+                ? Math.max(
+                    configLimits[key][0],
+                    requiredDatabaseDisk(node, nodes),
+                  )
+                : configLimits[key][0]
+            }
             max={configLimits[key][1]}
             step={configLimits[key][2]}
             onChange={(v) => config(key, v)}
@@ -173,6 +242,13 @@ export default function ServiceInspector({
         <p>{managementGuidance[s.management].use}</p>
         <p>{managementGuidance[s.management].tradeoff}</p>
       </div>
+      <DatabaseTopology
+        key={node.id}
+        node={node}
+        nodes={nodes}
+        edges={edges}
+        onAdd={onAddReplica}
+      />
       {s.billing === "host" && (
         <p className="sizing-note">
           <strong>
@@ -256,20 +332,9 @@ export default function ServiceInspector({
           <EditableSelectField
             key={`${node.id}-${p.provider}-zone`}
             label="Availability zone"
-            value={p.zone}
+            value={canonicalZone(p)}
             onChange={(zone) => patch({ zone })}
-            options={(p.provider === "Cloudflare"
-              ? ["a"]
-              : ["a", "b", "c"]
-            ).map((zone) => ({
-              value: zone,
-              label:
-                p.provider === "Cloudflare"
-                  ? "Default · provider managed"
-                  : `${zone} · planning zone`,
-              description:
-                "A logical label used for same-zone and cross-zone traffic. These choices are not a list of available provider capacity.",
-            }))}
+            options={zoneChoices(p.provider, p.region)}
             customHint="Enter your actual provider zone or a planning label. Matching zones help classify traffic; they do not guarantee capacity or free transfer."
           />
           <EditableSelectField
@@ -309,6 +374,26 @@ export default function ServiceInspector({
             ]}
             customHint="Enter a VPC or private-network name. Matching names only apply within the relevant provider and location; an empty value uses the public network."
           />
+          {plan.haIncluded && (
+            <EditableSelectField
+              label="HA standby zone"
+              value={p.standbyZone ?? ""}
+              allowEmpty
+              onChange={(standbyZone) => patch({ standbyZone })}
+              options={[
+                {
+                  value: "",
+                  label: "Provider-selected standby zone",
+                  description:
+                    "The HA bundle includes the standby's compute and storage. Actual AZ placement is subject to provider support and capacity.",
+                },
+                ...zoneChoices(p.provider, p.region).filter(
+                  (z) => z.value !== canonicalZone(p),
+                ),
+              ]}
+              customHint="Use a provider-supported standby zone. A separate failure domain is needed for zone-failure protection; this does not provision HA."
+            />
+          )}
         </div>
         <p className="config-caption">
           Matching provider, region, zone and network names model a private
