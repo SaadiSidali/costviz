@@ -26,6 +26,7 @@ import { ServiceIcon } from "./ServiceIcon";
 import ManagementBadge from "./ManagementBadge";
 import { managementLabels, services } from "./catalog";
 import RichSelect from "./RichSelect";
+import { ToggleField } from "./SettingsField";
 
 const COMPARISONS_KEY = "costviz:comparisons:v1";
 const categoryRows = [
@@ -524,14 +525,11 @@ export default function Comparison({
         </div>
       </div>
       <div className="comparison-actions">
-        <label className="comparison-free-tier">
-          <input
-            type="checkbox"
-            checked={w.freeTier}
-            onChange={(e) => onFreeTierChange(e.target.checked)}
-          />
-          Include eligible free allowances
-        </label>
+        <ToggleField
+          label="Include eligible free allowances"
+          checked={w.freeTier}
+          onChange={onFreeTierChange}
+        />
         <button className="button secondary" onClick={saveCurrent}>
           <Plus size={15} />
           Save current builder for comparison

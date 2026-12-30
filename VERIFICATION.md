@@ -2,6 +2,15 @@
 
 Checked locally on December 30, 2026.
 
+## Shared settings controls and design reference
+
+- `design.md` records the canvas, floating-panel, pricing, routing, artwork, accessibility and shared-control decisions, including the rule against native select/datalist menus.
+- `npm test`: 69 tests pass. New coverage preserves custom labels, deduplicates suggestions, retains empty/public networks, avoids collisions with the custom-value action and rejects native dropdown/raw-input regressions in settings screens.
+- TypeScript, formatting and the production `/costviz/` build pass. The preview retains the $155.28 starter estimate, restores custom R2 region/zone/network labels, opens the shared region menu and loads icons without errors. The refactored connection form submits its original service IDs. Vite's existing large-chunk warning remains.
+- The R2 region picker displays the rich global/reference option and custom-value action. Regions, zones and networks reuse the same picker and labelled editor. Enter saved trimmed custom region/zone labels; reload retained them and an empty public-network name. Escape and a blank required region preserved the previous value. Provider/region-matched VPC suggestions included Team VPC and excluded the audience node.
+- Number fields retain native range/step/finite checks: 2.5 vCPU was rejected and reverted to 4; changing RAM to 16 GB updated the Contabo card from $7 to $14. The shared viewer-delivery switch changed the saved boolean. Text, numeric and select controls share 46px minimum height, 10px radius and one set of styling tokens; all setting labels point to their actual controls.
+- At 375 × 812 with reduced motion, the deployment controls fit their panel, text uses 16px and the custom region menu stays inside the viewport without animation or horizontal overflow. Cancelling the custom editor returns focus to the region picker. No browser warnings/errors were reported. Physical-device and screen-reader checks are not included; Pages deployment remains manual.
+
 ## Rich pickers and operating-model guidance
 
 - `npm test`: 65 tests pass, including four new checks for provider/model guidance and plan metadata. Base hourly prices use 730 hours/month; separate disk/transfer rates remain separate, and missing prices are not described as free.

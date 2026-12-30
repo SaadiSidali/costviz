@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { configLimits, money, services } from "./model";
 import type { CostItem, Rates, ServiceConfig, StackNode } from "./model";
 import {
@@ -13,53 +13,16 @@ import {
 import ManagementBadge from "./ManagementBadge";
 import type { ServiceProfile, UnitRates } from "./catalog";
 import { hostSizing, isPlanning, unitRates } from "./billing";
-import RichSelect from "./RichSelect";
+import {
+  EditableSelectField,
+  NumberField,
+  SelectField,
+  TextField,
+  ToggleField,
+} from "./SettingsField";
 import { ServiceIcon } from "./ServiceIcon";
 import { planHighlights, providerChoices } from "./service-choices";
 
-export function NumberField({
-  label,
-  value,
-  onChange,
-  min = 0,
-  max = 1e9,
-  step = "any",
-}: {
-  label: string;
-  value: number;
-  onChange: (value: number) => void;
-  min?: number;
-  max?: number;
-  step?: number | "any";
-}) {
-  const [text, setText] = useState(String(value));
-  useEffect(() => {
-    setText((current) =>
-      current.trim() && Number(current) === value ? current : String(value),
-    );
-  }, [value]);
-  return (
-    <label className="config-field">
-      <span>{label}</span>
-      <input
-        type="number"
-        min={min}
-        max={max}
-        step={step}
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          if (
-            e.target.validity.valid &&
-            Number.isFinite(e.target.valueAsNumber)
-          )
-            onChange(e.target.valueAsNumber);
-        }}
-        onBlur={() => setText(String(value))}
-      />
-    </label>
-  );
-}
 export default function ServiceInspector({
   node,
   rates,
@@ -136,65 +99,55 @@ export default function ServiceInspector({
           : "Published reference + editable assumptions"}
       </span>
       <ManagementBadge kind={node.data.kind} />
-      <label className="config-field">
-        <span>Instance name</span>
-        <input
-          key={node.id}
-          defaultValue={p.label}
-          maxLength={100}
-          onBlur={(e) => {
-            if (e.target.value.trim()) patch({ label: e.target.value.trim() });
-            else e.target.value = p.label;
-          }}
-        />
-      </label>
-      <div className="config-field">
-        <span>Plan / database engine</span>
-        <RichSelect
-          label="Plan / database engine"
-          value={p.plan}
-          onChange={(value) => {
-            const next = s.plans.find((plan) => plan.id === value)!;
-            onChange({
-              ...node,
-              data: {
-                ...node.data,
-                profile: { ...p, plan: next.id, rates: {} },
-                config:
-                  s.billing === "host"
-                    ? {
-                        ...node.data.config,
-                        ...(next.resources ?? defaultHostResources),
-                      }
-                    : node.data.config,
-              },
-            });
-          }}
-          options={s.plans.map((plan, index) => ({
-            value: plan.id,
-            label: plan.name,
-            icon: <ServiceIcon kind={node.data.kind} small />,
-            meta: planHighlights(
-              plan,
-              rates
-                ? unitRates(
-                    {
-                      ...node,
-                      data: {
-                        ...node.data,
-                        profile: { ...p, plan: plan.id, rates: {} },
-                      },
+      <TextField
+        label="Instance name"
+        value={p.label}
+        onChange={(label) => patch({ label })}
+      />
+      <SelectField
+        label="Plan / database engine"
+        value={p.plan}
+        onChange={(value) => {
+          const next = s.plans.find((plan) => plan.id === value)!;
+          onChange({
+            ...node,
+            data: {
+              ...node.data,
+              profile: { ...p, plan: next.id, rates: {} },
+              config:
+                s.billing === "host"
+                  ? {
+                      ...node.data.config,
+                      ...(next.resources ?? defaultHostResources),
+                    }
+                  : node.data.config,
+            },
+          });
+        }}
+        options={s.plans.map((plan, index) => ({
+          value: plan.id,
+          label: plan.name,
+          icon: <ServiceIcon kind={node.data.kind} small />,
+          meta: planHighlights(
+            plan,
+            rates
+              ? unitRates(
+                  {
+                    ...node,
+                    data: {
+                      ...node.data,
+                      profile: { ...p, plan: plan.id, rates: {} },
                     },
-                    rates,
-                  )
-                : plan.rates,
-            ),
-            description: plan.resources
-              ? `${index === 0 ? "Lower fixed budget; less CPU and memory headroom." : "More CPU, memory and disk headroom; a higher fixed budget."} You manage the OS, patches and backups. Prices are editable planning budgets.`
-              : plan.note,
-          }))}
-        />
-      </div>
+                  },
+                  rates,
+                )
+              : plan.rates,
+          ),
+          description: plan.resources
+            ? `${index === 0 ? "Lower fixed budget; less CPU and memory headroom." : "More CPU, memory and disk headroom; a higher fixed budget."} You manage the OS, patches and backups. Prices are editable planning budgets.`
+            : plan.note,
+        }))}
+      />
       <div className="config-fields">
         {fields.map((key) => (
           <NumberField
@@ -274,73 +227,88 @@ export default function ServiceInspector({
           </p>
         )}
         <div className="deployment-fields">
-          <div className="config-field">
-            <span>Provider</span>
-            <RichSelect
-              label="Deployment provider"
-              disabled={!s.movable}
-              value={p.provider}
-              options={providerChoices}
-              onChange={(value) => {
-                const provider = value as ServiceProfile["provider"];
-                patch({ provider, region: regions[provider][0] });
-              }}
-            />
-          </div>
-          <label className="config-field">
-            <span>Region</span>
-            <input
-              key={p.provider}
-              defaultValue={p.region}
-              list={`regions-${node.id}`}
-              maxLength={100}
-              onBlur={(e) => {
-                if (e.target.value.trim())
-                  patch({ region: e.target.value.trim() });
-                else e.target.value = p.region;
-              }}
-            />
-            <datalist id={`regions-${node.id}`}>
-              {regions[p.provider].map((region) => (
-                <option key={region}>{region}</option>
-              ))}
-            </datalist>
-          </label>
-          <label className="config-field">
-            <span>Availability zone</span>
-            <input
-              defaultValue={p.zone}
-              maxLength={100}
-              onBlur={(e) => {
-                if (e.target.value.trim())
-                  patch({ zone: e.target.value.trim() });
-                else e.target.value = p.zone;
-              }}
-            />
-          </label>
-          <label className="config-field">
-            <span>Private network / VPC name</span>
-            <input
-              key={`${p.provider}-network`}
-              defaultValue={p.network}
-              maxLength={100}
-              placeholder="Empty = public network"
-              list={`networks-${node.id}`}
-              onBlur={(e) => patch({ network: e.target.value.trim() })}
-            />
-            <datalist id={`networks-${node.id}`}>
-              {nodes
+          <SelectField
+            label="Deployment provider"
+            disabled={!s.movable}
+            value={p.provider}
+            options={providerChoices}
+            onChange={(value) => {
+              const provider = value as ServiceProfile["provider"];
+              patch({ provider, region: regions[provider][0] });
+            }}
+          />
+          <EditableSelectField
+            key={`${node.id}-${p.provider}-region`}
+            label="Region"
+            value={p.region}
+            onChange={(region) => patch({ region })}
+            options={regions[p.provider].map((region, i) => ({
+              value: region,
+              label: region === "global" ? "Global · provider managed" : region,
+              meta: i === 0 ? "Reference region" : "Planning region",
+              description:
+                region === "global"
+                  ? "This catalogue models Cloudflare with a global region. A custom label does not pin a bucket's location."
+                  : "Used to classify network paths. Regional prices are editable planning assumptions, not a live regional quote.",
+            }))}
+            customHint="Use a region or location label for your topology. Update unit prices for your actual region; this does not provision or move a service."
+          />
+          <EditableSelectField
+            key={`${node.id}-${p.provider}-zone`}
+            label="Availability zone"
+            value={p.zone}
+            onChange={(zone) => patch({ zone })}
+            options={(p.provider === "Cloudflare"
+              ? ["a"]
+              : ["a", "b", "c"]
+            ).map((zone) => ({
+              value: zone,
+              label:
+                p.provider === "Cloudflare"
+                  ? "Default · provider managed"
+                  : `${zone} · planning zone`,
+              description:
+                "A logical label used for same-zone and cross-zone traffic. These choices are not a list of available provider capacity.",
+            }))}
+            customHint="Enter your actual provider zone or a planning label. Matching zones help classify traffic; they do not guarantee capacity or free transfer."
+          />
+          <EditableSelectField
+            key={`${node.id}-${p.provider}-network`}
+            label="Private network / VPC name"
+            value={p.network}
+            allowEmpty
+            onChange={(network) => patch({ network })}
+            options={[
+              {
+                value: "",
+                label: "Public network",
+                description:
+                  "No private network name. Routes may use internet transfer pricing.",
+              },
+              {
+                value: "default",
+                label: "default",
+                description:
+                  "Shared planning network label. Provider, region and zone still determine the path and its charges.",
+              },
+              ...nodes
                 .filter(
                   (n) =>
+                    n.data.kind !== "users" &&
                     services[n.data.kind].billing === "vpc" &&
                     profileOf(n).provider === p.provider &&
                     profileOf(n).region === p.region,
                 )
-                .map((n) => (
-                  <option key={n.id} value={profileOf(n).label} />
-                ))}
-            </datalist>
-          </label>
+                .map((n) => ({
+                  value: profileOf(n).label,
+                  label: profileOf(n).label,
+                  meta: "Network on this canvas",
+                  description:
+                    "Use the same network name on related services. Add any required gateway or peering separately.",
+                })),
+            ]}
+            customHint="Enter a VPC or private-network name. Matching names only apply within the relevant provider and location; an empty value uses the public network."
+          />
         </div>
         <p className="config-caption">
           Matching provider, region, zone and network names model a private
@@ -365,14 +333,11 @@ export default function ServiceInspector({
       </details>
       {s.category === "Storage" &&
         ["s3", "r2", "object"].includes(s.billing) && (
-          <label className="catalog-checkbox">
-            <input
-              type="checkbox"
-              checked={p.viewerDelivery}
-              onChange={(e) => patch({ viewerDelivery: e.target.checked })}
-            />
-            Serve shared viewer downloads from this bucket
-          </label>
+          <ToggleField
+            label="Serve shared viewer downloads from this bucket"
+            checked={p.viewerDelivery}
+            onChange={(viewerDelivery) => patch({ viewerDelivery })}
+          />
         )}
       <details>
         <summary>Unit prices & included allowances</summary>

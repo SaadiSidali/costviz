@@ -75,6 +75,7 @@ import {
 } from "./catalog";
 import type { Management } from "./catalog";
 import RichSelect from "./RichSelect";
+import { ToggleField } from "./SettingsField";
 import { providerChoices } from "./service-choices";
 import ManagementBadge from "./ManagementBadge";
 import TrafficEdge from "./TrafficEdge";
@@ -1477,16 +1478,11 @@ export default function App() {
               </p>
             )}
           </div>
-          <label className="workspace-free-tier">
-            <input
-              type="checkbox"
-              checked={w.freeTier}
-              onChange={(event) =>
-                changeUsage("freeTier", event.target.checked)
-              }
-            />
-            <span>Include eligible free allowances</span>
-          </label>
+          <ToggleField
+            label="Include eligible free allowances"
+            checked={w.freeTier}
+            onChange={(checked) => changeUsage("freeTier", checked)}
+          />
           <div className="workspace-export-actions">
             <button
               className="button secondary"

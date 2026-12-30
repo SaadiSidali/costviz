@@ -1264,46 +1264,14 @@
   display: grid;
   gap: 14px;
 }
-.catalog-inspector .config-field,
-.network-inspector .config-field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-  min-width: 0;
-}
-.catalog-inspector input:not([type="checkbox"]),
-.catalog-inspector select,
-.network-inspector input,
-.network-inspector select {
-  width: 100%;
-  min-width: 0;
-  padding: 9px 10px;
-  border: 1px solid #dfdce9;
-  border-radius: 9px;
-  background: #fff;
-  color: #343047;
-  font: inherit;
-  font-size: 12px;
-  box-sizing: border-box;
-}
-.catalog-inspector input:focus-visible,
-.catalog-inspector select:focus-visible,
-.network-inspector input:focus-visible,
-.network-inspector select:focus-visible {
-  outline: 2px solid #8171d4;
-  outline-offset: 2px;
-}
-.catalog-inspector .config-field > span,
-.network-inspector .config-field > span {
-  font-size: 11px;
-  line-height: 1.5;
-  color: #625d73;
-}
 .catalog-inspector .config-fields,
 .deployment-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+.catalog-inspector .deployment-fields {
+  grid-template-columns: minmax(0, 1fr);
 }
 .catalog-inspector details,
 .network-route {

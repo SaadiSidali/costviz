@@ -3,9 +3,8 @@ import { money, services } from "./model";
 import { nodeLabel } from "./billing";
 import { defaultRoute, routeOf } from "./network";
 import type { RouteConfig } from "./network";
-import { NumberField } from "./ServiceInspector";
+import { NumberField, SelectField } from "./SettingsField";
 import { ingressLane } from "./route-appearance";
-import RichSelect from "./RichSelect";
 import { ServiceIcon } from "./ServiceIcon";
 import { managementLabels, profileOf } from "./catalog";
 
@@ -92,26 +91,20 @@ export default function Connections({
           });
         }}
       >
-        <label>
-          From
-          <RichSelect
-            name="source"
-            label="Connection source"
-            options={nodeChoices}
-          />
-        </label>
-        <label>
-          To
-          <RichSelect
-            name="target"
-            label="Connection destination"
-            options={nodeChoices.filter(
-              (n) =>
-                project.nodes.find((node) => node.id === n.value)?.data.kind !==
-                "users",
-            )}
-          />
-        </label>
+        <SelectField
+          name="source"
+          label="Connection source"
+          options={nodeChoices}
+        />
+        <SelectField
+          name="target"
+          label="Connection destination"
+          options={nodeChoices.filter(
+            (n) =>
+              project.nodes.find((node) => node.id === n.value)?.data.kind !==
+              "users",
+          )}
+        />
         <button className="button primary" disabled={project.nodes.length < 2}>
           Connect
         </button>
@@ -223,41 +216,38 @@ export default function Connections({
                 outgoing GB covered by the paid plan's included traffic.
               </p>
             )}
-            <div className="config-field">
-              <span>Connection route</span>
-              <RichSelect
-                label="Connection route"
-                value={c.mode}
-                onChange={(value) =>
-                  patch(edge.id, {
-                    mode: value as RouteConfig["mode"],
-                  })
-                }
-                options={[
-                  {
-                    value: "auto",
-                    label: "Auto · match private network",
-                    description:
-                      "Infer a private path from matching provider, network, region and zone. Otherwise model internet transfer.",
-                    meta: "Useful while sketching a topology",
-                  },
-                  {
-                    value: "private",
-                    label: "Private / peered path",
-                    description:
-                      "Use for an intentional private connection. Cross-zone, region, peering and gateway charges may still apply; cross-provider paths need private connectivity.",
-                    meta: "Network isolation does not guarantee free transfer",
-                  },
-                  {
-                    value: "public",
-                    label: "Public internet",
-                    description:
-                      "Use for publicly reachable endpoints or services in different clouds. Egress and processing may be charged even when ingress is free.",
-                    meta: "White activity dots on the route",
-                  },
-                ]}
-              />
-            </div>
+            <SelectField
+              label="Connection route"
+              value={c.mode}
+              onChange={(value) =>
+                patch(edge.id, {
+                  mode: value as RouteConfig["mode"],
+                })
+              }
+              options={[
+                {
+                  value: "auto",
+                  label: "Auto · match private network",
+                  description:
+                    "Infer a private path from matching provider, network, region and zone. Otherwise model internet transfer.",
+                  meta: "Useful while sketching a topology",
+                },
+                {
+                  value: "private",
+                  label: "Private / peered path",
+                  description:
+                    "Use for an intentional private connection. Cross-zone, region, peering and gateway charges may still apply; cross-provider paths need private connectivity.",
+                  meta: "Network isolation does not guarantee free transfer",
+                },
+                {
+                  value: "public",
+                  label: "Public internet",
+                  description:
+                    "Use for publicly reachable endpoints or services in different clouds. Egress and processing may be charged even when ingress is free.",
+                  meta: "White activity dots on the route",
+                },
+              ]}
+            />
             <div className="deployment-fields">
               <NumberField
                 label="Forward traffic · GB / month"
@@ -270,28 +260,25 @@ export default function Connections({
                 onChange={(v) => patch(edge.id, { returnGB: v })}
               />
             </div>
-            <div className="config-field">
-              <span>Via NAT / VPN / endpoint / load balancer</span>
-              <RichSelect
-                label="Via NAT / VPN / endpoint / load balancer"
-                value={c.via}
-                onChange={(value) => patch(edge.id, { via: value })}
-                options={[
-                  {
-                    value: "",
-                    label: "Direct · no extra processing resource",
-                    description:
-                      "No gateway is added to this logical route. Transfer charges still follow its endpoints and network path.",
-                  },
-                  ...nodeChoices
-                    .filter((n) => gatewayNodes.some((g) => g.id === n.value))
-                    .map((n) => ({
-                      ...n,
-                      description: `${n.description}. Its base fee is counted once; per-GB processing applies to this route.`,
-                    })),
-                ]}
-              />
-            </div>
+            <SelectField
+              label="Via NAT / VPN / endpoint / load balancer"
+              value={c.via}
+              onChange={(value) => patch(edge.id, { via: value })}
+              options={[
+                {
+                  value: "",
+                  label: "Direct · no extra processing resource",
+                  description:
+                    "No gateway is added to this logical route. Transfer charges still follow its endpoints and network path.",
+                },
+                ...nodeChoices
+                  .filter((n) => gatewayNodes.some((g) => g.id === n.value))
+                  .map((n) => ({
+                    ...n,
+                    description: `${n.description}. Its base fee is counted once; per-GB processing applies to this route.`,
+                  })),
+              ]}
+            />
             <p className="config-caption">
               Set traffic on the logical source → destination connection and
               select a gateway here. Its base fee is charged once; processing is

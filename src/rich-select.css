@@ -7,22 +7,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
-  min-height: 46px;
-  padding: 10px 12px;
-  border: 1px solid #9c8aaa;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #fff, #faf8fd);
-  box-shadow: 0 1px 2px #34234808;
-  color: #443453;
-  font: inherit;
-  font-size: 12px;
   text-align: left;
   cursor: pointer;
-  transition:
-    border-color 120ms,
-    box-shadow 120ms,
-    background 120ms;
 }
 .rich-select-trigger:hover:not(:disabled) {
   border-color: #9784b5;
@@ -31,16 +17,6 @@
 .rich-select-trigger[aria-expanded="true"] {
   border-color: #8063b4;
   box-shadow: 0 0 0 3px #8b70ba1a;
-}
-.rich-select-trigger:focus-visible {
-  outline: 2px solid #7960b4;
-  outline-offset: 3px;
-}
-.rich-select-trigger:disabled {
-  cursor: not-allowed;
-  background: #f4f2f6;
-  color: #77707f;
-  box-shadow: none;
 }
 .rich-select-value {
   flex: 1;

@@ -1,5 +1,5 @@
 import type { BidirectionalPattern } from "./route-appearance";
-import RichSelect from "./RichSelect";
+import { SelectField } from "./SettingsField";
 
 export default function TrafficLegend({
   active,
@@ -44,8 +44,7 @@ export default function TrafficLegend({
         processing charges. Respects reduced motion.
       </small>
       <div className="traffic-pattern">
-        <span>Two-way activity</span>
-        <RichSelect
+        <SelectField
           label="Two-way activity"
           value={pattern}
           onChange={(value) => onPatternChange(value as BidirectionalPattern)}

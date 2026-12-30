@@ -1,0 +1,62 @@
+# Cost Viz design decisions
+
+This is the reference for interface changes. Keep it up to date when changing an interaction or adding a control. Reuse the components below instead of introducing another visual treatment.
+
+## Workspace
+
+- The stack is the product: open directly on a full-screen, Excalidraw-like canvas.
+- Configuration, usage, estimates and comparisons live in movable, collapsible floating panels. Keep their positions in local storage and their controls inside the viewport.
+- Clicking a service opens its settings card with a short slide/fade. Keep the live cost visible while scrolling, and put the service's editable resources before longer explanatory notes.
+- Ctrl/Cmd+K is the quick-command entry point for adding services and other canvas actions.
+- Respect reduced motion for card/menu entrances and traffic particles. Motion illustrates an action or connection; it is not live telemetry.
+
+## Shared form components
+
+Use `src/SettingsField.tsx` for settings fields:
+
+| Component             | Use                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------- |
+| `SelectField`         | A labelled, fixed choice such as plan, provider, route or gateway.                                      |
+| `EditableSelectField` | Suggestions plus a custom value, including region, availability zone and private network.               |
+| `TextField`           | Names and other free text; trim and commit on blur or Enter, revert with Escape.                        |
+| `NumberField`         | Capacity, usage and prices; keep native numeric validity, bounds, step and intermediate input handling. |
+| `ToggleField`         | Boolean settings, including viewer delivery and eligible free allowances.                               |
+
+`SelectField` and `EditableSelectField` both use `src/RichSelect.tsx`. Library filters and comparison headings may use `RichSelect` directly when their existing context supplies the visible label. Do not create a second dropdown implementation. `Connections` imports its number fields from the shared module, not from a service inspector.
+
+Do not add native `<select>` or `<datalist>` menus. Their browser/OS popup cannot match this interface. A source-level test protects that rule. An editable picker offers **Use a custom value…**, then reveals the shared text field; it never silently substitutes a suggestion for an existing custom value. The custom action must not collide with a saved value.
+
+The stack-name header, service search, command search and the existing reusable usage sliders keep their task-specific compact layouts. They are not alternate implementations of settings fields. Native input elements remain appropriate inside shared components for browser validation, keyboard entry and assistive technology.
+
+## Visual language
+
+- Shared control tokens live in `src/form-controls.css`: 46px minimum height, 10px radius, lavender border/focus colors, dark purple text and a subtle white-to-lavender surface.
+- Text fields, number fields and select triggers share `.form-control`. Change these tokens once; avoid per-panel input borders, heights, padding or font overrides.
+- Use visible labels associated with the actual input/trigger ID, consistent 7px field spacing and short helper text. Mobile controls use 16px text to avoid focus zoom.
+- Toggles use the same switch treatment everywhere, with a 44px minimum label target. Checked state is also communicated semantically.
+- Menus have a soft shadow, rounded surface, highlighted/selected states, a checkmark and readable descriptions. Long values wrap instead of disappearing.
+- Use the existing local service/provider artwork through `ServiceIcon`, and Lucide for interface actions. Keep icons decorative beside readable names; do not invent provider logos.
+
+## Picker behavior
+
+- Render menus outside scrollable panels so they are not clipped. Bound them to the viewport and open above the trigger when that fits better.
+- Arrow keys and Home/End navigate, type-ahead jumps to a choice, Enter/Space commits, Escape cancels, and Tab closes and continues normal focus navigation. Pointer selection returns focus to the trigger.
+- Merely inspecting a menu, cancelling it, or confirming the current plan must preserve saved values and custom prices.
+- Custom text commits on blur or Enter. Escape restores the previous value. Required text cannot be saved empty; only private-network names intentionally permit empty values.
+- Region and availability-zone choices are **planning labels**, not an exhaustive provider API, a capacity guarantee or a live regional quote. Cloudflare's catalogue defaults to `global` and provider-managed placement; custom labels do not move an R2 bucket or provision a zone.
+- Private network suggestions come from relevant network nodes in the same provider and region. An empty network means public routing; matching names alone never waive provider, zone, region, gateway or transfer charges.
+
+## Decision support and pricing
+
+- Explain when to use managed, self-hosted and managed-control-plane services, including what maintenance remains the user's responsibility. Filtering an operating model does not convert existing services.
+- Show plan capacities, base budgets and useful trade-offs in the picker. Keep full source/operating notes available in the inspector.
+- Distinguish reference rates from editable planning estimates. A smaller budget does not establish equal capacity, reliability or features.
+- Custom host sizing scales a base planning budget; it is not automatic matching to a purchasable SKU. Keep replicas, disk, runtime and unit-price assumptions explicit.
+- Comparisons use the same workload for each architecture independently. Preserve node identity, saved configurations, editable prices and JSON/CSV data when refining controls.
+
+## Routes and accessibility
+
+- Draw one visible connector per link. Solid amber indicates paid ingress in at least one direction; dotted teal indicates free ingress in both directions. Keep ingress, egress and processing distinct in the inspector.
+- White dots illustrate internet traffic; teal dots illustrate private traffic. One-way motion follows the full link; bidirectional motion meets at the center or spreads from it. Paint arrowheads above dots in 2D and 3D.
+- Keep keyboard focus visible and labels/descriptions exposed through combobox/listbox or native input semantics. Do not rely on color, hover or animation alone.
+- Test fixed/custom choices, cancellation, persistence, numeric validation, mobile portrait/landscape, reduced motion and panel clipping. Browser checks do not establish physical-device or screen-reader conformance.

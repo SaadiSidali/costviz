@@ -1,0 +1,129 @@
+:root {
+  --control-height: 46px;
+  --control-radius: 10px;
+  --control-border: #9c8aaa;
+  --control-text: #443453;
+  --control-surface: linear-gradient(180deg, #fff, #faf8fd);
+  --control-focus: #7960b4;
+}
+.form-control {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 10px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
+  background: var(--control-surface);
+  box-shadow: 0 1px 2px #34234808;
+  color: var(--control-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms,
+    background 120ms;
+}
+.form-control:hover:not(:disabled) {
+  border-color: #9784b5;
+}
+.form-control:focus-visible,
+.settings-toggle:focus-visible {
+  outline: 2px solid var(--control-focus);
+  outline-offset: 3px;
+}
+.form-control:disabled {
+  cursor: not-allowed;
+  background: #f4f2f6;
+  color: #77707f;
+  box-shadow: none;
+}
+.settings-field,
+.settings-editable-select {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  min-width: 0;
+}
+.settings-field > label {
+  color: #62516f;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.settings-hint {
+  color: #6a5d74;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.settings-input:invalid {
+  border-color: #b44a58;
+}
+.settings-editable-select > .settings-field + .settings-field {
+  padding: 10px;
+  background: #f6f2fa;
+  border: 1px solid #ddd0eb;
+  border-radius: var(--control-radius);
+}
+.settings-toggle-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  color: #62516f;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.settings-toggle {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 36px;
+  height: 22px;
+  margin: 0;
+  border: 1px solid #897a97;
+  border-radius: 12px;
+  background: #dbd4e2;
+  cursor: pointer;
+}
+.settings-toggle::before {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  top: 2px;
+  left: 2px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px #34234830;
+  transition: transform 120ms;
+}
+.settings-toggle:checked {
+  background: #8063b4;
+  border-color: #8063b4;
+}
+.settings-toggle:checked::before {
+  transform: translateX(14px);
+}
+@media (max-width: 899px) {
+  .form-control {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .form-control,
+  .settings-toggle::before {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .settings-toggle {
+    appearance: auto;
+    width: 22px;
+    height: 22px;
+  }
+  .settings-toggle::before {
+    display: none;
+  }
+}

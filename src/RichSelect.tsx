@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
+import "./form-controls.css";
 import "./rich-select.css";
 
 export type SelectChoice = {
@@ -20,6 +21,7 @@ export default function RichSelect({
   onChange,
   disabled,
   name,
+  id: fieldId,
 }: {
   label: string;
   value?: string;
@@ -27,8 +29,10 @@ export default function RichSelect({
   onChange?: (value: string) => void;
   disabled?: boolean;
   name?: string;
+  id?: string;
 }) {
-  const id = useId();
+  const generatedId = useId();
+  const id = fieldId ?? generatedId;
   const trigger = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLDivElement>(null);
   const [internal, setInternal] = useState(options[0]?.value ?? "");
@@ -122,10 +126,11 @@ export default function RichSelect({
         />
       )}
       <button
+        id={id}
         ref={trigger}
         type="button"
         role="combobox"
-        className="rich-select-trigger"
+        className="form-control rich-select-trigger"
         aria-label={label}
         aria-expanded={open}
         aria-haspopup="listbox"
