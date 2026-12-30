@@ -52,7 +52,6 @@ import {
 } from "lucide-react";
 import {
   compact,
-  configLimits,
   dataSize,
   defaultWorkload,
   estimate,
@@ -67,24 +66,20 @@ import {
   serviceIds,
   services,
 } from "./model";
+import ServiceInspector from "./ServiceInspector";
+import Connections from "./Connections";
+import { defaultProfile, providers } from "./catalog";
+import { nodeLabel } from "./billing";
 import { ServiceIcon } from "./ServiceIcon";
 import Comparison from "./Comparison";
 import FloatingPanel from "./FloatingPanel";
 import CommandMenu from "./CommandMenu";
 import type { WorkspaceCommand } from "./CommandMenu";
 import type { Point } from "./panel-position";
-import type {
-  Kind,
-  Project,
-  Rates,
-  ServiceConfig,
-  ServiceId,
-  StackNode,
-  Workload,
-} from "./model";
+import type { Project, Rates, ServiceId, StackNode, Workload } from "./model";
 
 const Scene3D = lazy(() => import("./Scene3D"));
-const ConfigureContext = createContext<(id: Kind) => void>(() => {});
+const ConfigureContext = createContext<(id: string) => void>(() => {});
 const STORAGE_KEY = "costviz:project:v1";
 const serviceSubtitle = (id: ServiceId) =>
   id === "eks"
@@ -130,15 +125,17 @@ function ServiceNode({ id, data, selected }: NodeProps<StackNode>) {
       <div className="node-heading">
         <ServiceIcon kind={data.kind} />
         <div>
-          <span className="node-provider">{s.provider}</span>
-          <strong>{s.name}</strong>
+          <span className="node-provider">
+            {data.profile?.provider || s.provider}
+          </span>
+          <strong>{data.profile?.label || s.name}</strong>
         </div>
         {data.kind !== "users" && (
           <button
             className="node-settings nodrag"
-            title={`Configure ${s.name}`}
-            aria-label={`Configure ${s.name}`}
-            onClick={() => configure(id as Kind)}
+            title={`Configure ${data.profile?.label || s.name}`}
+            aria-label={`Configure ${data.profile?.label || s.name}`}
+            onClick={() => configure(id)}
           >
             <Settings2 size={15} />
           </button>
@@ -278,7 +275,8 @@ export default function App() {
   const [panel, setPanel] = useState<
     "templates" | "pricing" | "help" | "connections" | null
   >(null);
-  const [selected, setSelected] = useState<Kind | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
   const [advanced, setAdvanced] = useState(false);
   const compactWorkspace = window.innerWidth < 900;
   const [tools, setTools] = useState({
@@ -389,10 +387,13 @@ export default function App() {
     () =>
       project.edges.map((e) => ({
         ...e,
+        label: result?.routes.find((r) => r.id === e.id)?.total
+          ? money(result.routes.find((r) => r.id === e.id)!.total) + " / mo"
+          : undefined,
         style: { stroke: "#b2afcc", strokeWidth: 1.6 },
         animated: false,
       })),
-    [project.edges],
+    [project.edges, result],
   );
   const w = project.workload;
   const selectedNode = project.nodes.find((n) => n.id === selected);
@@ -400,21 +401,34 @@ export default function App() {
     setProject((p) => ({ ...p, workload: { ...p.workload, [field]: value } }));
   function addService(kind: ServiceId, position?: { x: number; y: number }) {
     setComparing(false);
-    if (project.nodes.some((n) => n.id === kind)) {
-      configure(kind);
+    if (project.nodes.length >= 256) {
+      setNotice("This stack has reached the 256-service limit.");
       return;
     }
+    const instanceId = `${kind}:${crypto.randomUUID()}`;
+    const count = project.nodes.filter((n) => n.data.kind === kind).length;
     setProject((p) => ({
       ...p,
       nodes: [
         ...p.nodes,
-        makeNode(
-          kind,
-          position ?? {
-            x: 290 + (p.nodes.length % 2) * 285,
-            y: Math.floor(p.nodes.length / 2) * 200,
+        {
+          ...makeNode(
+            kind,
+            position ?? {
+              x: 290 + (p.nodes.length % 2) * 285,
+              y: Math.floor(p.nodes.length / 2) * 200,
+            },
+            instanceId,
+          ),
+          data: {
+            kind,
+            config: makeNode(kind, { x: 0, y: 0 }).data.config,
+            profile: {
+              ...defaultProfile(kind),
+              label: services[kind].name + (count ? ` ${count + 1}` : ""),
+            },
           },
-        ),
+        },
       ],
     }));
     setNotice(`${services[kind].name} added to your stack.`);
@@ -435,9 +449,16 @@ export default function App() {
     setProject((p) => ({
       ...p,
       nodes: p.nodes.filter((n) => n.id !== selected),
-      edges: p.edges.filter(
-        (e) => e.source !== selected && e.target !== selected,
-      ),
+      edges: p.edges
+        .filter((e) => e.source !== selected && e.target !== selected)
+        .map((e) =>
+          e.data?.route && (e.data.route as { via?: string }).via === selected
+            ? {
+                ...e,
+                data: { route: { ...(e.data.route as object), via: "" } },
+              }
+            : e,
+        ),
     }));
     setSelected(null);
   }
@@ -462,7 +483,7 @@ export default function App() {
         "Total USD/month",
       ],
       ...result.items.map((i) => [
-        services[i.id].name,
+        nodeLabel(project.nodes.find((n) => n.id === i.id)!),
         i.storage.toFixed(4),
         i.requests.toFixed(4),
         i.compute.toFixed(4),
@@ -484,8 +505,20 @@ export default function App() {
       ["Cache hit percent", w.cacheHit],
       ["Eligible free allowances", w.freeTier ? "Included" : "Excluded"],
       [
+        "Instance deployments and rates",
+        JSON.stringify(
+          project.nodes.map((n) => ({
+            id: n.id,
+            kind: n.data.kind,
+            config: n.data.config,
+            profile: n.data.profile,
+          })),
+        ),
+      ],
+      ["Backend network connections", JSON.stringify(project.edges)],
+      [
         "Assumptions",
-        "Storage and downloads split equally across buckets; each compute service receives full API traffic; 730 hours; custom DB/node rates; taxes and other infrastructure excluded.",
+        "Storage splits across buckets; downloads split across viewer-enabled buckets. Each API service receives full API traffic. Connections add explicit backend traffic. 730 hours; USD reference rates and editable planning estimates; taxes and capacity guarantees excluded.",
       ],
     ]
       .map((row) =>
@@ -496,7 +529,9 @@ export default function App() {
     setNotice("Estimate exported with pricing and usage assumptions.");
   }
   const multiplier = period === "yearly" ? 12 : 1;
-  const categories = ["Storage", "Database", "Compute", "Networking"];
+  const categories = [
+    ...new Set(serviceIds.map((id) => services[id].category)),
+  ];
   const filteredIds = serviceIds.filter(
     (id) =>
       `${services[id].name} ${services[id].provider} ${services[id].category}`
@@ -555,7 +590,7 @@ export default function App() {
     if (tools[id].open) closeTool(id);
     else showTool(id);
   }
-  function configure(kind: Kind) {
+  function configure(kind: string) {
     setSelected(kind);
     setInspectorReveal((value) => value + 1);
     setActivePanel("config");
@@ -581,13 +616,8 @@ export default function App() {
   function placeService(kind: ServiceId, point: Point) {
     addService(kind, servicePosition(point));
     setPendingService(null);
-    setNotice(services[kind].name + " added to your stack.");
   }
   function beginPlacement(kind: ServiceId) {
-    if (project.nodes.some((node) => node.id === kind)) {
-      configure(kind);
-      return;
-    }
     setComparing(false);
     setView("2d");
     setPendingService(kind);
@@ -634,16 +664,12 @@ export default function App() {
   const commands: WorkspaceCommand[] = [
     ...serviceIds.map((kind) => ({
       id: "service-" + kind,
-      label:
-        (project.nodes.some((node) => node.id === kind)
-          ? "Configure "
-          : "Add ") + services[kind].name,
-      description: project.nodes.some((node) => node.id === kind)
-        ? "Already in your stack · open configuration"
-        : services[kind].provider +
-          " · " +
-          services[kind].category +
-          " · click canvas to place",
+      label: "Add " + services[kind].name,
+      description:
+        services[kind].provider +
+        " · " +
+        services[kind].category +
+        " · click canvas to place",
       icon: <ServiceIcon kind={kind} small />,
       keywords:
         kind + " " + services[kind].category + " " + services[kind].provider,
@@ -769,9 +795,19 @@ export default function App() {
                   return {
                     ...p,
                     nodes: nextNodes,
-                    edges: p.edges.filter(
-                      (e) => ids.has(e.source) && ids.has(e.target),
-                    ),
+                    edges: p.edges
+                      .filter((e) => ids.has(e.source) && ids.has(e.target))
+                      .map((e) =>
+                        e.data?.route &&
+                        !ids.has((e.data.route as { via: string }).via)
+                          ? {
+                              ...e,
+                              data: {
+                                route: { ...(e.data.route as object), via: "" },
+                              },
+                            }
+                          : e,
+                      ),
                   };
                 })
               }
@@ -782,6 +818,10 @@ export default function App() {
                 }))
               }
               onConnect={connect}
+              onEdgeClick={(_, edge) => {
+                setSelectedEdge(edge.id);
+                openConnections();
+              }}
               isValidConnection={(c) =>
                 c.source !== c.target && c.target !== "users"
               }
@@ -791,7 +831,7 @@ export default function App() {
                     x: event.clientX,
                     y: event.clientY,
                   });
-                else if (node.data.kind !== "users") configure(node.data.kind);
+                else if (node.data.kind !== "users") configure(node.id);
               }}
               onPaneClick={(event) => {
                 if (pendingService)
@@ -1006,9 +1046,9 @@ export default function App() {
               onChange={(e) => setFilter(e.target.value)}
             >
               <option>All services</option>
-              <option>AWS</option>
-              <option>Cloudflare</option>
-              <option>Custom host</option>
+              {providers.map((provider) => (
+                <option key={provider}>{provider}</option>
+              ))}
             </select>
           </div>
           <div className="service-library">
@@ -1026,21 +1066,21 @@ export default function App() {
                     {ids.map((id) => (
                       <button
                         key={id}
-                        className={`library-service ${project.nodes.some((n) => n.id === id) ? "is-added" : ""}`}
+                        className={`library-service ${project.nodes.some((n) => n.data.kind === id) ? "is-added" : ""}`}
                         draggable
                         onDragStart={(e) => {
                           e.dataTransfer.setData("application/costviz", id);
                           e.dataTransfer.effectAllowed = "copy";
                         }}
                         onClick={() => beginPlacement(id)}
-                        title={`${project.nodes.some((n) => n.id === id) ? "Configure" : "Add"} ${services[id].name}`}
+                        title={`Add ${services[id].name} instance`}
                       >
                         <ServiceIcon kind={id} small />
                         <span>
                           <strong>{services[id].name}</strong>
                           <small>{serviceSubtitle(id)}</small>
                         </span>
-                        {project.nodes.some((n) => n.id === id) ? (
+                        {project.nodes.some((n) => n.data.kind === id) ? (
                           <Check size={14} className="added-check" />
                         ) : (
                           <Plus size={15} className="add-plus" />
@@ -1215,11 +1255,12 @@ export default function App() {
                 <Globe2 size={18} />
                 <p>
                   <strong>
-                    {dataSize(result?.ingressGB ?? 0)} inbound · free
+                    {dataSize(result?.ingressGB ?? 0)} direct storage ingress
                   </strong>
                   <br />
-                  Uploads go directly to storage. US East origin, US viewers.
-                  Storage and downloads split equally between buckets.
+                  Storage is split between buckets; downloads are split between
+                  buckets with viewer delivery enabled. Configure backend
+                  ingress, egress and processing separately in Connections.
                 </p>
               </div>
             </div>
@@ -1245,7 +1286,7 @@ export default function App() {
       >
         <div className="workspace-costs">
           <div className="cost-period">
-            <span>PAY-AS-YOU-GO</span>
+            <span>PLANNING ESTIMATE</span>
             <div>
               {(["monthly", "yearly"] as const).map((value) => (
                 <button
@@ -1322,8 +1363,10 @@ export default function App() {
                 onClick={() => configure(item.id)}
                 className="breakdown-row"
               >
-                <ServiceIcon kind={item.id} small />
-                <span>{services[item.id].short}</span>
+                <ServiceIcon kind={item.kind} small />
+                <span>
+                  {nodeLabel(project.nodes.find((n) => n.id === item.id)!)}
+                </span>
                 <strong>{money(item.total * multiplier)}</strong>
               </button>
             ))}
@@ -1408,8 +1451,8 @@ export default function App() {
       {selectedNode && selected && selected !== "users" && (
         <FloatingPanel
           id="config"
-          title={services[selected].name}
-          icon={<ServiceIcon kind={selected} small />}
+          title={nodeLabel(selectedNode)}
+          icon={<ServiceIcon kind={selectedNode.data.kind} small />}
           width={370}
           initialPosition={{ x: Math.max(12, window.innerWidth - 700), y: 128 }}
           reveal={inspectorReveal}
@@ -1417,156 +1460,19 @@ export default function App() {
           onActivate={() => setActivePanel("config")}
           onClose={() => setSelected(null)}
         >
-          <div className="service-config-summary">
-            <ServiceIcon kind={selected} />
-            <div>
-              <strong>
-                {result
-                  ? money(
-                      result.items.find((i) => i.id === selected)?.total ?? 0,
-                    )
-                  : "—"}
-                <small> / month</small>
-              </strong>
-              <p>{result?.items.find((i) => i.id === selected)?.detail}</p>
-            </div>
-          </div>
-          {(["s3", "r2", "cloudfront"] as Kind[]).includes(selected) ? (
-            <div className="config-info">
-              <p>
-                {selected === "cloudfront"
-                  ? "Connect this service to S3 (CloudFront → S3) to apply cache hits and model CDN delivery. The cache hit rate changes origin reads, not viewer bandwidth."
-                  : selected === "r2"
-                    ? "Zero egress fees, with storage and operation charges. If S3 is also present, total storage and downloads are split equally between the two."
-                    : "S3 Standard storage and read/write operations. Without CloudFront, direct internet egress applies. With R2 present, workload is split equally."}
-              </p>
-              <button
-                className="button secondary"
-                onClick={() => {
-                  setSelected(null);
-                  setAdvanced(true);
-                  showTool("usage");
-                }}
-              >
-                <SlidersHorizontal size={15} />
-                Adjust shared usage
-              </button>
-            </div>
-          ) : (
-            <div className="config-fields">
-              {(selected === "lambda"
-                ? [
-                    ["memoryMB", "Memory", "MB"],
-                    ["durationMs", "Average duration", "ms"],
-                  ]
-                : selected === "workers"
-                  ? [["cpuMs", "CPU time per request", "ms"]]
-                  : selected === "postgres"
-                    ? [
-                        ["hourlyRate", "Host hourly rate", "USD / hour"],
-                        ["diskGB", "Database disk", "GB"],
-                        ["diskRate", "Disk monthly rate", "USD / GB"],
-                      ]
-                    : [
-                        ["nodeCount", "Worker nodes", "nodes"],
-                        ["nodeHourly", "Rate per worker", "USD / hour"],
-                        ["diskGB", "Disk per worker", "GB"],
-                        ["diskRate", "Disk monthly rate", "USD / GB"],
-                      ]
-              ).map(([key, label, unit]) => {
-                const field = key as keyof ServiceConfig;
-                const [min, max, step] = configLimits[field];
-                return (
-                  <label className="config-field" key={`${selected}-${field}`}>
-                    <span>{label}</span>
-                    <div>
-                      <input
-                        type="number"
-                        min={min}
-                        max={max}
-                        step={step}
-                        defaultValue={selectedNode.data.config[field]}
-                        onBlur={(e) => {
-                          if (
-                            !e.target.validity.valid ||
-                            e.target.value === ""
-                          ) {
-                            e.target.value = String(
-                              selectedNode.data.config[field],
-                            );
-                            setNotice(
-                              `Use a value from ${min} to ${max}, in steps of ${step}.`,
-                            );
-                          }
-                        }}
-                        onChange={(e) => {
-                          const value = e.target.valueAsNumber;
-                          if (
-                            !e.target.validity.valid ||
-                            !Number.isFinite(value) ||
-                            value < min ||
-                            value > max ||
-                            (field === "nodeCount" && !Number.isInteger(value))
-                          )
-                            return;
-                          setProject((p) => ({
-                            ...p,
-                            nodes: p.nodes.map((n) =>
-                              n.id === selected
-                                ? {
-                                    ...n,
-                                    data: {
-                                      ...n.data,
-                                      config: {
-                                        ...n.data.config,
-                                        [field]: value,
-                                      },
-                                    },
-                                  }
-                                : n,
-                            ),
-                          }));
-                        }}
-                      />
-                      <span>{unit}</span>
-                    </div>
-                  </label>
-                );
-              })}
-              {selected === "eks" && (
-                <p className="config-caption">
-                  Includes a $0.10/hour EKS control plane plus your workers and
-                  disks, running 730 hours/month. Worker pricing is an editable
-                  assumption.
-                </p>
-              )}
-              {selected === "postgres" && (
-                <p className="config-caption">
-                  Use your provider’s rates. Starting values are illustrative
-                  hosting assumptions, not a managed PostgreSQL quote.
-                </p>
-              )}
-            </div>
-          )}
-          <div className="service-line-items">
-            {result?.items
-              .filter((i) => i.id === selected)
-              .map((i) => (
-                <div key={i.id}>
-                  {[
-                    { label: "Storage", value: i.storage },
-                    { label: "Requests", value: i.requests },
-                    { label: "Compute & infrastructure", value: i.compute },
-                    { label: "Outbound bandwidth", value: i.bandwidth },
-                  ].map((c) => (
-                    <p key={c.label}>
-                      <span>{c.label}</span>
-                      <strong>{money(c.value)}</strong>
-                    </p>
-                  ))}
-                </div>
-              ))}
-          </div>
+          <ServiceInspector
+            key={selectedNode.id}
+            node={selectedNode}
+            nodes={project.nodes}
+            rates={pricing.data}
+            cost={result?.items.find((i) => i.id === selected)}
+            onChange={(node) =>
+              setProject((p) => ({
+                ...p,
+                nodes: p.nodes.map((n) => (n.id === node.id ? node : n)),
+              }))
+            }
+          />
           <div className="modal-actions">
             <button className="button danger" onClick={removeSelected}>
               <Trash2 size={15} />
@@ -1746,7 +1652,9 @@ export default function App() {
         >
           <div className="pricing-meta">
             <Globe2 size={18} />
-            <span>US East (N. Virginia) · US delivery · USD</span>
+            <span>
+              US reference regions · USD · editable planning estimates
+            </span>
             <span>Snapshot: {pricing.data?.checkedAt ?? "loading"}</span>
           </div>
           <div className="assumptions-grid">
@@ -1766,8 +1674,13 @@ export default function App() {
                   CPU time.
                 </li>
                 <li>
-                  EKS standard-support control plane, worker nodes, and disks at
-                  730 hours/month.
+                  SQL/NoSQL hosts, caches, queues, search, analytics and managed
+                  Kubernetes plans. Provisioned resources use 730 hours/month.
+                </li>
+                <li>
+                  Explicit backend routes: egress, ingress and gateway
+                  processing in both directions, based on provider, region, zone
+                  and private network.
                 </li>
               </ul>
             </section>
@@ -1775,17 +1688,19 @@ export default function App() {
               <h3>How usage is allocated</h3>
               <ul>
                 <li>
-                  One instance of each service. Storage and downloads split
-                  equally between S3 and R2 when both are present.
+                  Multiple instances of each service, with independent plans and
+                  deployment settings. Storage splits across buckets; downloads
+                  split across viewer-enabled buckets.
                 </li>
                 <li>
-                  Each Lambda or Workers service receives the full API volume.
-                  Other connections describe architecture; they do not change
-                  billing.
+                  Each API service receives the full API volume. Connections add
+                  manually specified backend GB/month. Disable a bucket’s viewer
+                  delivery when modeling it as an internal-only origin.
                 </li>
                 <li>
-                  Upload count × file size estimates free ingress. Downloads are
-                  response data; other API response bandwidth is excluded.
+                  Upload count × file size estimates direct object-storage
+                  ingress. Add API response and backend bytes in Connections;
+                  those are additional to shared viewer downloads.
                 </li>
                 <li>
                   The range varies traffic by ±{w.uncertainty}%. Fixed
@@ -1797,13 +1712,15 @@ export default function App() {
               <h3>Rates that need your input</h3>
               <ul>
                 <li>
-                  PostgreSQL hosting and disks are illustrative custom rates.
-                  Click its settings to use your host’s quote.
+                  Most catalogue plans are labelled editable planning budgets.
+                  Each service links its project or provider source. Change its
+                  unit prices to match your quote.
                 </li>
                 <li>
-                  EKS worker and disk rates are editable assumptions, not a
-                  priced instance selection. No capacity or autoscaling
-                  guarantee.
+                  Non-reference regions, enterprise agreements, database
+                  engines, licenses, worker capacity and disks need your
+                  provider’s rates. Plan names do not guarantee equivalent
+                  capacity or autoscaling.
                 </li>
                 <li>
                   R2 uses the announced $0.0185/GB-month rate for new
@@ -1811,9 +1728,10 @@ export default function App() {
                   rounding.
                 </li>
                 <li>
-                  Free allowances assume unused eligibility for a single
-                  account. Workers’ $5 paid plan always includes its plan
-                  quotas.
+                  Free allowances are shared across repeated products within an
+                  alternative. Workers Paid subscription fees and inclusions are
+                  shared. Explicit backend routes use marginal rates without
+                  account quotas.
                 </li>
               </ul>
             </section>
@@ -1825,12 +1743,14 @@ export default function App() {
                   plans.
                 </li>
                 <li>
-                  NAT gateways, load balancers, API Gateway, logs, backups,
-                  public IPv4, cross-region and cross-zone transfer.
+                  Unconfigured routes or infrastructure, API Gateway, logs,
+                  backups and public IPv4. Add licenses or support through a
+                  service’s monthly budget if needed.
                 </li>
                 <li>
-                  Database I/O, burst CPU credits, Kubernetes extended support,
-                  and EKS Auto Mode.
+                  Database I/O, burst CPU credits, early deletion, minimum
+                  storage retention and EKS Auto Mode. Research systems are
+                  architecture budgets, not purchasable SKUs.
                 </li>
                 <li>
                   Stored GB are treated as GiB; MB as MiB. AWS bandwidth is
@@ -1848,7 +1768,9 @@ export default function App() {
                 {dataSize(result?.egressGB ?? 0)}
               </strong>
               <p>
-                Monthly payload estimates. Upload ingress is free in this model.
+                Shared viewer payloads. Explicit backend ingress, egress and
+                processing are listed separately in Connections. A VPC is not a
+                VPN, and a private path does not waive every transfer charge.
               </p>
             </div>
           </div>
@@ -1947,94 +1869,13 @@ export default function App() {
           onActivate={() => setActivePanel("connections")}
           onClose={() => setPanel(null)}
         >
-          <p className="modal-description">
-            Add or remove connections here, or draw them on the canvas.
-            CloudFront → S3 activates cached delivery.
-          </p>
-          <form
-            className="connection-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const data = new FormData(e.currentTarget);
-              const source = String(data.get("source")),
-                target = String(data.get("target"));
-              if (source === target) {
-                setNotice("Choose two different services.");
-                return;
-              }
-              if (
-                project.edges.some(
-                  (edge) => edge.source === source && edge.target === target,
-                )
-              ) {
-                setNotice("These services are already connected.");
-                return;
-              }
-              connect({
-                source,
-                target,
-                sourceHandle: null,
-                targetHandle: null,
-              });
-              setNotice("Services connected.");
-            }}
-          >
-            <label>
-              From
-              <select name="source" aria-label="Connection source">
-                {project.nodes.map((n) => (
-                  <option key={n.id} value={n.id}>
-                    {services[n.data.kind].name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <ArrowRight size={16} />
-            <label>
-              To
-              <select name="target" aria-label="Connection destination">
-                {project.nodes
-                  .filter((n) => n.id !== "users")
-                  .map((n) => (
-                    <option key={n.id} value={n.id}>
-                      {services[n.data.kind].name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <button
-              className="button primary"
-              disabled={project.nodes.length < 2}
-              type="submit"
-            >
-              <Plus size={15} />
-              Connect
-            </button>
-          </form>
-          <div className="connection-list">
-            {project.edges.length === 0 && (
-              <p>No connections yet. A good place to start.</p>
-            )}
-            {project.edges.map((edge) => (
-              <div key={edge.id}>
-                <span>{services[edge.source as Kind].short}</span>
-                <ArrowRight size={13} />
-                <span>{services[edge.target as Kind].short}</span>
-                <button
-                  className="icon-button"
-                  aria-label={`Disconnect ${services[edge.source as Kind].name} from ${services[edge.target as Kind].name}`}
-                  onClick={() =>
-                    setProject((p) => ({
-                      ...p,
-                      edges: p.edges.filter((item) => item.id !== edge.id),
-                    }))
-                  }
-                >
-                  <X size={15} />
-                </button>
-              </div>
-            ))}
-          </div>
+          <Connections
+            project={project}
+            result={result}
+            focusId={selectedEdge}
+            onChange={setProject}
+            onNotice={setNotice}
+          />
         </FloatingPanel>
       )}
     </div>

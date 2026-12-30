@@ -19,9 +19,9 @@ import {
   number,
   parseComparisons,
   parseProject,
-  services,
 } from "./model";
 import type { Project, Rates, SavedComparison } from "./model";
+import { nodeLabel } from "./billing";
 import { ServiceIcon } from "./ServiceIcon";
 
 const COMPARISONS_KEY = "costviz:comparisons:v1";
@@ -99,6 +99,16 @@ export default function Comparison({
         id: "s3-direct",
         project: makeDeliveryProject("s3-direct"),
         description: "Storage & delivery · direct internet downloads",
+      },
+      {
+        id: "azureblob",
+        project: makeDeliveryProject("azureblob"),
+        description: "Storage & delivery · Azure hot LRS planning estimate",
+      },
+      {
+        id: "gcs",
+        project: makeDeliveryProject("gcs"),
+        description: "Storage & delivery · Google regional planning estimate",
       },
       {
         id: "aws",
@@ -208,14 +218,23 @@ export default function Comparison({
           first.project.nodes.map((n) => ({
             service: n.data.kind,
             config: n.data.config,
+            instance: n.id,
+            deployment: n.data.profile,
           })),
         ),
         JSON.stringify(
           second.project.nodes.map((n) => ({
             service: n.data.kind,
             config: n.data.config,
+            instance: n.id,
+            deployment: n.data.profile,
           })),
         ),
+      ],
+      [
+        "Backend network connections",
+        JSON.stringify(first.project.edges),
+        JSON.stringify(second.project.edges),
       ],
       [
         "Assumptions",
@@ -301,7 +320,9 @@ export default function Comparison({
           const cheaper = comparison?.cheaper === index;
           const ids = option.project.nodes
             .filter((n) => n.data.kind !== "users")
-            .map((n) => n.data.kind);
+            .map((n) => n.id);
+          const findNode = (id: string) =>
+            option.project.nodes.find((n) => n.id === id)!;
           return (
             <article
               key={index}
@@ -328,14 +349,14 @@ export default function Comparison({
                   }
                 >
                   <optgroup label="Storage & delivery">
-                    {options.slice(0, 3).map((o) => (
+                    {options.slice(0, 5).map((o) => (
                       <option key={o.id} value={o.id}>
                         {o.project.name}
                       </option>
                     ))}
                   </optgroup>
                   <optgroup label="Full stacks">
-                    {options.slice(3, 6).map((o) => (
+                    {options.slice(5, 8).map((o) => (
                       <option key={o.id} value={o.id}>
                         {o.project.name}
                       </option>
@@ -356,8 +377,8 @@ export default function Comparison({
               <p className="comparison-description">{option.description}</p>
               <div className="comparison-service-icons">
                 {ids.map((id) => (
-                  <span key={id} title={services[id].name}>
-                    <ServiceIcon kind={id} />
+                  <span key={id} title={nodeLabel(findNode(id))}>
+                    <ServiceIcon kind={findNode(id).data.kind} />
                   </span>
                 ))}
                 {ids.length === 0 && (
@@ -407,8 +428,8 @@ export default function Comparison({
                 <div>
                   {ids.map((id) => (
                     <div key={id}>
-                      <ServiceIcon kind={id} small />
-                      <span>{services[id].name}</span>
+                      <ServiceIcon kind={findNode(id).data.kind} small />
+                      <span>{nodeLabel(findNode(id))}</span>
                       <strong>
                         {item
                           ? money(

@@ -2,6 +2,18 @@
 
 Checked locally on December 30, 2026.
 
+## Expanded catalogue and provider networking
+
+- `npm test`: 40 tests pass. The catalogue test exercises all 98 entries and 244 selectable plans/budgets, their local icon paths, JSON round-trips and finite totals. Existing pricing examples still pass.
+- Tests cover independent database instances and replicas, legacy draft migration, saved comparisons, shared free quotas and R2 rounding, shared Workers Paid fees/inclusions, internal-only buckets, BigQuery scans, and corrupt deployment/rate/route data.
+- Network cases include private same-zone traffic, AWS and Google cross-zone differences, Azure same-region/public transfer and VNet peering budgets, cross-region and cross-provider routes, explicit ingress overrides, traffic in both directions, gateway base fees, NAT processing and cross-zone gateway hops, and endpoint deduplication.
+- Native browser controls: Ctrl+K added a second PostgreSQL instance; naming, provider selection and replica count updated the canvas and persisted. Switching Azure B1s → B2s changed compute; overriding its hourly rate changed the total and marked the instance as a planning estimate.
+- The connection editor changed a 200 GB forward / 40 GB return AWS route to public internet, showing $21.60 transfer with the inferred rates reflected in its inputs. Cross-provider and NAT routes showed separate egress, ingress and processing. No broken images or desktop horizontal overflow were observed.
+- `npm run build -- --base=/costviz/`: TypeScript and production build pass. The local `/costviz/` preview loads all 62 distinct SVG assets, restores the starting estimate ($155.28), and reports no initial browser errors/warnings. Vite's existing large-chunk warning remains; Three.js loads on demand.
+- The production comparison preserves the default $132.26 S3 + CloudFront versus $9.07 R2 example. Azure Blob and Google Cloud Storage alternatives show $222.05 and $303.42 with the same default workload and clearly labelled planning rates.
+- Reloading a production draft retained two PostgreSQL instances with independent provider/plan settings and a cross-provider route. The 3D view shows their distinct Primary DB / Replica DB labels. Mobile emulation at 375 × 812 preserved six nodes without horizontal page overflow; this is not a physical-device check.
+- Existing GitHub Actions remain unchanged: push-to-main Tests, and manually triggered Pages deployment. Hosted-site verification and cloud invoice reconciliation are not part of these checks.
+
 - `npm run build`: TypeScript and production build passed. Vite reports large bundles; the Three.js view loads separately on demand.
 - `npm test`: 17 cost-model, comparison, and validation tests passed.
 - Production preview: rendered five starter nodes and the $155.28/month example estimate; pricing JSON returned HTTP 200; no browser errors or warnings. Three.js was not loaded on initial page load.

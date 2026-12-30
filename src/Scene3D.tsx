@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Box } from "lucide-react";
 import { money, services } from "./model";
+import { nodeLabel } from "./billing";
 import type { Kind, StackNode } from "./model";
 import { ServiceIcon } from "./ServiceIcon";
 
@@ -16,7 +17,7 @@ export default function Scene3D({
   nodes: StackNode[];
   edges: Edge[];
   resetKey: number;
-  onSelect: (id: Kind) => void;
+  onSelect: (id: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const labels = useRef<(HTMLDivElement | null)[]>([]);
@@ -26,7 +27,12 @@ export default function Scene3D({
   const [attempt, setAttempt] = useState(0);
   // Cost changes only update HTML labels; rebuild geometry when the architecture changes.
   const structure = JSON.stringify({
-    nodes: nodes.map((n) => ({ id: n.id, x: n.position.x, y: n.position.y })),
+    nodes: nodes.map((n) => ({
+      id: n.id,
+      kind: n.data.kind,
+      x: n.position.x,
+      y: n.position.y,
+    })),
     edges: edges.map((e) => ({ source: e.source, target: e.target })),
   });
   useEffect(() => {
@@ -45,7 +51,7 @@ export default function Scene3D({
     }
     setFailed(false);
     const architecture = JSON.parse(structure) as {
-      nodes: { id: Kind; x: number; y: number }[];
+      nodes: { id: string; kind: Kind; x: number; y: number }[];
       edges: { source: string; target: string }[];
     };
     const scene = new THREE.Scene();
@@ -94,7 +100,7 @@ export default function Scene3D({
         0,
         (n.y - yMid) / 65,
       );
-      const s = services[n.id];
+      const s = services[n.kind];
       const base = new THREE.Mesh(
         new THREE.BoxGeometry(2.75, 0.22, 1.9),
         new THREE.MeshStandardMaterial({ color: "#e4dced", roughness: 0.7 }),
@@ -219,7 +225,7 @@ export default function Scene3D({
       );
       const hit = raycaster.intersectObjects(meshes)[0];
       if (hit && hit.object.userData.id !== "users")
-        select.current(hit.object.userData.id as Kind);
+        select.current(hit.object.userData.id as string);
     }
     function lost(e: Event) {
       e.preventDefault();
@@ -288,7 +294,7 @@ export default function Scene3D({
             }}
           >
             <ServiceIcon kind={n.data.kind} small />
-            <strong>{services[n.data.kind].name}</strong>
+            <strong>{nodeLabel(n)}</strong>
             <span>
               {n.data.kind === "users"
                 ? n.data.detail?.split(" people")[0] + " people"

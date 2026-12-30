@@ -1,16 +1,18 @@
 import type { Edge, Node } from "@xyflow/react";
 
-export const serviceIds = [
-  "s3",
-  "r2",
-  "cloudfront",
-  "lambda",
-  "workers",
-  "postgres",
-  "eks",
-] as const;
-export type ServiceId = (typeof serviceIds)[number];
-export type Kind = ServiceId | "users";
+import {
+  serviceIds,
+  services,
+  defaultProfile,
+  providers,
+  rateLabels,
+} from "./catalog";
+import type { Kind, ServiceProfile } from "./catalog";
+import { parseRoute } from "./network";
+export { serviceIds, services } from "./catalog";
+export type { Kind, ServiceId } from "./catalog";
+export { estimate, tieredCost } from "./estimate";
+import { estimate } from "./estimate";
 export type ServiceConfig = {
   memoryMB: number;
   durationMs: number;
@@ -20,9 +22,16 @@ export type ServiceConfig = {
   diskRate: number;
   nodeCount: number;
   nodeHourly: number;
+  scanGB: number;
 };
 export type StackNode = Node<
-  { kind: Kind; config: ServiceConfig; cost?: number; detail?: string },
+  {
+    kind: Kind;
+    config: ServiceConfig;
+    profile?: ServiceProfile;
+    cost?: number;
+    detail?: string;
+  },
   "service"
 >;
 export type Workload = {
@@ -82,90 +91,6 @@ export type Rates = {
   eks: { controlPlaneHourly: number };
   sources: { name: string; url: string }[];
 };
-export const services: Record<
-  Kind,
-  {
-    name: string;
-    short: string;
-    provider: string;
-    category: string;
-    color: string;
-    tint: string;
-    icon?: string;
-  }
-> = {
-  users: {
-    name: "Your users",
-    short: "Users",
-    provider: "Audience",
-    category: "Traffic",
-    color: "#6256db",
-    tint: "#eeebff",
-  },
-  s3: {
-    icon: "s3.svg",
-    name: "Amazon S3",
-    short: "S3",
-    provider: "AWS",
-    category: "Storage",
-    color: "#bd7735",
-    tint: "#fff3e5",
-  },
-  r2: {
-    icon: "r2.svg",
-    name: "Cloudflare R2",
-    short: "R2",
-    provider: "Cloudflare",
-    category: "Storage",
-    color: "#c47826",
-    tint: "#fff3df",
-  },
-  cloudfront: {
-    icon: "cloudfront.svg",
-    name: "CloudFront",
-    short: "CloudFront",
-    provider: "AWS",
-    category: "Networking",
-    color: "#9360c4",
-    tint: "#f3eaff",
-  },
-  lambda: {
-    icon: "lambda.svg",
-    name: "AWS Lambda",
-    short: "Lambda",
-    provider: "AWS",
-    category: "Compute",
-    color: "#d2822e",
-    tint: "#fff1df",
-  },
-  workers: {
-    icon: "workers.svg",
-    name: "Cloudflare Workers",
-    short: "Workers",
-    provider: "Cloudflare",
-    category: "Compute",
-    color: "#d27339",
-    tint: "#fff0e6",
-  },
-  postgres: {
-    icon: "postgres.svg",
-    name: "PostgreSQL",
-    short: "PostgreSQL",
-    provider: "Custom host",
-    category: "Database",
-    color: "#427ca4",
-    tint: "#eaf3fa",
-  },
-  eks: {
-    icon: "kubernetes.svg",
-    name: "Kubernetes",
-    short: "Kubernetes",
-    provider: "AWS EKS",
-    category: "Compute",
-    color: "#4979d4",
-    tint: "#edf2ff",
-  },
-};
 export const limits = {
   users: [0, 1000000, 1000],
   downloads: [0, 100, 1],
@@ -188,6 +113,7 @@ export const configLimits: Record<
   diskRate: [0, 10, 0.001],
   nodeCount: [1, 100, 1],
   nodeHourly: [0, 100, 0.0001],
+  scanGB: [0, 1e9, 1],
 };
 export const defaultWorkload: Workload = {
   users: 50000,
@@ -209,17 +135,22 @@ export const defaultConfig: ServiceConfig = {
   diskRate: 0.115,
   nodeCount: 3,
   nodeHourly: 0.0416,
+  scanGB: 1000,
 };
 export function makeNode(
   kind: Kind,
   position: { x: number; y: number },
+  id: string = kind,
 ): StackNode {
   return {
-    id: kind,
+    id,
     type: "service",
     position,
     deletable: kind !== "users",
-    data: { kind, config: { ...defaultConfig } },
+    data: {
+      kind,
+      config: { ...defaultConfig, nodeCount: kind === "eks" ? 3 : 1 },
+    },
   };
 }
 export function makeProject(
@@ -277,7 +208,9 @@ export function makeProject(
   };
 }
 export type CostItem = {
-  id: Kind;
+  id: string;
+  kind: Kind;
+  planning: boolean;
   total: number;
   storage: number;
   requests: number;
@@ -286,6 +219,7 @@ export type CostItem = {
   detail: string;
 };
 export type Estimate = {
+  routes: import("./network").RouteEstimate[];
   items: CostItem[];
   total: number;
   egressGB: number;
@@ -294,148 +228,6 @@ export type Estimate = {
   ingressGB: number;
   cached: boolean;
 };
-const over = (value: number, included: number) => Math.max(0, value - included);
-export function tieredCost(gb: number, tiers: [number, number][]): number {
-  let remaining = Math.max(0, gb);
-  let cost = 0;
-  for (const [capacity, rate] of tiers) {
-    const used = Math.min(remaining, capacity);
-    cost += used * rate;
-    remaining -= used;
-    if (remaining <= 0) break;
-  }
-  return cost;
-}
-export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
-  const { workload: w, nodes, edges } = project;
-  const downloads = w.users * w.downloads * factor;
-  const egressGB = (downloads * w.fileMB) / 1024;
-  const apiRequests = w.users * w.requests * factor;
-  const storageNodes = nodes.filter(
-    (n) => n.data.kind === "s3" || n.data.kind === "r2",
-  );
-  const share = storageNodes.length ? 1 / storageNodes.length : 0;
-  const hasS3 = nodes.some((n) => n.data.kind === "s3");
-  const cached =
-    hasS3 &&
-    nodes.some((n) => n.id === "cloudfront") &&
-    edges.some((e) => e.source === "cloudfront" && e.target === "s3");
-  const s3Reads = downloads * share * (cached ? 1 - w.cacheHit / 100 : 1);
-  const free = (v: number) => (w.freeTier ? v : 0);
-  const items: CostItem[] = nodes
-    .filter((n) => n.data.kind !== "users")
-    .map((n) => {
-      const kind = n.data.kind;
-      const c = n.data.config;
-      let storage = 0,
-        requests = 0,
-        compute = 0,
-        bandwidth = 0,
-        detail = "";
-      const storedGB = w.storageGB * share;
-      const writes = w.uploads * factor * share;
-      switch (kind) {
-        case "s3":
-          // shortcut: first-tier S3 storage pricing up to 10 TB, add storage tiers before raising the workload limit.
-          storage = storedGB * rates.s3.storage;
-          requests =
-            (s3Reads / 1e6) * rates.s3.getPerMillion +
-            (writes / 1e6) * rates.s3.putPerMillion;
-          bandwidth = cached
-            ? 0
-            : tieredCost(over(egressGB * share, free(rates.s3.freeEgressGB)), [
-                [10240, 0.09],
-                [40960, 0.085],
-                [102400, 0.07],
-                [Infinity, 0.05],
-              ]);
-          detail = `${number(storedGB)} GB · ${cached ? "CloudFront origin" : "Standard storage"}`;
-          break;
-        case "r2":
-          storage =
-            Math.ceil(over(storedGB, free(rates.r2.freeStorageGB))) *
-            rates.r2.storage;
-          requests =
-            Math.ceil(over(downloads * share, free(rates.r2.freeReads)) / 1e6) *
-              rates.r2.readPerMillion +
-            Math.ceil(over(writes, free(rates.r2.freeWrites)) / 1e6) *
-              rates.r2.writePerMillion;
-          detail = `${number(storedGB)} GB · zero egress fees`;
-          break;
-        case "cloudfront":
-          if (cached) {
-            bandwidth = tieredCost(egressGB * share, [
-              [free(rates.cloudfront.freeEgressGB), 0],
-              [w.freeTier ? 9216 : 10240, 0.085],
-              [40960, 0.08],
-              [102400, 0.06],
-              [358400, 0.04],
-              [536576, 0.03],
-              [4194304, 0.025],
-              [Infinity, 0.02],
-            ]);
-            requests =
-              (over(downloads * share, free(rates.cloudfront.freeRequests)) /
-                1e6) *
-              rates.cloudfront.httpsPerMillion;
-          }
-          detail = cached
-            ? `${w.cacheHit}% cache hit · US delivery`
-            : "Connect CloudFront → S3 to route traffic";
-          break;
-        case "lambda":
-          requests =
-            (over(apiRequests, free(rates.lambda.freeRequests)) / 1e6) *
-            rates.lambda.requestPerMillion;
-          compute =
-            over(
-              (((apiRequests * c.memoryMB) / 1024) * c.durationMs) / 1000,
-              free(rates.lambda.freeGBSeconds),
-            ) * rates.lambda.gbSecond;
-          detail = `${c.memoryMB} MB · ${c.durationMs} ms · x86`;
-          break;
-        case "workers":
-          requests =
-            (over(apiRequests, rates.workers.includedRequests) / 1e6) *
-            rates.workers.requestPerMillion;
-          compute =
-            rates.workers.monthly +
-            (over(apiRequests * c.cpuMs, rates.workers.includedCpuMs) / 1e6) *
-              rates.workers.cpuMsPerMillion;
-          detail = `Paid plan · ${c.cpuMs} ms CPU / request`;
-          break;
-        case "postgres":
-          compute = c.hourlyRate * 730;
-          storage = c.diskGB * c.diskRate;
-          detail = `Custom host · ${c.diskGB} GB · 730 hours`;
-          break;
-        case "eks":
-          compute =
-            730 * (rates.eks.controlPlaneHourly + c.nodeCount * c.nodeHourly);
-          storage = c.nodeCount * c.diskGB * c.diskRate;
-          detail = `${c.nodeCount} worker nodes · standard support`;
-          break;
-      }
-      return {
-        id: kind,
-        storage,
-        requests,
-        compute,
-        bandwidth,
-        total: storage + requests + compute + bandwidth,
-        detail,
-      };
-    });
-  return {
-    items,
-    total: items.reduce((s, i) => s + i.total, 0),
-    egressGB,
-    downloads,
-    apiRequests,
-    ingressGB: (w.uploads * factor * w.fileMB) / 1024,
-    cached,
-  };
-}
 export function estimateRange(project: Project, rates: Rates) {
   return {
     low: estimate(project, rates, 1 - project.workload.uncertainty / 100).total,
@@ -443,7 +235,12 @@ export function estimateRange(project: Project, rates: Rates) {
       .total,
   };
 }
-export type DeliveryPreset = "s3-cdn" | "s3-direct" | "r2";
+export type DeliveryPreset =
+  | "s3-cdn"
+  | "s3-direct"
+  | "r2"
+  | "azureblob"
+  | "gcs";
 export function makeDeliveryProject(preset: DeliveryPreset): Project {
   const project = makeProject("blank");
   project.name =
@@ -451,10 +248,16 @@ export function makeDeliveryProject(preset: DeliveryPreset): Project {
       ? "S3 + CloudFront"
       : preset === "s3-direct"
         ? "Direct S3"
-        : "Cloudflare R2";
-  project.nodes.push(
-    makeNode(preset === "r2" ? "r2" : "s3", { x: 580, y: 155 }),
-  );
+        : preset === "azureblob"
+          ? "Azure Blob Storage"
+          : preset === "gcs"
+            ? "Google Cloud Storage"
+            : "Cloudflare R2";
+  const bucket =
+    preset === "azureblob" || preset === "gcs" || preset === "r2"
+      ? preset
+      : "s3";
+  project.nodes.push(makeNode(bucket, { x: 580, y: 155 }));
   if (preset === "s3-cdn") {
     project.nodes.push(makeNode("cloudfront", { x: 295, y: 155 }));
     project.edges.push(
@@ -473,9 +276,9 @@ export function makeDeliveryProject(preset: DeliveryPreset): Project {
     );
   } else {
     project.edges.push({
-      id: `users-${preset === "r2" ? "r2" : "s3"}`,
+      id: `users-${bucket}`,
       source: "users",
-      target: preset === "r2" ? "r2" : "s3",
+      target: bucket,
       type: "smoothstep",
     });
   }
@@ -603,8 +406,8 @@ export function parseProject(value: unknown): Project {
     p.name.length > 80 ||
     !Array.isArray(p.nodes) ||
     !Array.isArray(p.edges) ||
-    p.nodes.length > 8 ||
-    p.edges.length > 64 ||
+    p.nodes.length > 256 ||
+    p.edges.length > 2048 ||
     !p.workload
   )
     throw new Error("Saved stack is invalid.");
@@ -615,7 +418,10 @@ export function parseProject(value: unknown): Project {
       !n ||
       !n.data ||
       !kinds.includes(n.data.kind) ||
-      n.id !== n.data.kind ||
+      typeof n.id !== "string" ||
+      !/^[a-zA-Z0-9:_-]{1,100}$/.test(n.id) ||
+      (n.data.kind === "users" && n.id !== "users") ||
+      (n.id === "users" && n.data.kind !== "users") ||
       seen.has(n.id) ||
       !n.position ||
       !Number.isFinite(n.position.x) ||
@@ -628,7 +434,9 @@ export function parseProject(value: unknown): Project {
     seen.add(n.id);
     const config = {} as ServiceConfig;
     for (const [key, [min, max]] of Object.entries(configLimits)) {
-      const val = n.data.config[key as keyof ServiceConfig];
+      const val =
+        n.data.config[key as keyof ServiceConfig] ??
+        (key === "scanGB" ? defaultConfig.scanGB : undefined);
       if (
         typeof val !== "number" ||
         !Number.isFinite(val) ||
@@ -639,9 +447,17 @@ export function parseProject(value: unknown): Project {
         throw new Error("Saved service settings are invalid.");
       config[key as keyof ServiceConfig] = val;
     }
+    // Older PostgreSQL drafts carried an unused cluster node count; their bill always represented one host.
+    if (n.data.kind === "postgres" && !n.data.profile) config.nodeCount = 1;
     return {
-      ...makeNode(n.data.kind, { x: n.position.x, y: n.position.y }),
-      data: { kind: n.data.kind, config },
+      ...makeNode(n.data.kind, { x: n.position.x, y: n.position.y }, n.id),
+      data: {
+        kind: n.data.kind,
+        config,
+        ...(Object.hasOwn(n.data, "profile")
+          ? { profile: parseProfile(n.data.kind, n.data.profile) }
+          : {}),
+      },
     };
   });
   if (!seen.has("users")) throw new Error("The audience service is missing.");
@@ -676,7 +492,57 @@ export function parseProject(value: unknown): Project {
       source: e.source,
       target: e.target,
       type: "smoothstep",
+      ...(e.data && Object.hasOwn(e.data, "route")
+        ? { data: { route: parseRoute(e.data.route, seen, nodes) } }
+        : {}),
     };
   });
   return { version: 1, name: p.name, nodes, edges, workload };
+}
+
+export function parseProfile(kind: Kind, value: unknown): ServiceProfile {
+  if (!value || typeof value !== "object")
+    throw new Error("Saved service plan is invalid.");
+  const p = value as ServiceProfile;
+  const base = defaultProfile(kind);
+  if (
+    !providers.includes(p.provider) ||
+    (!services[kind].movable && p.provider !== base.provider) ||
+    !services[kind].plans.some((plan) => plan.id === p.plan) ||
+    typeof p.viewerDelivery !== "boolean" ||
+    !p.rates ||
+    typeof p.rates !== "object" ||
+    Array.isArray(p.rates)
+  )
+    throw new Error("Saved service plan is invalid.");
+  const result = {
+    ...base,
+    provider: p.provider,
+    plan: p.plan,
+    viewerDelivery: p.viewerDelivery,
+    rates: {},
+  } as ServiceProfile;
+  for (const key of ["label", "region", "zone", "network"] as const) {
+    if (
+      typeof p[key] !== "string" ||
+      p[key].length > 100 ||
+      ((key === "label" || key === "region" || key === "zone") &&
+        !p[key].trim())
+    )
+      throw new Error("Saved deployment settings are invalid.");
+    result[key] = p[key];
+  }
+  for (const key of Object.keys(p.rates)) {
+    if (!Object.hasOwn(rateLabels, key)) throw new Error("Unknown saved rate.");
+    const rate = p.rates[key as keyof typeof rateLabels];
+    if (
+      typeof rate !== "number" ||
+      !Number.isFinite(rate) ||
+      rate < 0 ||
+      rate > 1e9
+    )
+      throw new Error("Saved pricing override is invalid.");
+    result.rates[key as keyof typeof rateLabels] = rate;
+  }
+  return result;
 }

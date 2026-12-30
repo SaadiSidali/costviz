@@ -1,0 +1,1380 @@
+export const providers = [
+  "AWS",
+  "Azure",
+  "Google Cloud",
+  "Cloudflare",
+  "Custom host",
+] as const;
+export type Provider = (typeof providers)[number];
+export const regions: Record<Provider, string[]> = {
+  AWS: ["us-east-1", "us-west-2", "eu-west-1"],
+  Azure: ["eastus", "westus2", "westeurope"],
+  "Google Cloud": ["us-central1", "us-east1", "europe-west1"],
+  Cloudflare: ["global"],
+  "Custom host": ["custom"],
+};
+export const rateLabels = {
+  monthly: "Base USD / month",
+  hourly: "USD / instance hour",
+  storage: "USD / GB-month",
+  read: "USD / million reads",
+  write: "USD / million writes",
+  request: "USD / million requests",
+  gbSecond: "USD / GB-second",
+  cpuSecond: "USD / vCPU-second",
+  egress: "Internet out USD / GB",
+  ingress: "Data in USD / GB",
+  processing: "Processing USD / GB",
+  control: "Control plane USD / hour",
+  worker: "USD / worker hour",
+  freeStorage: "Included storage GB",
+  freeReads: "Included reads",
+  freeWrites: "Included writes",
+  freeRequests: "Included requests",
+  freeGBSeconds: "Included GB-seconds",
+  freeCpuMs: "Included CPU milliseconds",
+  freeEgress: "Included internet out GB",
+  scanPerTB: "USD / TB scanned",
+};
+export type UnitRates = Record<keyof typeof rateLabels, number>;
+export type Plan = {
+  id: string;
+  name: string;
+  rates: Partial<UnitRates>;
+  published?: boolean;
+  note: string;
+  legacy?: boolean;
+};
+type Billing =
+  | "s3"
+  | "r2"
+  | "cdn"
+  | "lambda"
+  | "workers"
+  | "host"
+  | "cluster"
+  | "object"
+  | "requests"
+  | "network"
+  | "serverless"
+  | "warehouse"
+  | "vpc";
+type Definition = {
+  name: string;
+  short: string;
+  provider: Provider;
+  category: string;
+  color: string;
+  tint: string;
+  icon: string;
+  billing: Billing;
+  plans: Plan[];
+  source: string;
+  movable?: boolean;
+};
+const plan = (
+  id: string,
+  name: string,
+  rates: Partial<UnitRates>,
+  published = false,
+  note = "Editable planning budget; verify the SKU, capacity and region with your provider.",
+): Plan => ({ id, name, rates, published, note });
+const legacy = (
+  name: string,
+  note = "Uses the linked published reference snapshot; infrastructure assumptions remain editable.",
+): Plan[] => [
+  {
+    id: "default",
+    name,
+    rates: {},
+    legacy: true,
+    note,
+  },
+];
+const hostPlans = (hourly = 0.025, storage = 0.115): Plan[] => [
+  plan("small", "Small · 1 instance", { hourly, storage }),
+  plan("production", "Production · larger instance", {
+    hourly: hourly * 4,
+    storage,
+  }),
+  plan("custom", "Custom / enterprise budget", { hourly: hourly * 8, storage }),
+];
+const colors: Record<Provider, [string, string]> = {
+  AWS: ["#b47733", "#fff2df"],
+  Azure: ["#087abc", "#e7f4ff"],
+  "Google Cloud": ["#3879cc", "#edf3ff"],
+  Cloudflare: ["#ce7431", "#fff0df"],
+  "Custom host": ["#6260b5", "#efedff"],
+};
+function service(
+  name: string,
+  provider: Provider,
+  category: string,
+  icon: string,
+  billing: Billing,
+  plans: Plan[],
+  source: string,
+  movable = false,
+): Definition {
+  return {
+    name,
+    short: name.replace(/^(Amazon |Azure |Google |Cloudflare )/, ""),
+    provider,
+    category,
+    icon: icon + ".svg",
+    billing,
+    plans,
+    source,
+    movable,
+    color: colors[provider][0],
+    tint: colors[provider][1],
+  };
+}
+const aws = (slug: string) => `https://aws.amazon.com/${slug}/pricing/`;
+const azure = (slug: string) =>
+  `https://azure.microsoft.com/en-us/pricing/details/${slug}/`;
+const gcp = (slug: string) => `https://cloud.google.com/${slug}/pricing`;
+const engine = (
+  name: string,
+  icon: string,
+  category: string,
+  source: string,
+  hourly = 0.025,
+) =>
+  service(
+    name,
+    "Custom host",
+    category,
+    icon,
+    "host",
+    hostPlans(hourly),
+    source,
+    true,
+  );
+const objectPlans = (
+  standard: number,
+  cool: number,
+  egress: number,
+  read: number,
+  write: number,
+): Plan[] => [
+  plan("standard", "Standard / hot", {
+    storage: standard,
+    egress,
+    read,
+    write,
+  }),
+  plan(
+    "cool",
+    "Cool / nearline",
+    {
+      storage: cool,
+      egress,
+      read: read * 2,
+      write: write * 2,
+      processing: 0.01,
+    },
+    false,
+    "Planning estimate includes a retrieval fee. Minimum retention, early deletion and minimum object size are excluded.",
+  ),
+  plan("custom", "Custom / enterprise budget", {
+    storage: standard,
+    egress,
+    read,
+    write,
+  }),
+];
+const gatewayPlans = (hourly: number, processing: number): Plan[] => [
+  plan("standard", "Standard", { hourly, processing }),
+  plan("custom", "Custom / enterprise budget", { hourly, processing }),
+];
+export const catalog = {
+  cloudwatch: service(
+    "Amazon CloudWatch",
+    "AWS",
+    "Observability",
+    "cloudwatch",
+    "network",
+    [
+      plan(
+        "logs",
+        "Logs ingestion budget",
+        { processing: 0.5, monthly: 10 },
+        false,
+        "Use Connections to enter ingested GB. Monthly budget covers retention, metrics and alarms; edit it for your usage.",
+      ),
+      plan("custom", "Custom monitoring budget", { monthly: 50 }),
+    ],
+    aws("cloudwatch"),
+  ),
+  nagios: engine("Nagios", "linux", "Observability", "https://www.nagios.org/"),
+  statsd: service(
+    "StatsD · metrics collector",
+    "Custom host",
+    "Observability",
+    "linux",
+    "host",
+    [
+      plan("embedded", "Co-located collector · no extra host", {}),
+      ...hostPlans(),
+    ],
+    "https://github.com/statsd/statsd",
+    true,
+  ),
+  graphite: engine(
+    "Graphite",
+    "linux",
+    "Observability",
+    "https://graphiteapp.org/",
+  ),
+  ipv4: service(
+    "AWS Elastic IP / public IPv4",
+    "AWS",
+    "Networking",
+    "vpc",
+    "network",
+    [plan("address", "Public IPv4 address budget", { hourly: 0.005 })],
+    aws("vpc"),
+  ),
+  nutch: engine(
+    "Apache Nutch crawler",
+    "apache",
+    "Search",
+    "https://nutch.apache.org/",
+    0.08,
+  ),
+  cfdns: service(
+    "Cloudflare DNS",
+    "Cloudflare",
+    "DNS & discovery",
+    "cloudflare",
+    "requests",
+    [
+      plan("free", "Free DNS", {}),
+      plan("pro", "Pro bundled zone budget", { monthly: 20 }),
+      plan("business", "Business bundled zone budget", { monthly: 200 }),
+    ],
+    "https://www.cloudflare.com/plans/",
+  ),
+  cfcdn: service(
+    "Cloudflare CDN",
+    "Cloudflare",
+    "Networking",
+    "cloudflare",
+    "object",
+    [
+      plan("free", "Free CDN budget", {}),
+      plan("pro", "Pro bundled zone budget", { monthly: 20 }),
+      plan("business", "Business bundled zone budget", { monthly: 200 }),
+    ],
+    "https://www.cloudflare.com/plans/",
+  ),
+  etcd: engine("etcd", "etcd", "DNS & discovery", "https://etcd.io/"),
+  flockdb: service(
+    "FlockDB · archived graph store",
+    "Custom host",
+    "Database",
+    "twitter",
+    "host",
+    [
+      plan(
+        "legacy",
+        "Legacy hosting budget",
+        { hourly: 0.025, storage: 0.115 },
+        false,
+        "Archived Twitter graph database; this is an editable self-hosted infrastructure budget, not a managed offering.",
+      ),
+    ],
+    "https://github.com/twitter-archive/flockdb",
+    true,
+  ),
+  hazelcast: engine(
+    "Hazelcast",
+    "hazelcast",
+    "Cache",
+    "https://hazelcast.com/",
+  ),
+  ironmq: service(
+    "IronMQ",
+    "Custom host",
+    "Messaging",
+    "ironmq",
+    "requests",
+    [
+      plan("standard", "Standard capacity budget", { monthly: 50 }),
+      plan("enterprise", "Enterprise editable budget", { monthly: 200 }),
+    ],
+    "https://www.iron.io/mq",
+  ),
+  lucene: service(
+    "Lucene · embedded search",
+    "Custom host",
+    "Search",
+    "lucene",
+    "host",
+    [
+      plan("embedded", "Embedded library · no extra host", {}),
+      plan("dedicated", "Dedicated search host budget", {
+        hourly: 0.08,
+        storage: 0.115,
+      }),
+    ],
+    "https://lucene.apache.org/",
+    true,
+  ),
+  storm: engine(
+    "Storm",
+    "storm",
+    "Analytics",
+    "https://storm.apache.org/",
+    0.1,
+  ),
+  redshift: service(
+    "Amazon Redshift",
+    "AWS",
+    "Analytics",
+    "redshift",
+    "host",
+    [
+      plan("provisioned", "Provisioned warehouse budget", {
+        hourly: 1.086,
+        storage: 0.024,
+      }),
+      plan("serverless", "Serverless average capacity budget", {
+        hourly: 1.5,
+        storage: 0.024,
+      }),
+    ],
+    aws("redshift"),
+  ),
+  bigquery: service(
+    "Google BigQuery",
+    "Google Cloud",
+    "Analytics",
+    "gcp",
+    "warehouse",
+    [
+      plan("ondemand", "On-demand scan budget", {
+        storage: 0.02,
+        scanPerTB: 6.25,
+      }),
+      plan("capacity", "Capacity / slots monthly budget", {
+        monthly: 2000,
+        storage: 0.02,
+      }),
+    ],
+    gcp("bigquery"),
+  ),
+  spanner: service(
+    "Google Spanner",
+    "Google Cloud",
+    "Database",
+    "gcp",
+    "host",
+    hostPlans(0.9, 0.3),
+    gcp("spanner"),
+  ),
+  hdfs: engine(
+    "Hadoop File System · HDFS",
+    "hadoop",
+    "Storage",
+    "https://hadoop.apache.org/docs/stable/hadoop-project-dist/hadoop-hdfs/HdfsDesign.html",
+    0.08,
+  ),
+  gfs: service(
+    "Google File System · research model",
+    "Custom host",
+    "Storage",
+    "gcp",
+    "host",
+    [
+      plan(
+        "architecture",
+        "Distributed filesystem budget",
+        { hourly: 0.08, storage: 0.08 },
+        false,
+        "GFS is an internal research system, not a purchasable cloud SKU. These editable host/disk rates model its architecture.",
+      ),
+    ],
+    "https://research.google/pubs/the-google-file-system/",
+    true,
+  ),
+  chubby: service(
+    "Chubby · research model",
+    "Custom host",
+    "DNS & discovery",
+    "gcp",
+    "host",
+    [
+      plan(
+        "architecture",
+        "Coordination service budget",
+        { hourly: 0.025, storage: 0.115 },
+        false,
+        "Chubby is an internal research system, not a purchasable SKU. This is an editable coordination-host budget; etcd and ZooKeeper are deployable alternatives.",
+      ),
+    ],
+    "https://research.google/pubs/the-chubby-lock-service-for-loosely-coupled-distributed-systems/",
+    true,
+  ),
+  dapper: service(
+    "Dapper · research tracing model",
+    "Custom host",
+    "Observability",
+    "gcp",
+    "host",
+    [
+      plan(
+        "architecture",
+        "Tracing infrastructure budget",
+        { hourly: 0.025, storage: 0.115 },
+        false,
+        "Dapper is an internal research system, not a purchasable SKU. This models tracing host/storage capacity. Sampling and retained trace volume require your own budget.",
+      ),
+    ],
+    "https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/",
+    true,
+  ),
+  s3: service(
+    "Amazon S3",
+    "AWS",
+    "Storage",
+    "s3",
+    "s3",
+    [
+      ...legacy("Standard · US East"),
+      ...objectPlans(0.0125, 0.004, 0.09, 1, 10).slice(1),
+    ],
+    aws("s3"),
+  ),
+  r2: service(
+    "Cloudflare R2",
+    "Cloudflare",
+    "Storage",
+    "r2",
+    "r2",
+    [
+      ...legacy("Standard · published snapshot"),
+      plan("infrequent", "Infrequent Access budget", {
+        storage: 0.01,
+        read: 0.9,
+        write: 9,
+        processing: 0.01,
+      }),
+      plan("custom", "Custom budget", {
+        storage: 0.0185,
+        read: 0.36,
+        write: 4.5,
+      }),
+    ],
+    "https://developers.cloudflare.com/r2/pricing/",
+  ),
+  cloudfront: service(
+    "CloudFront",
+    "AWS",
+    "Networking",
+    "cloudfront",
+    "cdn",
+    [
+      ...legacy("Pay as you go · US"),
+      plan("custom", "Custom / enterprise budget", {
+        egress: 0.085,
+        request: 1,
+      }),
+    ],
+    aws("cloudfront"),
+  ),
+  lambda: service(
+    "AWS Lambda",
+    "AWS",
+    "Compute",
+    "lambda",
+    "lambda",
+    [
+      ...legacy("x86 · on demand"),
+      plan("arm", "Arm budget", {
+        request: 0.2,
+        gbSecond: 0.0000133334,
+        freeRequests: 1e6,
+        freeGBSeconds: 400000,
+      }),
+    ],
+    aws("lambda"),
+  ),
+  workers: service(
+    "Cloudflare Workers",
+    "Cloudflare",
+    "Compute",
+    "workers",
+    "workers",
+    [
+      ...legacy("Workers Paid"),
+      plan("custom", "Custom / enterprise budget", {
+        monthly: 5,
+        request: 0.3,
+        cpuSecond: 0.00002,
+        freeRequests: 1e7,
+        freeCpuMs: 3e7,
+      }),
+    ],
+    "https://developers.cloudflare.com/workers/platform/pricing/",
+  ),
+  postgres: service(
+    "PostgreSQL",
+    "Custom host",
+    "Database",
+    "postgres",
+    "host",
+    [
+      ...legacy(
+        "Self hosted · custom rates",
+        "Illustrative host and disk rates, not a PostgreSQL vendor quote. Set your hosting and license budget here.",
+      ),
+      ...hostPlans(),
+    ],
+    "https://www.postgresql.org/",
+    true,
+  ),
+  eks: service(
+    "Kubernetes · AWS EKS",
+    "AWS",
+    "Compute",
+    "kubernetes",
+    "cluster",
+    [
+      ...legacy("Standard support"),
+      plan("extended", "Extended support budget", {
+        control: 0.6,
+        worker: 0.0416,
+        storage: 0.115,
+      }),
+    ],
+    aws("eks"),
+  ),
+  ec2: service(
+    "Amazon EC2",
+    "AWS",
+    "Compute",
+    "ec2",
+    "host",
+    hostPlans(0.0208, 0.08),
+    aws("ec2/on-demand"),
+  ),
+  azurevm: service(
+    "Azure Virtual Machines",
+    "Azure",
+    "Compute",
+    "azure-vm",
+    "host",
+    [
+      plan(
+        "b1s",
+        "B1s · Linux · East US",
+        { hourly: 0.0104, storage: 0.1 },
+        true,
+        "VM hourly rate verified with Azure Retail Prices API. Disk is an editable estimate.",
+      ),
+      plan(
+        "b2s",
+        "B2s · Linux · East US",
+        { hourly: 0.0416, storage: 0.1 },
+        true,
+        "VM hourly rate verified with Azure Retail Prices API. Disk is an editable estimate.",
+      ),
+      plan(
+        "d2sv5",
+        "D2s v5 · Linux · East US",
+        { hourly: 0.096, storage: 0.1 },
+        true,
+        "VM hourly rate verified with Azure Retail Prices API. Disk is an editable estimate.",
+      ),
+    ],
+    azure("virtual-machines/linux"),
+  ),
+  gce: service(
+    "Google Compute Engine",
+    "Google Cloud",
+    "Compute",
+    "gcp",
+    "host",
+    hostPlans(0.067, 0.1),
+    gcp("compute/vm-instance"),
+  ),
+  functions: service(
+    "Azure Functions",
+    "Azure",
+    "Compute",
+    "azure-functions",
+    "lambda",
+    [
+      plan("consumption", "Consumption budget", {
+        request: 0.2,
+        gbSecond: 0.000016,
+        freeRequests: 1e6,
+        freeGBSeconds: 400000,
+      }),
+      plan("premium", "Premium budget", {
+        monthly: 150,
+        request: 0.2,
+        gbSecond: 0.000016,
+      }),
+    ],
+    azure("functions"),
+  ),
+  cloudrun: service(
+    "Google Cloud Run",
+    "Google Cloud",
+    "Compute",
+    "gcp",
+    "serverless",
+    [
+      plan("requests", "Request based budget", {
+        request: 0.4,
+        gbSecond: 0.0000025,
+        cpuSecond: 0.000024,
+      }),
+      plan("instance", "Instance based budget", {
+        monthly: 10,
+        gbSecond: 0.000002,
+        cpuSecond: 0.000018,
+      }),
+    ],
+    gcp("run"),
+  ),
+  aks: service(
+    "Azure Kubernetes Service",
+    "Azure",
+    "Compute",
+    "azure-aks",
+    "cluster",
+    [
+      plan("free", "Free control plane · paid workers", {
+        control: 0,
+        worker: 0.096,
+        storage: 0.1,
+      }),
+      plan("standard", "Standard budget", {
+        control: 0.1,
+        worker: 0.096,
+        storage: 0.1,
+      }),
+      plan("premium", "Premium budget", {
+        control: 0.6,
+        worker: 0.096,
+        storage: 0.1,
+      }),
+    ],
+    azure("kubernetes-service"),
+  ),
+  gke: service(
+    "Google Kubernetes Engine",
+    "Google Cloud",
+    "Compute",
+    "kubernetes",
+    "cluster",
+    [
+      plan("standard", "Standard budget", {
+        control: 0.1,
+        worker: 0.067,
+        storage: 0.1,
+      }),
+      plan(
+        "autopilot",
+        "Autopilot provisioned budget",
+        { control: 0.1, worker: 0.1, storage: 0.1 },
+        false,
+        "Worker rate represents a provisioned resource budget. Pod vCPU, memory and ephemeral storage must be converted into that budget.",
+      ),
+    ],
+    gcp("kubernetes-engine"),
+  ),
+  appserver: engine(
+    "Application server / microservice",
+    "nginx",
+    "Compute",
+    "https://github.com/donnemartin/system-design-primer#application-layer",
+  ),
+  azureblob: service(
+    "Azure Blob Storage",
+    "Azure",
+    "Storage",
+    "azure-storage",
+    "object",
+    objectPlans(0.0184, 0.01, 0.087, 0.4, 5),
+    azure("storage/blobs"),
+  ),
+  gcs: service(
+    "Google Cloud Storage",
+    "Google Cloud",
+    "Storage",
+    "gcp",
+    "object",
+    objectPlans(0.02, 0.01, 0.12, 0.4, 5),
+    gcp("storage"),
+  ),
+  ebs: service(
+    "Amazon EBS",
+    "AWS",
+    "Storage",
+    "ebs",
+    "host",
+    [
+      plan("gp3", "gp3 storage budget", { storage: 0.08 }),
+      plan(
+        "io2",
+        "io2 capacity budget",
+        { storage: 0.125 },
+        false,
+        "Provisioned IOPS charges must be added to the monthly budget.",
+      ),
+    ],
+    aws("ebs"),
+  ),
+  disk: service(
+    "Azure Managed Disks",
+    "Azure",
+    "Storage",
+    "azure-storage",
+    "host",
+    [
+      plan("ssd", "SSD capacity budget", { storage: 0.1 }),
+      plan("premium", "Premium capacity budget", { storage: 0.2 }),
+    ],
+    azure("managed-disks"),
+  ),
+  rds: service(
+    "Amazon RDS",
+    "AWS",
+    "Database",
+    "rds",
+    "host",
+    [
+      plan("postgres", "PostgreSQL · small instance budget", {
+        hourly: 0.032,
+        storage: 0.115,
+      }),
+      plan("mysql", "MySQL · small instance budget", {
+        hourly: 0.032,
+        storage: 0.115,
+      }),
+      plan("oracle", "Oracle · license included budget", {
+        hourly: 0.22,
+        storage: 0.115,
+      }),
+      plan("sqlserver", "SQL Server · license included budget", {
+        hourly: 0.3,
+        storage: 0.115,
+      }),
+    ],
+    aws("rds"),
+  ),
+  azurepg: service(
+    "Azure Database for PostgreSQL",
+    "Azure",
+    "Database",
+    "postgres",
+    "host",
+    hostPlans(0.04, 0.115),
+    azure("postgresql/flexible-server"),
+  ),
+  azuremysql: service(
+    "Azure Database for MySQL",
+    "Azure",
+    "Database",
+    "mysql",
+    "host",
+    hostPlans(0.04, 0.115),
+    azure("mysql"),
+  ),
+  azuresql: service(
+    "Azure SQL Database",
+    "Azure",
+    "Database",
+    "azure-sql",
+    "host",
+    hostPlans(0.08, 0.115),
+    azure("azure-sql-database/single"),
+  ),
+  cloudsql: service(
+    "Google Cloud SQL",
+    "Google Cloud",
+    "Database",
+    "gcp",
+    "host",
+    [
+      plan("postgres", "PostgreSQL budget", { hourly: 0.05, storage: 0.17 }),
+      plan("mysql", "MySQL budget", { hourly: 0.05, storage: 0.17 }),
+      plan("sqlserver", "SQL Server budget", { hourly: 0.25, storage: 0.17 }),
+    ],
+    gcp("sql"),
+  ),
+  dynamodb: service(
+    "Amazon DynamoDB",
+    "AWS",
+    "Database",
+    "dynamodb",
+    "requests",
+    [
+      plan("ondemand", "On demand budget", {
+        storage: 0.25,
+        read: 0.125,
+        write: 0.625,
+      }),
+      plan("provisioned", "Provisioned capacity budget", {
+        monthly: 25,
+        storage: 0.25,
+      }),
+    ],
+    aws("dynamodb"),
+  ),
+  cosmos: service(
+    "Azure Cosmos DB",
+    "Azure",
+    "Database",
+    "azure-cosmos",
+    "requests",
+    [
+      plan(
+        "serverless",
+        "Serverless RU budget",
+        { storage: 0.25, request: 1.25 },
+        false,
+        "Request rate assumes five request units per API call. Edit for your RU profile.",
+      ),
+      plan("provisioned", "Provisioned RU budget", {
+        monthly: 24,
+        storage: 0.25,
+      }),
+    ],
+    azure("cosmos-db"),
+  ),
+  firestore: service(
+    "Google Firestore",
+    "Google Cloud",
+    "Database",
+    "gcp",
+    "requests",
+    [
+      plan("native", "Native mode budget", {
+        storage: 0.18,
+        read: 0.6,
+        write: 1.8,
+      }),
+      plan("custom", "Custom capacity budget", { monthly: 25, storage: 0.18 }),
+    ],
+    gcp("firestore"),
+  ),
+  bigtable: service(
+    "Google Bigtable",
+    "Google Cloud",
+    "Database",
+    "gcp",
+    "host",
+    hostPlans(0.65, 0.17),
+    gcp("bigtable"),
+  ),
+  mysql: engine("MySQL", "mysql", "Database", "https://www.mysql.com/"),
+  oracle: engine(
+    "Oracle Database",
+    "oracle",
+    "Database",
+    "https://www.oracle.com/database/",
+    0.22,
+  ),
+  mongodb: engine(
+    "MongoDB",
+    "mongodb",
+    "Database",
+    "https://www.mongodb.com/pricing",
+    0.08,
+  ),
+  couchdb: engine(
+    "CouchDB",
+    "couchdb",
+    "Database",
+    "https://couchdb.apache.org/",
+  ),
+  cassandra: engine(
+    "Cassandra",
+    "cassandra",
+    "Database",
+    "https://cassandra.apache.org/",
+    0.08,
+  ),
+  hbase: engine(
+    "HBase",
+    "hbase",
+    "Database",
+    "https://hbase.apache.org/",
+    0.08,
+  ),
+  neo4j: engine(
+    "Neo4j",
+    "neo4j",
+    "Database",
+    "https://neo4j.com/pricing/",
+    0.08,
+  ),
+  redis: engine("Redis", "redis", "Cache", "https://redis.io/"),
+  memcached: engine(
+    "Memcached",
+    "memcached",
+    "Cache",
+    "https://memcached.org/",
+  ),
+  elasticache: service(
+    "Amazon ElastiCache",
+    "AWS",
+    "Cache",
+    "elasticache",
+    "host",
+    hostPlans(0.034, 0),
+    aws("elasticache"),
+  ),
+  azurecache: service(
+    "Azure Managed Redis",
+    "Azure",
+    "Cache",
+    "redis",
+    "host",
+    hostPlans(0.1, 0),
+    azure("managed-redis"),
+  ),
+  memorystore: service(
+    "Google Memorystore",
+    "Google Cloud",
+    "Cache",
+    "redis",
+    "host",
+    hostPlans(0.049, 0),
+    gcp("memorystore"),
+  ),
+  varnish: engine("Varnish", "varnish", "Cache", "https://varnish-cache.org/"),
+  sqs: service(
+    "Amazon SQS",
+    "AWS",
+    "Messaging",
+    "sqs",
+    "requests",
+    [
+      plan("standard", "Standard queue budget", {
+        request: 0.4,
+        freeRequests: 1e6,
+      }),
+      plan("fifo", "FIFO queue budget", { request: 0.5, freeRequests: 1e6 }),
+    ],
+    aws("sqs"),
+  ),
+  servicebus: service(
+    "Azure Service Bus",
+    "Azure",
+    "Messaging",
+    "azure-servicebus",
+    "requests",
+    [
+      plan("basic", "Basic budget", { request: 0.05 }),
+      plan("standard", "Standard budget", { monthly: 10, request: 0.8 }),
+      plan("premium", "Premium capacity budget", { monthly: 700 }),
+    ],
+    azure("service-bus"),
+  ),
+  pubsub: service(
+    "Google Pub/Sub",
+    "Google Cloud",
+    "Messaging",
+    "gcp",
+    "network",
+    gatewayPlans(0, 0.04),
+    gcp("pubsub"),
+  ),
+  kafka: engine(
+    "Kafka",
+    "kafka",
+    "Messaging",
+    "https://kafka.apache.org/",
+    0.08,
+  ),
+  rabbitmq: engine(
+    "RabbitMQ",
+    "rabbitmq",
+    "Messaging",
+    "https://www.rabbitmq.com/",
+  ),
+  celery: engine(
+    "Celery task workers",
+    "celery",
+    "Messaging",
+    "https://docs.celeryq.dev/",
+  ),
+  elasticsearch: engine(
+    "Elasticsearch",
+    "elasticsearch",
+    "Search",
+    "https://www.elastic.co/elasticsearch",
+    0.08,
+  ),
+  solr: engine("Solr", "solr", "Search", "https://solr.apache.org/", 0.08),
+  opensearch: service(
+    "Amazon OpenSearch",
+    "AWS",
+    "Search",
+    "opensearch",
+    "host",
+    hostPlans(0.1, 0.135),
+    aws("opensearch-service"),
+  ),
+  azuresearch: service(
+    "Azure AI Search",
+    "Azure",
+    "Search",
+    "azure-search",
+    "host",
+    hostPlans(0.1, 0),
+    azure("search"),
+  ),
+  hadoop: engine(
+    "Hadoop / MapReduce",
+    "hadoop",
+    "Analytics",
+    "https://hadoop.apache.org/",
+    0.1,
+  ),
+  spark: engine(
+    "Spark",
+    "spark",
+    "Analytics",
+    "https://spark.apache.org/",
+    0.1,
+  ),
+  route53: service(
+    "Amazon Route 53",
+    "AWS",
+    "DNS & discovery",
+    "route53",
+    "requests",
+    [
+      plan("standard", "Standard hosted zone budget", {
+        monthly: 0.5,
+        request: 0.4,
+      }),
+      plan("routing", "Advanced routing budget", {
+        monthly: 0.5,
+        request: 0.7,
+      }),
+    ],
+    aws("route53"),
+  ),
+  azuredns: service(
+    "Azure DNS",
+    "Azure",
+    "DNS & discovery",
+    "azure-dns",
+    "requests",
+    [
+      plan("public", "Public zone budget", { monthly: 0.5, request: 0.4 }),
+      plan("private", "Private zone budget", { monthly: 0.5, request: 0.4 }),
+    ],
+    azure("dns"),
+  ),
+  clouddns: service(
+    "Google Cloud DNS",
+    "Google Cloud",
+    "DNS & discovery",
+    "gcp",
+    "requests",
+    [
+      plan("zone", "Managed zone budget", { monthly: 0.2, request: 0.4 }),
+      plan("custom", "Custom budget", { monthly: 1, request: 0.4 }),
+    ],
+    gcp("dns"),
+  ),
+  consul: engine(
+    "Consul",
+    "consul",
+    "DNS & discovery",
+    "https://www.consul.io/",
+  ),
+  zookeeper: engine(
+    "ZooKeeper",
+    "zookeeper",
+    "DNS & discovery",
+    "https://zookeeper.apache.org/",
+  ),
+  nginx: engine(
+    "NGINX reverse proxy",
+    "nginx",
+    "Networking",
+    "https://nginx.org/",
+  ),
+  haproxy: engine(
+    "HAProxy",
+    "haproxy",
+    "Networking",
+    "https://www.haproxy.org/",
+  ),
+  elb: service(
+    "Elastic Load Balancing",
+    "AWS",
+    "Networking",
+    "elb",
+    "network",
+    [
+      plan("alb", "Application LB budget", {
+        hourly: 0.0225,
+        processing: 0.008,
+      }),
+      plan("nlb", "Network LB budget", { hourly: 0.0225, processing: 0.006 }),
+    ],
+    aws("elasticloadbalancing"),
+  ),
+  azurelb: service(
+    "Azure Load Balancer",
+    "Azure",
+    "Networking",
+    "azure-lb",
+    "network",
+    gatewayPlans(0.025, 0.005),
+    azure("load-balancer"),
+  ),
+  gcplb: service(
+    "Google Cloud Load Balancing",
+    "Google Cloud",
+    "Networking",
+    "gcp",
+    "network",
+    gatewayPlans(0.025, 0.008),
+    gcp("vpc/network"),
+  ),
+  frontdoor: service(
+    "Azure Front Door",
+    "Azure",
+    "Networking",
+    "azure-frontdoor",
+    "object",
+    [
+      plan("standard", "Standard budget", {
+        monthly: 35,
+        egress: 0.083,
+        request: 0.9,
+      }),
+      plan("premium", "Premium budget", {
+        monthly: 330,
+        egress: 0.083,
+        request: 0.9,
+      }),
+    ],
+    azure("frontdoor"),
+  ),
+  cloudcdn: service(
+    "Google Cloud CDN",
+    "Google Cloud",
+    "Networking",
+    "gcp",
+    "object",
+    [
+      plan("cdn", "Pay as you go budget", {
+        egress: 0.08,
+        request: 0.75,
+        processing: 0.01,
+      }),
+      plan("custom", "Custom budget", {
+        egress: 0.06,
+        request: 0.75,
+        processing: 0.01,
+      }),
+    ],
+    gcp("cdn"),
+  ),
+  vpc: service(
+    "Amazon VPC",
+    "AWS",
+    "Private network",
+    "vpc",
+    "vpc",
+    [
+      plan(
+        "network",
+        "VPC · no base charge",
+        {},
+        true,
+        "VPC itself has no hourly charge. NAT, endpoints, VPN and data transfer are separate resources.",
+      ),
+    ],
+    aws("vpc"),
+  ),
+  vnet: service(
+    "Azure Virtual Network",
+    "Azure",
+    "Private network",
+    "azure-vnet",
+    "vpc",
+    [
+      plan(
+        "network",
+        "VNet · no base charge",
+        {},
+        true,
+        "VNet itself has no base charge. Peering, gateways and data transfer can be billed.",
+      ),
+    ],
+    azure("virtual-network"),
+  ),
+  gcpvpc: service(
+    "Google VPC",
+    "Google Cloud",
+    "Private network",
+    "gcp",
+    "vpc",
+    [
+      plan(
+        "network",
+        "VPC · no base charge",
+        {},
+        true,
+        "NAT, VPN, inter-zone and inter-region traffic are billed separately.",
+      ),
+    ],
+    gcp("vpc/network"),
+  ),
+  nat: service(
+    "AWS NAT Gateway",
+    "AWS",
+    "Private network",
+    "vpc",
+    "network",
+    [
+      plan(
+        "standard",
+        "US East NAT Gateway",
+        { hourly: 0.045, processing: 0.045 },
+        true,
+        "Reference US East hourly and per-GB processing. Egress and cross-zone transfer are additional.",
+      ),
+    ],
+    aws("vpc"),
+  ),
+  azurenat: service(
+    "Azure NAT Gateway",
+    "Azure",
+    "Private network",
+    "azure-vnet",
+    "network",
+    gatewayPlans(0.045, 0.045),
+    azure("azure-nat-gateway"),
+  ),
+  gcpnat: service(
+    "Google Cloud NAT",
+    "Google Cloud",
+    "Private network",
+    "gcp",
+    "network",
+    gatewayPlans(0.044, 0.045),
+    gcp("nat"),
+  ),
+  vpn: service(
+    "AWS Site-to-Site VPN",
+    "AWS",
+    "Private network",
+    "vpc",
+    "network",
+    gatewayPlans(0.05, 0),
+    aws("vpn"),
+  ),
+  azurevpn: service(
+    "Azure VPN Gateway",
+    "Azure",
+    "Private network",
+    "azure-vnet",
+    "network",
+    gatewayPlans(0.19, 0),
+    azure("vpn-gateway"),
+  ),
+  gcpvpn: service(
+    "Google Cloud VPN",
+    "Google Cloud",
+    "Private network",
+    "gcp",
+    "network",
+    gatewayPlans(0.05, 0),
+    gcp("network-connectivity/vpn"),
+  ),
+  endpoint: service(
+    "AWS PrivateLink endpoint",
+    "AWS",
+    "Private network",
+    "vpc",
+    "network",
+    gatewayPlans(0.01, 0.01),
+    aws("privatelink"),
+  ),
+  azureendpoint: service(
+    "Azure Private Endpoint",
+    "Azure",
+    "Private network",
+    "azure-vnet",
+    "network",
+    gatewayPlans(0.01, 0.01),
+    azure("private-link"),
+  ),
+  gcpendpoint: service(
+    "Google Private Service Connect",
+    "Google Cloud",
+    "Private network",
+    "gcp",
+    "network",
+    gatewayPlans(0.01, 0.01),
+    gcp("vpc/network"),
+  ),
+} satisfies Record<string, Definition>;
+export type ServiceId = keyof typeof catalog;
+export type Kind = ServiceId | "users";
+export const serviceIds = Object.keys(catalog) as ServiceId[];
+export const services: Record<Kind, Definition> = {
+  ...catalog,
+  users: {
+    name: "Your users",
+    short: "Users",
+    provider: "Custom host",
+    category: "Traffic",
+    color: "#6256db",
+    tint: "#eeebff",
+    icon: "",
+    billing: "vpc",
+    plans: [],
+    source: "",
+  },
+};
+export type ServiceProfile = {
+  label: string;
+  plan: string;
+  provider: Provider;
+  region: string;
+  zone: string;
+  network: string;
+  viewerDelivery: boolean;
+  rates: Partial<UnitRates>;
+};
+export function defaultProfile(kind: Kind): ServiceProfile {
+  const s = services[kind];
+  return {
+    label: s.name,
+    plan: s.plans[0]?.id ?? "",
+    provider: s.provider,
+    region: regions[s.provider][0],
+    zone: "a",
+    network: "default",
+    viewerDelivery: true,
+    rates: {},
+  };
+}
+export function profileOf(node: {
+  data: { kind: Kind; profile?: ServiceProfile };
+}): ServiceProfile {
+  return node.data.profile ?? defaultProfile(node.data.kind);
+}
+export function planOf(kind: Kind, profile: ServiceProfile): Plan {
+  return (
+    services[kind].plans.find((p) => p.id === profile.plan) ??
+    services[kind].plans[0]
+  );
+}

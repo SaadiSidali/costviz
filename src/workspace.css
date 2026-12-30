@@ -1240,3 +1240,133 @@
     animation: none !important;
   }
 }
+.catalog-inspector,
+.network-inspector {
+  display: grid;
+  gap: 14px;
+}
+.catalog-inspector .config-field,
+.network-inspector .config-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.catalog-inspector input:not([type="checkbox"]),
+.catalog-inspector select,
+.network-inspector input,
+.network-inspector select {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #dfdce9;
+  border-radius: 9px;
+  background: #fff;
+  color: #343047;
+  font: inherit;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.catalog-inspector input:focus-visible,
+.catalog-inspector select:focus-visible,
+.network-inspector input:focus-visible,
+.network-inspector select:focus-visible {
+  outline: 2px solid #8171d4;
+  outline-offset: 2px;
+}
+.catalog-inspector .config-field > span,
+.network-inspector .config-field > span {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #625d73;
+}
+.catalog-inspector .config-fields,
+.deployment-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.catalog-inspector details,
+.network-route {
+  padding: 12px;
+  border: 1px solid #e7e3ee;
+  border-radius: 12px;
+  background: #fdfcff;
+}
+.catalog-inspector summary,
+.network-route summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.catalog-inspector details[open] > *,
+.network-route[open] > * {
+  margin-top: 12px;
+}
+.catalog-inspector details[open] > summary,
+.network-route[open] > summary {
+  margin-top: 0;
+}
+.pricing-status {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 10px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.pricing-status.planning {
+  background: #fff2d8;
+  color: #855713;
+}
+.pricing-status.published {
+  background: #e9f4ed;
+  color: #3a6d50;
+}
+.catalog-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.catalog-checkbox input {
+  margin-top: 4px;
+  accent-color: #7562cb;
+}
+.network-route summary strong {
+  display: block;
+  color: #7965bd;
+}
+.network-summary {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 10px;
+  background: #f0ecfb;
+  gap: 5px;
+}
+.network-summary span {
+  font-size: 11px;
+  color: #676176;
+}
+.network-inspector .connection-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.network-inspector .connection-form > button {
+  grid-column: 1 / -1;
+}
+.catalog-inspector .service-line-items p,
+.network-inspector .service-line-items p {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+.catalog-inspector a {
+  color: #6755b4;
+}
