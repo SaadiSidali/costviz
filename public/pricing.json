@@ -1,0 +1,55 @@
+{
+  "checkedAt": "2026-12-30",
+  "region": "US East (N. Virginia)",
+  "currency": "USD",
+  "s3": {
+    "storage": 0.023,
+    "getPerMillion": 0.4,
+    "putPerMillion": 5,
+    "freeEgressGB": 100
+  },
+  "r2": {
+    "storage": 0.0185,
+    "readPerMillion": 0.36,
+    "writePerMillion": 4.5,
+    "freeStorageGB": 10,
+    "freeReads": 10000000,
+    "freeWrites": 1000000
+  },
+  "cloudfront": {
+    "httpsPerMillion": 1,
+    "freeEgressGB": 1024,
+    "freeRequests": 10000000
+  },
+  "lambda": {
+    "requestPerMillion": 0.2,
+    "gbSecond": 0.0000166667,
+    "freeRequests": 1000000,
+    "freeGBSeconds": 400000
+  },
+  "workers": {
+    "monthly": 5,
+    "requestPerMillion": 0.3,
+    "cpuMsPerMillion": 0.02,
+    "includedRequests": 10000000,
+    "includedCpuMs": 30000000
+  },
+  "eks": { "controlPlaneHourly": 0.1 },
+  "sources": [
+    { "name": "Amazon S3", "url": "https://aws.amazon.com/s3/pricing/" },
+    {
+      "name": "Amazon CloudFront",
+      "url": "https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/"
+    },
+    { "name": "AWS Lambda", "url": "https://aws.amazon.com/lambda/pricing/" },
+    {
+      "name": "Cloudflare R2",
+      "url": "https://developers.cloudflare.com/r2/pricing/"
+    },
+    {
+      "name": "Cloudflare Workers",
+      "url": "https://developers.cloudflare.com/workers/platform/pricing/"
+    },
+    { "name": "Amazon EKS", "url": "https://aws.amazon.com/eks/pricing/" }
+  ]
+}
