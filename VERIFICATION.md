@@ -2,6 +2,13 @@
 
 Checked locally on December 30, 2026.
 
+## Named AI task comparisons
+
+- `npm test`: 104 tests pass. Four new cases cover named image/chat/coding configurations, every task input and override, independent saved copies, rename ID/order preservation, duplicate/blank/overlong names, invalid identities/active selection/task data and legacy two-model migration.
+- Browser checks saved Product images with 1,234 image results and an independent Support chat copy with 100 chat runs. Switching restored each task/count without changing the other name. Rename, deletion with settings retained in Working draft, and Undo restored the expected records. Reload retained the active Chat production comparison and its inputs.
+- A native textbox-fill and button-click path created a third name without requiring a separate manual blur. Shared fields and rich dropdowns remain in use. At 375 × 812 with reduced motion, the named library was 321px wide with no horizontal page overflow, native select/datalist menus or console warnings/errors. This is browser emulation, not a physical-device or screen-reader check.
+- Names and settings stay in local browser storage; no cloud sync or paid model calls were added. Current catalogue prices are applied when loading saved inputs. Hosted-site verification remains omitted.
+
 ## Multi-model AI ranking
 
 - `npm test`: 100 tests pass. Added coverage verifies four-way image ranking, full shared batches, stable ties and zero batches, override ownership after sorting, multi-model persistence, corrupt saved-state rejection, legacy pair/duplicate-slot migration, and compatible model selection after task changes.

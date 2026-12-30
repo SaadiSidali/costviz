@@ -1859,3 +1859,20 @@
   min-height: 28px;
   flex-wrap: wrap;
 }
+.ai-preset-library {
+  border: 1px solid #e2ddec;
+  border-radius: 12px;
+  padding: 16px;
+  margin-block: 18px;
+  background: #fbf9fe;
+}
+.ai-preset-library h3 {
+  margin: 0 0 14px;
+}
+.ai-preset-library .comparison-actions {
+  margin-block: 12px;
+}
+.ai-preset-library [role="status"] {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

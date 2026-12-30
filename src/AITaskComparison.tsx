@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NumberField, SelectField } from "./SettingsField";
+import { NumberField, SelectField, TextField } from "./SettingsField";
 import { ServiceIcon } from "./ServiceIcon";
 import { planHighlights } from "./service-choices";
 import { services } from "./catalog";
@@ -11,12 +11,44 @@ import {
   defaultComparisonEntries,
   compatibleComparisonEntries,
   rankedTaskModels,
+  parseNamedAIComparisons,
+  saveNamedAIComparison,
 } from "./ai-comparison";
-import type { SharedAITask, AIComparisonEntry } from "./ai-comparison";
+import type {
+  SharedAITask,
+  AIComparisonEntry,
+  NamedAIComparison,
+} from "./ai-comparison";
 import { money, number } from "./model";
 import type { Rates } from "./model";
 
 const storageKey = "costviz:ai-task-comparison:v1";
+const libraryKey = "costviz:ai-task-library:v1";
+function restoreTaskLibrary() {
+  const fallback = { activeId: null, items: [] } as ReturnType<
+    typeof parseNamedAIComparisons
+  >;
+  try {
+    const raw = localStorage.getItem(libraryKey);
+    if (!raw) return { ...fallback, warning: "" };
+    try {
+      return { ...parseNamedAIComparisons(JSON.parse(raw)), warning: "" };
+    } catch {
+      localStorage.setItem("costviz:ai-task-library:recovery", raw);
+      return {
+        ...fallback,
+        warning:
+          "Saved comparisons could not be restored. Their original data is backed up in this browser.",
+      };
+    }
+  } catch {
+    return {
+      ...fallback,
+      warning:
+        "Browser storage is unavailable. Named comparisons are available for this session only.",
+    };
+  }
+}
 function restoreTaskComparison() {
   const fallback = {
     spec: { ...defaultSharedAITask },
@@ -47,10 +79,26 @@ export default function AITaskComparison({
   onRetry: () => void;
   onDownload: (name: string, content: string, type: string) => void;
 }) {
-  const [initial] = useState(restoreTaskComparison);
+  const [initialLibrary] = useState(restoreTaskLibrary);
+  const [initial] = useState(
+    () =>
+      initialLibrary.items.find((item) => item.id === initialLibrary.activeId)
+        ?.comparison ?? restoreTaskComparison(),
+  );
+  const [saved, setSaved] = useState<NamedAIComparison[]>(initialLibrary.items);
+  const [activeId, setActiveId] = useState<string | null>(
+    initialLibrary.activeId,
+  );
+  const [name, setName] = useState(
+    initialLibrary.items.find((item) => item.id === initialLibrary.activeId)
+      ?.name ?? "",
+  );
+  const [presetNotice, setPresetNotice] = useState(initialLibrary.warning);
+  const [deleted, setDeleted] = useState<NamedAIComparison | null>(null);
   const [spec, setSpec] = useState<SharedAITask>(initial.spec);
   const [entries, setEntries] = useState<AIComparisonEntry[]>(initial.models);
   const [storageWarning, setStorageWarning] = useState("");
+  const active = saved.find((item) => item.id === activeId);
   const choices = taskModels(spec.task);
   useEffect(() => {
     try {
@@ -70,6 +118,103 @@ export default function AITaskComparison({
       );
     }
   }, [spec, entries]);
+  useEffect(() => {
+    if (activeId)
+      setSaved((items) =>
+        items.map((item) =>
+          item.id === activeId
+            ? {
+                ...item,
+                comparison: {
+                  spec: { ...spec },
+                  models: entries.map((e) => ({ ...e })),
+                },
+              }
+            : item,
+        ),
+      );
+  }, [activeId, spec, entries]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        libraryKey,
+        JSON.stringify({ activeId, items: saved }),
+      );
+    } catch {
+      setStorageWarning(
+        "Browser storage could not save named comparisons. They remain available for this session; export CSV to retain your assumptions.",
+      );
+    }
+  }, [saved, activeId]);
+  function loadPreset(id: string) {
+    if (!id) {
+      setActiveId(null);
+      setName("");
+      setPresetNotice(
+        "Working draft detached. Saved comparisons keep their settings.",
+      );
+      return;
+    }
+    const item = saved.find((item) => item.id === id);
+    if (!item) return;
+    const restored = parseSavedAITaskComparison(item.comparison);
+    setActiveId(id);
+    setSpec(restored.spec);
+    setEntries(restored.models);
+    setName(item.name);
+    setPresetNotice(
+      `Loaded “${item.name}”. Changes to its settings save automatically.`,
+    );
+  }
+  function savePreset(asNew: boolean) {
+    const id = asNew ? crypto.randomUUID() : activeId;
+    if (!id) return;
+    try {
+      setSaved(
+        saveNamedAIComparison(saved, id, name, { spec, models: entries }),
+      );
+      setActiveId(id);
+      setName(name.trim());
+      setPresetNotice(
+        asNew
+          ? `Saved “${name.trim()}”.`
+          : `Renamed comparison to “${name.trim()}”.`,
+      );
+    } catch {
+      setPresetNotice(
+        "Could not save comparison. Use a unique name between 1 and 100 characters. Existing saved comparisons were kept.",
+      );
+    }
+  }
+  function deletePreset() {
+    if (!active) return;
+    setDeleted(active);
+    setSaved((items) => items.filter((item) => item.id !== active.id));
+    setActiveId(null);
+    setName("");
+    setPresetNotice(
+      `Deleted “${active.name}”. Its settings remain in the working draft.`,
+    );
+  }
+  function undoDelete() {
+    if (!deleted) return;
+    try {
+      setSaved(
+        saveNamedAIComparison(
+          saved,
+          deleted.id,
+          deleted.name,
+          deleted.comparison,
+        ),
+      );
+      setDeleted(null);
+      setPresetNotice("Deleted comparison restored.");
+    } catch {
+      setPresetNotice(
+        "Could not restore: another comparison now uses that name. Rename it first.",
+      );
+    }
+  }
   const results = rankedTaskModels(entries, spec, rates);
   const minimum = results[0].budget?.total;
   const lowest = results.filter(
@@ -140,6 +285,7 @@ export default function AITaskComparison({
   function download() {
     if (!rates) return;
     const rows: (string | number)[][] = [
+      ["Saved comparison", active ? `Name: ${active.name}` : "Working draft"],
       ["Metric", ...results.map((_, i) => `Rank ${i + 1}`)],
       ["Model", ...results.map((r) => r.model.plan.name)],
       ["Model ID", ...results.map((r) => r.model.id)],
@@ -241,6 +387,74 @@ export default function AITaskComparison({
           </p>
         </div>
       </header>
+      <section className="ai-preset-library" aria-label="Named AI comparisons">
+        <h3>Your AI comparisons</h3>
+        <div className="config-fields">
+          <SelectField
+            label="Saved AI comparison"
+            value={activeId ?? ""}
+            options={[
+              {
+                value: "",
+                label: "Working draft",
+                description:
+                  "A separate unsaved comparison. Choosing it keeps the current settings without changing saved comparisons.",
+              },
+              ...saved.map((item) => ({
+                value: item.id,
+                label: item.name,
+                meta: `${aiTasks.find((task) => task.value === item.comparison.spec.task)?.label} · ${item.comparison.models.length} models`,
+                description: `${number(item.comparison.spec.count)} requested results · ${item.comparison.spec.steps} attempts per result. All settings and model overrides are restored.`,
+              })),
+            ]}
+            onChange={(id) => {
+              if (id !== (activeId ?? "")) loadPreset(id);
+            }}
+          />
+          <TextField
+            label="Comparison name"
+            value={name}
+            allowEmpty
+            maxLength={100}
+            placeholder="e.g. Product images, Support chat, Coding"
+            hint="Use a unique name. Save a new comparison, or rename the selected one."
+            onChange={setName}
+          />
+        </div>
+        <div className="comparison-actions">
+          <button className="button secondary" onClick={() => savePreset(true)}>
+            Save as new comparison
+          </button>
+          <button
+            className="button secondary"
+            disabled={!active}
+            onClick={() => savePreset(false)}
+          >
+            Rename
+          </button>
+          <button
+            className="button secondary"
+            disabled={!active}
+            onClick={deletePreset}
+          >
+            Delete saved comparison
+          </button>
+          {deleted && (
+            <button className="button secondary" onClick={undoDelete}>
+              Undo delete
+            </button>
+          )}
+        </div>
+        <p className="config-caption">
+          {active
+            ? "Changes to this named comparison save automatically in this browser."
+            : "This working draft is saved locally. Give it a name to keep it as a separate comparison."}{" "}
+          Save as new comparison makes an independent copy. Prices use the
+          current catalogue when loaded.
+        </p>
+        {presetNotice && <p role="status">{presetNotice}</p>}
+        {storageWarning && <p role="status">{storageWarning}</p>}
+      </section>
       <div className="ai-shared-spec">
         <SelectField
           label="Task to compare"
@@ -575,7 +789,6 @@ export default function AITaskComparison({
         inference is run. Taxes, subscription credits, storage and unconfigured
         tools are excluded.
       </p>
-      {storageWarning && <p role="status">{storageWarning}</p>}
     </section>
   );
 }

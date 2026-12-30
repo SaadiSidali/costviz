@@ -302,3 +302,62 @@ export function parseSavedAITaskComparison(value: unknown) {
     models: entries,
   };
 }
+
+export type NamedAIComparison = {
+  id: string;
+  name: string;
+  comparison: ReturnType<typeof parseSavedAITaskComparison>;
+};
+export function parseNamedAIComparisons(value: unknown) {
+  if (!value || typeof value !== "object")
+    throw Error("Invalid saved AI comparisons.");
+  const d = value as { activeId: string | null; items: NamedAIComparison[] };
+  if (
+    !Array.isArray(d.items) ||
+    (d.activeId !== null && typeof d.activeId !== "string")
+  )
+    throw Error("Invalid saved AI comparison library.");
+  const ids = new Set<string>(),
+    names = new Set<string>();
+  const items = d.items.map((item) => {
+    if (
+      !item ||
+      typeof item.id !== "string" ||
+      !/^[a-zA-Z0-9:_-]{1,100}$/.test(item.id) ||
+      ids.has(item.id) ||
+      typeof item.name !== "string" ||
+      !item.name.trim() ||
+      item.name.trim().length > 100 ||
+      names.has(item.name.trim().toLowerCase())
+    )
+      throw Error("Saved AI comparison name or ID is invalid.");
+    ids.add(item.id);
+    names.add(item.name.trim().toLowerCase());
+    return {
+      id: item.id,
+      name: item.name.trim(),
+      comparison: parseSavedAITaskComparison(item.comparison),
+    };
+  });
+  if (d.activeId !== null && !ids.has(d.activeId))
+    throw Error("Active AI comparison is missing.");
+  return { activeId: d.activeId, items };
+}
+export function saveNamedAIComparison(
+  items: NamedAIComparison[],
+  id: string,
+  name: string,
+  comparison: unknown,
+) {
+  const next = [
+    ...items.filter((item) => item.id !== id),
+    { id, name, comparison: parseSavedAITaskComparison(comparison) },
+  ];
+  const parsed = parseNamedAIComparisons({ activeId: id, items: next });
+  // Keep renamed and updated comparisons in their existing list position.
+  return items.some((item) => item.id === id)
+    ? items.map((item) =>
+        item.id === id ? parsed.items.find((next) => next.id === id)! : item,
+      )
+    : parsed.items;
+}
