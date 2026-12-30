@@ -1,5 +1,17 @@
 # LLM costs
 
+## Comparing one task across models
+
+Open **Compare stacks → Same AI task**. Its initial example is 1,000 images with a 200-token prompt, no reference images, one attempt, no text/reasoning output and no search/overhead. Both models receive the full batch. Counts in this mode are per batch, independent of stack user sliders and yearly projections. Chat, coding, document and vision tasks also share one specification across compatible models. Additional attempts/retries are billed on both sides.
+
+For image creation, choose exact 1024 × 1024 or 2048 × 2048 square dimensions. The shared quality target maps to OpenAI's low/medium/high/xhigh/max calculator settings. Google's published Nano Banana prices supply a native budget by resolution, without an equivalent priced quality tier. **The comparison does not establish equal visual quality.** Every card shows its actual mapping and token count; the cheaper badge means a lower planning budget for those visible assumptions.
+
+`public/image-comparison.json` contains output-token references reviewed December 30, 2026. OpenAI square counts were evaluated from the [current official image calculator](https://developers.openai.com/api/docs/guides/image-generation#calculating-costs), not from historical GPT Image tables. Google uses its [listed resolution/token budgets](https://aistudio.google.com/docs/pricing#gemini-nano-banana-3). Common sizes are restricted to 1K/2K square; do not map Google's 4K square output to a different OpenAI size and claim equal dimensions. Model token prices remain in their existing dated price files.
+
+Provider-specific output tokens can be overridden for measured usage. Changing task, size, quality or the corresponding model restores the automatic mapping. Visual input tokenization remains a planning assumption when references or image understanding are used. Shared text/reasoning output starts at zero for image creation; increase it if the provider bills additional reasoning/text. The same action calculation supplies the headline totals, per-result costs and CSV. CSV records both models, the shared task, actual quality mappings, token overrides, sources and per-action quantities/prices/subtotals.
+
+The comparison uses `costviz:ai-task-comparison:v1`; mode uses `costviz:comparison-mode`. Invalid task JSON is backed up to `costviz:ai-task-comparison:recovery` before defaults are restored. Saving a task comparison never replaces the builder or architecture snapshots. Export the CSV to retain assumptions outside browser storage.
+
 ## Guided tasks and additional models
 
 All original 17 API choices remain unchanged. `public/ai-additions.json` adds another 17: eight OpenRouter frontier routes, three Meta Llama routes, GPT Terra, Claude Fable, two OpenAI image generators and two Gemini Nano Banana image generators. OpenRouter prices were retrieved from its [public model catalogue](https://openrouter.ai/api/v1/models); [catalogue billing units and conditional prices](https://openrouter.ai/docs/guides/overview/models) define the conversion from per-token values to per-million display rates. Meta is the model creator, not an inferred inference vendor. Hosted rates are not self-hosted GPU budgets; route availability/prices and funding fees can vary.

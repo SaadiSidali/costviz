@@ -1,0 +1,23 @@
+{
+  "checkedAt": "2026-12-30",
+  "openaiSource": "https://developers.openai.com/api/docs/guides/image-generation#calculating-costs",
+  "googleSource": "https://aistudio.google.com/docs/pricing#gemini-nano-banana-3",
+  "note": "Square image output-token budgets. OpenAI values evaluated from its current public GPT-Image-2.6 calculator. Google lists resolution-based budgets without the same quality selector; equal visual quality is not established.",
+  "openai": {
+    "1024": {
+      "low": 824,
+      "medium": 1449,
+      "high": 1756,
+      "xhigh": 3122,
+      "max": 7024
+    },
+    "2048": {
+      "low": 1668,
+      "medium": 2944,
+      "high": 3568,
+      "xhigh": 6343,
+      "max": 14272
+    }
+  },
+  "google": { "1024": 1120, "2048": 1680 }
+}

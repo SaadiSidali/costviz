@@ -2,6 +2,14 @@
 
 Checked locally on December 30, 2026.
 
+## Same-task AI comparison
+
+- `npm test`: 97 tests pass. New coverage verifies full identical batches, shared prompt/retry/media/search inputs, provider-specific size/quality mappings, 1K/2K image costs, separate custom token overrides, zero batches, text/document/coding/vision eligibility, saved comparison validation and unchanged builder projects.
+- Local browser: the default 1,000-image / 1K / medium-target comparison showed $44.47 for OpenAI Sunburst and $33.90 for Gemini Nano Banana 3, including the shared 200-token prompt. Low-target OpenAI changed to $25.72 while Google's native resolution budget stayed $33.90; the displayed lower-cost side and savings switched accordingly. Quality non-equivalence is stated beside the controls and in the mappings.
+- CSV inspection found the shared task, exact size, requested quality, both output mappings, model prices and per-action costs. Moving to 2K updated both provider budgets. Stored settings survived viewport changes; the existing floating-panel layout may require reopening the comparison on the other viewport.
+- At 375 × 812 with reduced motion, cards stacked in one column at 321px with no horizontal overflow, broken images, native select/datalist menus or console warnings/errors. This is browser emulation rather than physical-device or screen-reader verification.
+- No paid image generation or visual-quality benchmarking was performed. Published calculator values and user estimates are planning inputs, not invoice guarantees or claims of equal output quality. Hosted-site verification remains omitted.
+
 ## Guided AI tasks, frontier additions and image billing
 
 - `npm test`: 91 tests pass. Six new cases retain all original model IDs/rates, verify the additional routed/frontier/image plans, action-ledger totals, retries, search/overhead, document/image input accounting, context thresholds, image output units, old-draft migration, malformed/unsupported tasks and ChatGPT seats independent of API traffic.

@@ -1786,3 +1786,32 @@
   font-size: 13px;
   color: #75619f;
 }
+.comparison-mode {
+  margin-bottom: 20px;
+  width: fit-content;
+}
+.ai-shared-spec {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 18px;
+  margin-block: 16px;
+  border-radius: 12px;
+  background: #f6f3fc;
+}
+.ai-shared-assumptions {
+  margin-block: 16px;
+}
+.ai-task-comparison .comparison-actions {
+  flex-wrap: wrap;
+}
+.ai-task-comparison .comparison-actions > strong {
+  flex: 1 1 230px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .ai-shared-spec {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+}

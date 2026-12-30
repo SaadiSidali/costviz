@@ -57,6 +57,10 @@ The stack-name header, service search, command search and the existing reusable 
 
 ## Guided AI planning
 
+- **Same AI task** is a dedicated comparison mode beside the existing stack comparison. Share the task, batch size, dimensions, quality target, prompt, retries and extra actions; keep provider-specific billing tokens visible and overridable. Use the canonical AI action calculator for both totals and exports. Label these totals per batch, independently of monthly stack sliders.
+- A shared quality target is not proof of equal visual quality. Show OpenAI's exact calculator mapping and Google's native resolution-based budget; do not invent a matching Google quality tier. Limit automatic size choices to exact dimensions supported by both documented mappings. Reset manual output-token overrides when the task, size, quality or that side's model changes, and explain the reset.
+- Persist the comparison mode, complete task specification, selections and token overrides across viewport/layout changes and reloads. Validate restored values; retain corrupt JSON in a recovery key. Preserve existing stack drafts and saved architectures.
+
 - Ask what the user plans to do, using the shared rich picker: chat, coding/agents, documents, image understanding or image creation. Offer compatible actions for the selected service and explain when another service is required. Changing tasks may choose a compatible plan within that provider, but must preserve shared token assumptions. Existing nodes default to their prior one-step text behavior.
 - Show actions and their quantities, units, unit prices and monthly charges. Use one shared calculation for the card, estimate, ranges and CSV action export. Keep image input, image output, text/reasoning, cache, search and overhead separate. Count retries/steps explicitly; do not claim to run an action or predict reasoning tokens.
 - Price generated images by output tokens, not a universal per-image fee. Google size presets are documented budgets; OpenAI size/quality uses user-entered token estimates from the provider calculator. Label visual tokenization, document page sizes and routing overhead as assumptions.

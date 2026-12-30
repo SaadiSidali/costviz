@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -29,6 +29,7 @@ import ManagementBadge from "./ManagementBadge";
 import { managementLabels, services } from "./catalog";
 import RichSelect from "./RichSelect";
 import { ToggleField } from "./SettingsField";
+import AITaskComparison from "./AITaskComparison";
 
 const COMPARISONS_KEY = "costviz:comparisons:v1";
 const categoryRows = [
@@ -87,6 +88,23 @@ export default function Comparison({
   onAdjustUsage: () => void;
 }) {
   const [initial] = useState(restoreComparisons);
+  const [sameTask, setSameTask] = useState(() => {
+    try {
+      return localStorage.getItem("costviz:comparison-mode") === "task";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        "costviz:comparison-mode",
+        sameTask ? "task" : "stacks",
+      );
+    } catch {
+      /* Mode remains available for this session. */
+    }
+  }, [sameTask]);
   const [snapshots, setSnapshots] = useState(initial.items);
   const [left, setLeft] = useState("s3-cdn");
   const [right, setRight] = useState("r2");
@@ -301,8 +319,42 @@ export default function Comparison({
       "text/csv;charset=utf-8",
     );
   }
+  const modeSwitch = (
+    <div
+      className="comparison-period comparison-mode"
+      aria-label="Comparison mode"
+    >
+      <button
+        className={!sameTask ? "active" : ""}
+        aria-pressed={!sameTask}
+        onClick={() => setSameTask(false)}
+      >
+        Compare stacks
+      </button>
+      <button
+        className={sameTask ? "active" : ""}
+        aria-pressed={sameTask}
+        onClick={() => setSameTask(true)}
+      >
+        Same AI task
+      </button>
+    </div>
+  );
+  if (sameTask)
+    return (
+      <>
+        {modeSwitch}
+        <AITaskComparison
+          rates={rates}
+          error={error}
+          onRetry={onRetry}
+          onDownload={onDownload}
+        />
+      </>
+    );
   return (
     <section className="comparison" aria-labelledby="comparison-title">
+      {modeSwitch}
       <header className="comparison-heading">
         <div>
           <span className="eyebrow">

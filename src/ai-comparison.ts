@@ -1,0 +1,201 @@
+import { services, serviceIds } from "./catalog";
+import type { ServiceId, Plan, ServiceProfile } from "./catalog";
+import { makeLLMProject, defaultWorkload, configLimits } from "./model";
+import { aiTasks } from "./llm";
+import imageReference from "../public/image-comparison.json";
+
+export type SharedAITask = {
+  task: NonNullable<ServiceProfile["aiTask"]>;
+  count: number;
+  steps: number;
+  inputTokens: number;
+  outputTokens: number;
+  size: "1024" | "2048";
+  quality: "low" | "medium" | "high" | "xhigh" | "max";
+  pages: number;
+  pageTokens: number;
+  inputImages: number;
+  visualTokens: number;
+  searches: number;
+  searchPrice: number;
+  overhead: number;
+  cacheRead: number;
+  cacheWrite: number;
+};
+export const defaultSharedAITask: SharedAITask = {
+  task: "image",
+  count: 1000,
+  steps: 1,
+  inputTokens: 200,
+  outputTokens: 0,
+  size: "1024",
+  quality: "medium",
+  pages: 1,
+  pageTokens: 500,
+  inputImages: 0,
+  visualTokens: 1000,
+  searches: 0,
+  searchPrice: 0.01,
+  overhead: 0,
+  cacheRead: 0,
+  cacheWrite: 0,
+};
+export type AIModelChoice = { id: string; kind: ServiceId; plan: Plan };
+export function taskModels(task: SharedAITask["task"]): AIModelChoice[] {
+  return serviceIds
+    .filter((kind) => services[kind].billing === "llm")
+    .flatMap((kind) =>
+      services[kind].plans
+        .filter((plan) =>
+          task === "image"
+            ? plan.rates.imageOutputToken !== undefined
+            : plan.rates.imageOutputToken === undefined &&
+              (task !== "vision" || plan.llm?.vision),
+        )
+        .map((plan) => ({ id: `${kind}|${plan.id}`, kind, plan })),
+    );
+}
+export function validateSharedAITask(s: SharedAITask) {
+  if (
+    !aiTasks.some((t) => t.value === s.task) ||
+    !Object.hasOwn(imageReference.openai, s.size) ||
+    !Object.hasOwn(imageReference.openai[s.size], s.quality)
+  )
+    throw Error("Invalid shared AI task.");
+  const maximums = {
+    count: 1000000,
+    steps: 100,
+    inputTokens: 1000000,
+    outputTokens: 1000000,
+    pages: 10000,
+    pageTokens: 100000,
+    inputImages: 100,
+    visualTokens: 1000000,
+    searches: 100,
+    searchPrice: 100,
+    overhead: 100,
+    cacheRead: 100,
+    cacheWrite: 100,
+  };
+  for (const [key, max] of Object.entries(maximums)) {
+    const v = s[key as keyof typeof maximums];
+    if (
+      typeof v !== "number" ||
+      !Number.isFinite(v) ||
+      v < 0 ||
+      v > max ||
+      (!["searchPrice", "overhead", "cacheRead", "cacheWrite"].includes(key) &&
+        !Number.isInteger(v))
+    )
+      throw Error("Shared AI task values are invalid.");
+  }
+  if (s.steps < 1 || s.cacheRead + s.cacheWrite > 100)
+    throw Error("Invalid attempts or cache allocation.");
+}
+export function imageOutputBudget(choice: AIModelChoice, s: SharedAITask) {
+  if (
+    choice.kind === "openai" &&
+    ["gpt-image-2.6-sunburst", "gpt-image-2.6-flare"].includes(choice.plan.id)
+  )
+    return {
+      tokens: imageReference.openai[s.size][s.quality],
+      mapping: `${s.size} × ${s.size} · ${s.quality} quality`,
+      source: imageReference.openaiSource,
+      qualityMatched: true,
+    };
+  if (
+    choice.kind === "gemini" &&
+    ["gemini-nano-banana-3", "gemini-nano-banana-2.1"].includes(choice.plan.id)
+  )
+    return {
+      tokens: imageReference.google[s.size],
+      mapping: `${s.size} × ${s.size} · native quality (no equivalent quality selector)`,
+      source: imageReference.googleSource,
+      qualityMatched: false,
+    };
+  throw Error("This model needs a documented image size/quality mapping.");
+}
+export function sharedTaskProject(
+  choice: AIModelChoice,
+  s: SharedAITask,
+  tokenOverride?: number,
+) {
+  validateSharedAITask(s);
+  if (!taskModels(s.task).some((m) => m.id === choice.id))
+    throw Error("Model does not support the shared task.");
+  if (
+    tokenOverride !== undefined &&
+    (!Number.isInteger(tokenOverride) ||
+      !Number.isFinite(tokenOverride) ||
+      tokenOverride < 0 ||
+      tokenOverride > configLimits.aiImageOutputTokens[1])
+  )
+    throw Error("Image token override is invalid.");
+  const p = makeLLMProject(choice.kind, choice.plan.id),
+    n = p.nodes[1];
+  p.workload = {
+    ...defaultWorkload,
+    users: s.count,
+    llmCalls: 1,
+    inputTokens: s.inputTokens,
+    outputTokens: s.outputTokens,
+    cacheReadPercent: s.cacheRead,
+    cacheWritePercent: s.cacheWrite,
+    uncertainty: 0,
+  };
+  n.data.profile = { ...n.data.profile!, aiTask: s.task };
+  n.data.config = {
+    ...n.data.config,
+    llmTrafficPercent: 100,
+    aiSteps: s.steps,
+    aiPages: s.pages,
+    aiPageTokens: s.pageTokens,
+    aiInputImages: s.inputImages,
+    aiImageInputTokens: s.visualTokens,
+    aiOutputImages: 1,
+    aiImageOutputTokens:
+      s.task === "image"
+        ? (tokenOverride ?? imageOutputBudget(choice, s).tokens)
+        : n.data.config.aiImageOutputTokens,
+    aiSearches: s.searches,
+    aiSearchPrice: s.searchPrice,
+    aiOverheadPercent: s.overhead,
+  };
+  return p;
+}
+
+export function parseSavedAITaskComparison(value: unknown) {
+  if (!value || typeof value !== "object")
+    throw Error("Invalid AI comparison.");
+  const d = value as {
+    spec: SharedAITask;
+    left: string;
+    right: string;
+    overrides: [number | null, number | null];
+  };
+  if (!d.spec || typeof d.spec !== "object")
+    throw Error("Invalid AI comparison task.");
+  validateSharedAITask(d.spec);
+  const ids = taskModels(d.spec.task).map((m) => m.id);
+  if (
+    !ids.includes(d.left) ||
+    !ids.includes(d.right) ||
+    !Array.isArray(d.overrides) ||
+    d.overrides.length !== 2 ||
+    d.overrides.some(
+      (v) =>
+        v !== null &&
+        (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > 1000000),
+    )
+  )
+    throw Error("Invalid AI comparison models or overrides.");
+  return {
+    spec: { ...d.spec },
+    left: d.left,
+    right: d.right,
+    overrides: d.overrides.map((v) => (v === null ? undefined : v)) as [
+      number | undefined,
+      number | undefined,
+    ],
+  };
+}
