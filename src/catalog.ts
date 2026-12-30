@@ -219,6 +219,7 @@ const colors: Record<Provider, [string, string]> = {
   xAI: ["#414456", "#eef0f5"],
   OpenRouter: ["#5e5a9c", "#efedff"],
 };
+export const providerColors = colors;
 function service(
   name: string,
   provider: Provider,

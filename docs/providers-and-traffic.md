@@ -39,6 +39,10 @@ The same single connector, colors, dashes and activity patterns appear in 3D. Ar
 
 Existing project JSON remains version 1. New ownership labels are catalogue metadata; persisted provider/plan/rate overrides and connection volumes retain their previous meaning.
 
+## Provider boundaries
+
+Provider boundaries in both views use each node's configured deployment/billing provider. A PostgreSQL engine configured on AWS groups with AWS; Meta Llama billed through OpenRouter groups with OpenRouter. The audience remains outside these groups. Cross-provider route labels include gateway excursions, even when the endpoints return to the same provider. These labels describe boundaries independently of paid/free ingress and do not infer a shared VPC, region or free transfer. The toolbar and Ctrl/Cmd+K **Arrange by provider** action separates groups without changing service settings or cost assumptions. Existing freehand positions are preserved until you arrange them, so their outlines may overlap.
+
 ## SQL scaling and failure domains
 
 PostgreSQL/MySQL writers can add named read replicas, each with independent compute, disk, region and zone. Self-hosted writers can add one separately budgeted failover standby. Managed HA bundles include their standby; do not add another standby fee. The planner conservatively budgets full-copy replica disk at least at the writer allocation. It does not validate live account quotas, predict capacity or configure replication. Deleting a writer preserves the other planner nodes as independent writers, without performing a cloud promotion.

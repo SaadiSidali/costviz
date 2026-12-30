@@ -10,6 +10,15 @@ This is the reference for interface changes. Keep it up to date when changing an
 - Ctrl/Cmd+K is the quick-command entry point for adding services and other canvas actions.
 - Respect reduced motion for card/menu entrances and traffic particles. Motion illustrates an action or connection; it is not live telemetry.
 
+## Provider boundaries and 3D recovery
+
+- Draw a tinted, labelled rectangle around each provider in 2D and a matching floor boundary in 3D. Use the node's configured deployment/billing provider, including self-hosted engines; model creators do not override their hosting provider. Keep the audience outside provider groups.
+- Preserve saved node positions. **Arrange by provider**, available in the toolbar and Ctrl/Cmd+K, explicitly separates the groups. Freehand layouts can have overlapping boundaries.
+- Keep one connector per route. Show the provider path on cross-provider connections and in the connection inspector, including configured gateway excursions. Keep paid/free ingress styling and the existing packet directions independent of grouping.
+- A provider outline is a visual group, not a shared VPC, availability zone or transfer waiver. Existing route settings remain responsible for transfer pricing.
+- Isolate the lazy 3D subtree so a missing module or initialization error cannot blank the workspace. Offer a return to 2D and save-before-reload recovery. Handle unavailable/lost graphics contexts and render failures with a retryable fallback.
+- Reuse one WebGL renderer while editing a mounted scene or pausing traffic. Dispose scene resources on rebuild and release the context on leaving 3D. Respect reduced motion and cap pixel density to reduce GPU pressure.
+
 ## Shared form components
 
 Use `src/SettingsField.tsx` for settings fields:

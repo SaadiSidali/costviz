@@ -7,6 +7,7 @@ import { NumberField, SelectField } from "./SettingsField";
 import { ingressLane } from "./route-appearance";
 import { ServiceIcon } from "./ServiceIcon";
 import { managementLabels, profileOf } from "./catalog";
+import { providerBoundary } from "./provider-groups";
 
 export default function Connections({
   project,
@@ -131,7 +132,8 @@ export default function Connections({
       )}
       {project.edges.map((edge) => {
         const c = routeOf(edge),
-          r = result?.routes.find((r) => r.id === edge.id);
+          r = result?.routes.find((r) => r.id === edge.id),
+          boundary = providerBoundary(project.nodes, edge);
         return (
           <details
             key={`${edge.id}-${focusId === edge.id}`}
@@ -145,6 +147,15 @@ export default function Connections({
             <span className="pricing-status planning">
               {r?.classification ?? "Planning estimate"}
             </span>
+            <p className="provider-route-note">
+              {boundary.crosses
+                ? "Cross-provider request: "
+                : boundary.external
+                  ? "External access: "
+                  : "Within provider: "}
+              {boundary.path}. Provider grouping does not imply a shared VPC or
+              free transfer; the configured route determines charges.
+            </p>
             {c.purpose === "replication" && (
               <p className="database-note">
                 Database replication path. Enter WAL/binlog GB per month,

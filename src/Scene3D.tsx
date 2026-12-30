@@ -17,6 +17,9 @@ import {
   activitySegments,
 } from "./route-appearance";
 import type { ActivityPattern, BidirectionalPattern } from "./route-appearance";
+import { providerGroups } from "./provider-groups";
+import { profileOf } from "./catalog";
+import { sceneConnectionCurve } from "./scene-geometry";
 
 export default function Scene3D({
   nodes,
@@ -25,6 +28,7 @@ export default function Scene3D({
   onSelect,
   animateTraffic,
   twoWayPattern,
+  on2D,
 }: {
   nodes: StackNode[];
   edges: Edge[];
@@ -32,6 +36,7 @@ export default function Scene3D({
   onSelect: (id: string) => void;
   animateTraffic: boolean;
   twoWayPattern: BidirectionalPattern;
+  on2D: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const labels = useRef<(HTMLDivElement | null)[]>([]);
@@ -39,6 +44,23 @@ export default function Scene3D({
   select.current = onSelect;
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const sceneCleanup = useRef<(() => void) | null>(null);
+  const activityRef = useRef<(() => void) | null>(null);
+  const animateRef = useRef(animateTraffic);
+  animateRef.current = animateTraffic;
+  const groupLabels = useRef(new Map<string, HTMLDivElement>());
+  const routeLabels = useRef(new Map<string, HTMLDivElement>());
+  const groups = providerGroups(nodes);
+  useEffect(
+    () => () => {
+      sceneCleanup.current?.();
+      rendererRef.current?.dispose();
+      rendererRef.current?.forceContextLoss();
+      rendererRef.current = null;
+    },
+    [],
+  );
   // Cost changes only update HTML labels; rebuild geometry when the architecture changes.
   const structure = JSON.stringify({
     nodes: nodes.map((n) => ({
@@ -46,16 +68,21 @@ export default function Scene3D({
       kind: n.data.kind,
       x: n.position.x,
       y: n.position.y,
+      provider: n.data.kind === "users" ? null : profileOf(n).provider,
     })),
     edges: edges.map((e) => {
       const traffic = e.data?.traffic as RouteEstimate | undefined;
       return {
+        id: e.id,
         source: e.source,
         target: e.target,
         internet: traffic?.internet ?? false,
         ready: !!traffic,
         status: connectionAppearance(traffic).status,
         pattern: activityPattern(traffic, twoWayPattern),
+        boundary: e.data?.providerBoundary as
+          | { path: string; crosses: boolean }
+          | undefined,
       };
     }),
   });
@@ -64,30 +91,65 @@ export default function Scene3D({
     if (!element) return;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        alpha: true,
-        powerPreference: "low-power",
-      });
+      renderer =
+        rendererRef.current ??
+        new THREE.WebGLRenderer({
+          antialias: true,
+          alpha: true,
+          powerPreference: "low-power",
+        });
+      rendererRef.current = renderer;
     } catch {
       setFailed(true);
       return;
     }
     setFailed(false);
     const architecture = JSON.parse(structure) as {
-      nodes: { id: string; kind: Kind; x: number; y: number }[];
+      nodes: {
+        id: string;
+        kind: Kind;
+        x: number;
+        y: number;
+        provider: string | null;
+      }[];
       edges: {
+        id: string;
         source: string;
         target: string;
         internet: boolean;
         ready: boolean;
         status: keyof typeof ingressColors;
         pattern: ActivityPattern;
+        boundary?: { path: string; crosses: boolean };
       }[];
     };
     const scene = new THREE.Scene();
+    let frame = 0,
+      disposed = false,
+      stopped = false;
+    const removals: (() => void)[] = [];
+    function cleanup() {
+      if (disposed) return;
+      disposed = true;
+      cancelAnimationFrame(frame);
+      activityRef.current = null;
+      removals.reverse().forEach((remove) => remove());
+      scene.traverse((object) => {
+        if (object instanceof THREE.Mesh || object instanceof THREE.Line) {
+          object.geometry.dispose();
+          const materials = Array.isArray(object.material)
+            ? object.material
+            : [object.material];
+          materials.forEach((m) => m.dispose());
+        }
+        if (object instanceof THREE.DirectionalLight) object.shadow.dispose();
+      });
+      renderer.renderLists.dispose();
+      renderer.domElement.remove();
+    }
+    sceneCleanup.current = cleanup;
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 1000);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setClearColor("#fcfbfd", 1);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -118,10 +180,10 @@ export default function Scene3D({
     scene.add(plane);
     const xMid =
       architecture.nodes.reduce((s, n) => s + n.x, 0) /
-      architecture.nodes.length;
+      Math.max(1, architecture.nodes.length);
     const yMid =
       architecture.nodes.reduce((s, n) => s + n.y, 0) /
-      architecture.nodes.length;
+      Math.max(1, architecture.nodes.length);
     const anchors = new Map<string, THREE.Vector3>();
     const meshes: THREE.Mesh[] = [];
     const labelAnchors: THREE.Vector3[] = [];
@@ -180,21 +242,62 @@ export default function Scene3D({
       from: number;
       to: number;
     }[] = [];
+    const providerAnchors = new Map<string, THREE.Vector3>();
+    const routeAnchors = new Map<string, THREE.Vector3>();
+    for (const group of groups) {
+      const box = new THREE.Box3().setFromPoints(
+        group.members.map((n) => anchors.get(n.id)!).filter(Boolean),
+      );
+      box.expandByVector(new THREE.Vector3(2, 0, 1.8));
+      const size = box.getSize(new THREE.Vector3()),
+        center = box.getCenter(new THREE.Vector3());
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(size.x, size.z),
+        new THREE.MeshBasicMaterial({
+          color: group.tint,
+          transparent: true,
+          opacity: 0.6,
+          depthWrite: false,
+        }),
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(center.x, 0.015, center.z);
+      scene.add(floor);
+      const outline = [
+        new THREE.Vector3(box.min.x, 0.025, box.min.z),
+        new THREE.Vector3(box.max.x, 0.025, box.min.z),
+        new THREE.Vector3(box.max.x, 0.025, box.max.z),
+        new THREE.Vector3(box.min.x, 0.025, box.max.z),
+        new THREE.Vector3(box.min.x, 0.025, box.min.z),
+      ];
+      scene.add(
+        new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(outline),
+          new THREE.LineBasicMaterial({
+            color: group.color,
+            transparent: true,
+            opacity: 0.7,
+          }),
+        ),
+      );
+      providerAnchors.set(
+        group.provider,
+        new THREE.Vector3(box.min.x, 0.3, box.min.z - 1),
+      );
+    }
     for (const edge of architecture.edges) {
       const from = anchors.get(edge.source),
         to = anchors.get(edge.target);
       if (!from || !to) continue;
       const start = from.clone().add(new THREE.Vector3(1.35, 0.17, 0));
       const end = to.clone().add(new THREE.Vector3(-1.35, 0.17, 0));
-      const mid = (start.x + end.x) / 2;
-      const points = [
-        start,
-        new THREE.Vector3(mid, 0.17, start.z),
-        new THREE.Vector3(mid, 0.17, end.z),
-        end,
-      ];
-      const curve = new THREE.CatmullRomCurve3(points, false, "centripetal"),
+      const curve = sceneConnectionCurve(start, end),
         color = ingressColors[edge.status];
+      if (edge.boundary?.crosses)
+        routeAnchors.set(
+          edge.id,
+          curve.getPointAt(0.5).add(new THREE.Vector3(0, 0.7, 0)),
+        );
       if (edge.status === "paid") {
         scene.add(
           new THREE.Mesh(
@@ -251,6 +354,7 @@ export default function Scene3D({
           }
     }
     const controls = new OrbitControls(camera, renderer.domElement);
+    removals.push(() => controls.dispose());
     controls.enableDamping = false;
     controls.maxPolarAngle = Math.PI / 2.05;
     controls.minDistance = 5;
@@ -258,39 +362,71 @@ export default function Scene3D({
     controls.target.set(0, 0, 0);
     const bounds = new THREE.Box3().setFromPoints(Array.from(anchors.values()));
     const span = Math.max(10, bounds.getSize(new THREE.Vector3()).length());
+    controls.maxDistance = Math.max(70, span * 4);
+    function fail() {
+      stopped = true;
+      cancelAnimationFrame(frame);
+      setFailed(true);
+    }
+    function positionLabel(
+      label: HTMLDivElement | null | undefined,
+      point: THREE.Vector3,
+    ) {
+      if (!label) return;
+      const p = point.clone().project(camera);
+      label.style.left = `${(p.x * 0.5 + 0.5) * element!.clientWidth}px`;
+      label.style.top = `${(-p.y * 0.5 + 0.5) * element!.clientHeight}px`;
+      label.style.display =
+        p.z > 1 || p.z < -1 || !Number.isFinite(p.x + p.y) ? "none" : "grid";
+    }
     function render() {
-      renderer.render(scene, camera);
-      labelAnchors.forEach((point, i) => {
-        const label = labels.current[i];
-        if (!label) return;
-        const p = point.clone().project(camera);
-        label.style.left = `${(p.x * 0.5 + 0.5) * element!.clientWidth}px`;
-        label.style.top = `${(-p.y * 0.5 + 0.5) * element!.clientHeight}px`;
-        label.style.display = p.z > 1 || p.z < -1 ? "none" : "grid";
-      });
+      if (disposed || stopped) return false;
+      try {
+        renderer.render(scene, camera);
+        labelAnchors.forEach((point, i) => {
+          positionLabel(labels.current[i], point);
+        });
+        providerAnchors.forEach((p, id) =>
+          positionLabel(groupLabels.current.get(id), p),
+        );
+        routeAnchors.forEach((p, id) =>
+          positionLabel(routeLabels.current.get(id), p),
+        );
+        return true;
+      } catch {
+        fail();
+        return false;
+      }
     }
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
     function tick(time: number) {
-      packets.forEach((packet) =>
-        packet.mesh.position.copy(
-          packet.curve.getPointAt(
-            packet.from +
-              (packet.to - packet.from) *
-                ((time / (7000 * Math.abs(packet.to - packet.from)) +
-                  packet.phase) %
-                  1),
+      if (disposed || stopped) return;
+      try {
+        packets.forEach((packet) =>
+          packet.mesh.position.copy(
+            packet.curve.getPointAt(
+              packet.from +
+                (packet.to - packet.from) *
+                  ((time / (7000 * Math.abs(packet.to - packet.from)) +
+                    packet.phase) %
+                    1),
+            ),
           ),
-        ),
-      );
-      render();
-      frame = requestAnimationFrame(tick);
+        );
+        if (render()) frame = requestAnimationFrame(tick);
+      } catch {
+        fail();
+      }
     }
     function activity() {
       cancelAnimationFrame(frame);
       frame = 0;
       const active =
-        animateTraffic && !reducedMotion.matches && packets.length > 0;
+        animateRef.current &&
+        !reducedMotion.matches &&
+        packets.length > 0 &&
+        !stopped &&
+        !disposed;
       packets.forEach((packet) => {
         packet.mesh.visible = active;
       });
@@ -298,12 +434,16 @@ export default function Scene3D({
       render();
     }
     reducedMotion.addEventListener("change", activity);
+    removals.push(() => reducedMotion.removeEventListener("change", activity));
+    activityRef.current = activity;
     function resize() {
-      if (!element) return;
+      if (!element || disposed || stopped) return;
       const width = element.clientWidth,
         height = element.clientHeight;
+      if (!width || !height) return;
       renderer.setSize(width, height);
       camera.aspect = width / Math.max(1, height);
+      camera.updateProjectionMatrix();
       const distance = (span / Math.min(1, camera.aspect)) * 1.1;
       camera.position.set(distance * 0.65, distance * 1.2, distance * 1.15);
       camera.lookAt(0, 0, 0);
@@ -311,8 +451,10 @@ export default function Scene3D({
       render();
     }
     const observer = new ResizeObserver(resize);
+    removals.push(() => observer.disconnect());
     observer.observe(element);
     controls.addEventListener("change", render);
+    removals.push(() => controls.removeEventListener("change", render));
     const raycaster = new THREE.Raycaster();
     let down = { x: 0, y: 0 };
     function pointerDown(e: PointerEvent) {
@@ -334,6 +476,7 @@ export default function Scene3D({
     }
     function lost(e: Event) {
       e.preventDefault();
+      stopped = true;
       cancelAnimationFrame(frame);
       renderer.domElement.style.display = "none";
       setFailed(true);
@@ -341,6 +484,11 @@ export default function Scene3D({
     renderer.domElement.addEventListener("pointerdown", pointerDown);
     renderer.domElement.addEventListener("pointerup", pointerUp);
     renderer.domElement.addEventListener("webglcontextlost", lost);
+    removals.push(() => {
+      renderer.domElement.removeEventListener("pointerdown", pointerDown);
+      renderer.domElement.removeEventListener("pointerup", pointerUp);
+      renderer.domElement.removeEventListener("webglcontextlost", lost);
+    });
     renderer.domElement.setAttribute(
       "aria-label",
       "3D architecture visualization. Use the 2D view for keyboard editing.",
@@ -348,71 +496,92 @@ export default function Scene3D({
     renderer.domElement.setAttribute("role", "img");
     resize();
     activity();
-    return () => {
-      cancelAnimationFrame(frame);
-      reducedMotion.removeEventListener("change", activity);
-      observer.disconnect();
-      controls.removeEventListener("change", render);
-      controls.dispose();
-      renderer.domElement.removeEventListener("pointerdown", pointerDown);
-      renderer.domElement.removeEventListener("pointerup", pointerUp);
-      renderer.domElement.removeEventListener("webglcontextlost", lost);
-      scene.traverse((object) => {
-        if (
-          object instanceof THREE.Mesh ||
-          object instanceof THREE.LineSegments ||
-          object instanceof THREE.Line
-        ) {
-          object.geometry.dispose();
-          const materials = Array.isArray(object.material)
-            ? object.material
-            : [object.material];
-          materials.forEach((material) => material.dispose());
-        }
-      });
-      light.shadow.dispose();
-      renderer.dispose();
-      renderer.domElement.remove();
-    };
-  }, [structure, resetKey, attempt, animateTraffic]);
+    return cleanup;
+  }, [structure, resetKey, attempt]);
+  useEffect(() => {
+    activityRef.current?.();
+  }, [animateTraffic]);
 
   return (
     <div className={`scene3d ${failed ? "failed" : ""}`} ref={host}>
       {failed ? (
         <div className="scene-fallback">
           <Box size={32} />
-          <strong>3D needs WebGL</strong>
+          <strong>3D graphics are unavailable</strong>
           <p>
-            This browser couldn’t create a 3D context. Your stack is safe;
-            switch to 2D to keep building.
+            The browser couldn’t start or keep a 3D graphics context. Your stack
+            is safe; switch to 2D to keep building.
           </p>
           <button
             className="button secondary"
-            onClick={() => setAttempt((a) => a + 1)}
+            onClick={() => {
+              sceneCleanup.current?.();
+              rendererRef.current?.dispose();
+              rendererRef.current?.forceContextLoss();
+              rendererRef.current = null;
+              setAttempt((a) => a + 1);
+            }}
           >
             Retry 3D
           </button>
+          <button className="text-button" onClick={on2D}>
+            Return to 2D
+          </button>
         </div>
       ) : (
-        nodes.map((n, i) => (
-          <div
-            className="scene-label"
-            key={n.id}
-            ref={(el) => {
-              labels.current[i] = el;
-            }}
-          >
-            <ServiceIcon kind={n.data.kind} small />
-            <strong>{nodeLabel(n)}</strong>
-            <ManagementBadge kind={n.data.kind} />
-            <DatabaseBadge node={n} />
-            <span>
-              {n.data.kind === "users"
-                ? n.data.detail?.split(" people")[0] + " people"
-                : `${money(n.data.cost ?? 0)} / mo`}
-            </span>
-          </div>
-        ))
+        <>
+          {groups.map((g) => (
+            <div
+              className="scene-provider-label"
+              key={g.provider}
+              ref={(el) => {
+                if (el) groupLabels.current.set(g.provider, el);
+                else groupLabels.current.delete(g.provider);
+              }}
+              style={{ borderColor: g.color, color: g.color }}
+            >
+              {g.provider} · {g.members.length}{" "}
+              {g.members.length === 1 ? "service" : "services"}
+            </div>
+          ))}
+          {edges
+            .filter(
+              (e) =>
+                (e.data?.providerBoundary as { crosses: boolean } | undefined)
+                  ?.crosses,
+            )
+            .map((e) => (
+              <div
+                className="scene-route-label"
+                key={e.id}
+                ref={(el) => {
+                  if (el) routeLabels.current.set(e.id, el);
+                  else routeLabels.current.delete(e.id);
+                }}
+              >
+                ↗ {(e.data!.providerBoundary as { path: string }).path}
+              </div>
+            ))}
+          {nodes.map((n, i) => (
+            <div
+              className="scene-label"
+              key={n.id}
+              ref={(el) => {
+                labels.current[i] = el;
+              }}
+            >
+              <ServiceIcon kind={n.data.kind} small />
+              <strong>{nodeLabel(n)}</strong>
+              <ManagementBadge kind={n.data.kind} />
+              <DatabaseBadge node={n} />
+              <span>
+                {n.data.kind === "users"
+                  ? n.data.detail?.split(" people")[0] + " people"
+                  : `${money(n.data.cost ?? 0)} / mo`}
+              </span>
+            </div>
+          ))}
+        </>
       )}
     </div>
   );

@@ -2,6 +2,15 @@
 
 Checked locally on December 30, 2026.
 
+## 3D recovery and provider segmentation
+
+- `npm test`: 108 tests pass. New tests cover configured deployment/billing provider grouping, audience exclusion, hosted Llama ownership, cross-provider gateway excursions, non-overlapping arranged bounds, unchanged cost/settings/IDs, and finite tube/arrow/packet geometry for collapsed, straight and reversed connections.
+- Reproduced a blank workspace by going offline before the first lazy 3D import. With the error boundary, the same failure displays recovery controls, keeps the workspace mounted and retains all five starter nodes. Return to 2D restores the nodes. This establishes a failure path; the user's exact browser/GPU failure was not directly observed.
+- Injected WebGL context-creation failure displays the graphics fallback without losing the stack. Forcing `WEBGL_lose_context` on a healthy scene displays the fallback, and Retry 3D creates a healthy scene again. Four repeated 2D/3D switches finish with one canvas. Pause/resume and arranging a mounted 3D scene retain the same canvas rather than allocating another renderer.
+- Mixed AWS, Custom host and Google AI stacks display labelled provider rectangles in 2D and matching floor boundaries in 3D. Arrange by provider separates their bounds; crossing labels include AWS → Google AI. The connector retains a single route and paid/free ingress styling. Existing positions and pricing inputs remain unchanged until explicitly arranged.
+- At 375 × 812 with reduced motion, both views fit without horizontal page overflow; the toolbar remains inside the viewport, 3D labels have finite positions, provider labels are present and rendered icons load. These checks use browser emulation, not a physical mobile device or the user's graphics hardware.
+- TypeScript and the production `/costviz/` build pass. The locally served production build loads the lazy 3D chunk, provider labels and icons without console warnings/errors. Vite's existing large-chunk warning remains. Hosted-site verification and deployment polling remain omitted at the user's request.
+
 ## Named AI task comparisons
 
 - `npm test`: 104 tests pass. Four new cases cover named image/chat/coding configurations, every task input and override, independent saved copies, rename ID/order preservation, duplicate/blank/overlong names, invalid identities/active selection/task data and legacy two-model migration.

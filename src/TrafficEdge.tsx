@@ -17,6 +17,7 @@ export type TrafficData = {
   onInspect?: () => void;
   connectionName?: string;
   twoWayPattern?: BidirectionalPattern;
+  providerBoundary?: { path: string; crosses: boolean; external: boolean };
 } & Record<string, unknown>;
 export type TrafficFlowEdge = Edge<TrafficData, "traffic">;
 export default function TrafficEdge({
@@ -125,9 +126,14 @@ export default function TrafficEdge({
             transform: `translate(-50%, -100%) translate(${labelX}px,${labelY - 10}px)`,
           }}
           onClick={data?.onInspect}
-          title={`${data?.connectionName ?? "Connection"}. ${ingressLane(route, "forward").description} ${ingressLane(route, "return").description}`}
-          aria-label={`Configure ${data?.connectionName ?? "connection"}. ${ingressLane(route, "forward").description} ${ingressLane(route, "return").description}`}
+          title={`${data?.providerBoundary?.path ?? ""}. ${data?.connectionName ?? "Connection"}. ${ingressLane(route, "forward").description} ${ingressLane(route, "return").description}`}
+          aria-label={`Configure ${data?.connectionName ?? "connection"}. ${data?.providerBoundary?.crosses ? "Cross-provider: " : ""}${data?.providerBoundary?.path ?? ""}. ${ingressLane(route, "forward").description} ${ingressLane(route, "return").description}`}
         >
+          {data?.providerBoundary?.crosses && (
+            <strong className="provider-crossing">
+              {data.providerBoundary.path}
+            </strong>
+          )}
           <span className={`edge-ingress-${appearance.status}`}>
             {appearance.label}
           </span>

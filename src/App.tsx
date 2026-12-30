@@ -80,6 +80,9 @@ import LLMUsage from "./LLMUsage";
 import { aiBreakdown } from "./llm";
 import { addDatabaseReplicas, detachMissingPrimaries } from "./database";
 import DatabaseBadge from "./DatabaseBadge";
+import SceneErrorBoundary from "./SceneErrorBoundary";
+import ProviderRegions from "./ProviderRegions";
+import { arrangeProviders, providerBoundary } from "./provider-groups";
 import { providerChoices } from "./service-choices";
 import ManagementBadge from "./ManagementBadge";
 import TrafficEdge from "./TrafficEdge";
@@ -420,14 +423,16 @@ export default function App() {
     () =>
       project.edges.map((e) => {
         const traffic = result?.routes.find((r) => r.id === e.id);
+        const boundary = providerBoundary(project.nodes, e);
         return {
           ...e,
           type: "traffic",
-          ariaLabel: `${nodeLabel(project.nodes.find((n) => n.id === e.source)!)} to ${nodeLabel(project.nodes.find((n) => n.id === e.target)!)}. ${ingressLane(traffic, "forward").description} ${ingressLane(traffic, "return").description}`,
+          ariaLabel: `${boundary.crosses ? "Cross-provider: " : ""}${boundary.path}. ${nodeLabel(project.nodes.find((n) => n.id === e.source)!)} to ${nodeLabel(project.nodes.find((n) => n.id === e.target)!)}. ${ingressLane(traffic, "forward").description} ${ingressLane(traffic, "return").description}`,
           data: {
             ...e.data,
             connectionName: `${nodeLabel(project.nodes.find((n) => n.id === e.source)!)} → ${nodeLabel(project.nodes.find((n) => n.id === e.target)!)}`,
             traffic,
+            providerBoundary: boundary,
             animateTraffic,
             twoWayPattern,
             onInspect: () => {
@@ -440,6 +445,13 @@ export default function App() {
     [project.edges, project.nodes, result, animateTraffic, twoWayPattern],
   );
   const w = project.workload;
+  function arrangeByProvider() {
+    setProject((p) => ({ ...p, nodes: arrangeProviders(p.nodes) }));
+    setFitVersion((v) => v + 1);
+    setNotice(
+      "Arranged services by provider. Provider groups are visual boundaries, not a guarantee of shared private networking.",
+    );
+  }
   const selectedNode = project.nodes.find((n) => n.id === selected);
   const changeUsage = (field: keyof Workload, value: number | boolean) =>
     setProject((p) => ({ ...p, workload: { ...p.workload, [field]: value } }));
@@ -747,6 +759,15 @@ export default function App() {
     if (pendingService) canvasRef.current?.focus({ preventScroll: true });
   }, [pendingService]);
   const commands: WorkspaceCommand[] = [
+    {
+      id: "arrange-providers",
+      label: "Arrange by provider",
+      description:
+        "Separate provider groups and make cross-provider routes visible",
+      icon: <LayoutGrid size={19} />,
+      keywords: "AWS Google Azure group layout network boundary",
+      run: arrangeByProvider,
+    },
     ...serviceIds.map((kind) => ({
       id: "service-" + kind,
       label: "Add " + services[kind].name,
@@ -949,6 +970,7 @@ export default function App() {
               colorMode="light"
               proOptions={{ hideAttribution: true }}
             >
+              <ProviderRegions nodes={nodes} />
               <Background
                 variant={BackgroundVariant.Dots}
                 gap={24}
@@ -958,23 +980,38 @@ export default function App() {
               <Controls showInteractive={false} position="bottom-left" />
             </ReactFlow>
           ) : (
-            <Suspense
-              fallback={
-                <div className="scene-loading">
-                  <Box size={30} />
-                  <span>Adding another dimension…</span>
-                </div>
-              }
+            <SceneErrorBoundary
+              on2D={() => setView("2d")}
+              onReload={() => {
+                try {
+                  localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+                  window.location.reload();
+                } catch {
+                  setNotice(
+                    "Browser storage could not save your stack. Return to 2D and export JSON before reloading.",
+                  );
+                }
+              }}
             >
-              <Scene3D
-                nodes={nodes}
-                edges={edges}
-                animateTraffic={animateTraffic}
-                twoWayPattern={twoWayPattern}
-                resetKey={fitVersion}
-                onSelect={configure}
-              />
-            </Suspense>
+              <Suspense
+                fallback={
+                  <div className="scene-loading">
+                    <Box size={30} />
+                    <span>Adding another dimension…</span>
+                  </div>
+                }
+              >
+                <Scene3D
+                  on2D={() => setView("2d")}
+                  nodes={nodes}
+                  edges={edges}
+                  animateTraffic={animateTraffic}
+                  twoWayPattern={twoWayPattern}
+                  resetKey={fitVersion}
+                  onSelect={configure}
+                />
+              </Suspense>
+            </SceneErrorBoundary>
           )}
         </ConfigureContext.Provider>
       </div>
@@ -1095,6 +1132,13 @@ export default function App() {
           onClick={() => setFitVersion((value) => value + 1)}
         >
           <Maximize size={18} />
+        </button>
+        <button
+          aria-label="Arrange services by provider"
+          title="Arrange by provider"
+          onClick={arrangeByProvider}
+        >
+          <LayoutGrid size={18} />
         </button>
       </nav>
       <TrafficLegend
