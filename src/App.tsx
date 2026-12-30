@@ -32,7 +32,6 @@ import {
   Check,
   CheckCheck,
   ChevronDown,
-  ChevronRight,
   CircleHelp,
   Download,
   ExternalLink,
@@ -41,16 +40,13 @@ import {
   GripVertical,
   Layers3,
   LayoutGrid,
-  Lightbulb,
   Link2,
   Maximize,
-  MousePointer2,
   Network,
   Plus,
   Search,
   Settings2,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -73,6 +69,10 @@ import {
 } from "./model";
 import { ServiceIcon } from "./ServiceIcon";
 import Comparison from "./Comparison";
+import FloatingPanel from "./FloatingPanel";
+import CommandMenu from "./CommandMenu";
+import type { WorkspaceCommand } from "./CommandMenu";
+import type { Point } from "./panel-position";
 import type {
   Kind,
   Project,
@@ -280,7 +280,19 @@ export default function App() {
   >(null);
   const [selected, setSelected] = useState<Kind | null>(null);
   const [advanced, setAdvanced] = useState(false);
-  const [mobileLibrary, setMobileLibrary] = useState(false);
+  const compactWorkspace = window.innerWidth < 900;
+  const [tools, setTools] = useState({
+    services: { open: true, reveal: 0 },
+    usage: { open: !compactWorkspace, reveal: 0 },
+    costs: { open: true, reveal: 0 },
+  });
+  const [activePanel, setActivePanel] = useState("costs");
+  const [inspectorReveal, setInspectorReveal] = useState(0);
+  const [comparisonReveal, setComparisonReveal] = useState(0);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [pendingService, setPendingService] = useState<ServiceId | null>(null);
+  const cursor = useRef<Point | null>(null);
+  const ghost = useRef<HTMLDivElement>(null);
   const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
   const [pendingTemplate, setPendingTemplate] = useState<
     "aws" | "edge" | "kubernetes" | "blank" | null
@@ -326,21 +338,21 @@ export default function App() {
   useEffect(() => {
     const t = setTimeout(() => {
       void flow.fitView({
-        padding: 0.17,
+        ...fitOptions(),
         duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches
           ? 0
           : 250,
       });
     }, 120);
     return () => clearTimeout(t);
-  }, [fitVersion, flow, view, comparing]);
+  }, [fitVersion, flow, view]);
   useEffect(() => {
-    if (!canvasRef.current || view !== "2d" || comparing) return;
+    if (!canvasRef.current || view !== "2d") return;
     let timer: ReturnType<typeof setTimeout>;
     const observer = new ResizeObserver(() => {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        void flow.fitView({ padding: 0.17, duration: 0 });
+        void flow.fitView({ ...fitOptions(), duration: 0 });
       }, 100);
     });
     observer.observe(canvasRef.current);
@@ -348,7 +360,7 @@ export default function App() {
       observer.disconnect();
       clearTimeout(timer);
     };
-  }, [flow, view, comparing]);
+  }, [flow, view]);
   const result = useMemo(
     () => (pricing.data ? estimate(project, pricing.data) : null),
     [project, pricing.data],
@@ -389,8 +401,7 @@ export default function App() {
   function addService(kind: ServiceId, position?: { x: number; y: number }) {
     setComparing(false);
     if (project.nodes.some((n) => n.id === kind)) {
-      setSelected(kind);
-      setMobileLibrary(false);
+      configure(kind);
       return;
     }
     setProject((p) => ({
@@ -408,7 +419,6 @@ export default function App() {
     }));
     setNotice(`${services[kind].name} added to your stack.`);
     if (!position) setFitVersion((v) => v + 1);
-    setMobileLibrary(false);
   }
   function connect(connection: Connection) {
     if (
@@ -486,7 +496,6 @@ export default function App() {
     setNotice("Estimate exported with pricing and usage assumptions.");
   }
   const multiplier = period === "yearly" ? 12 : 1;
-  const amount = ((result?.total ?? 0) * multiplier).toFixed(2).split(".");
   const categories = ["Storage", "Database", "Compute", "Networking"];
   const filteredIds = serviceIds.filter(
     (id) =>
@@ -520,845 +529,1104 @@ export default function App() {
       ]
     : [];
 
+  function fitOptions() {
+    return {
+      padding: 0.25,
+      maxZoom:
+        window.innerWidth >= 900
+          ? Math.max(0.4, Math.min(1.1, (window.innerWidth - 620) / 810))
+          : 0.8,
+    };
+  }
+  function showTool(id: keyof typeof tools) {
+    setTools((current) => ({
+      ...current,
+      [id]: { open: true, reveal: current[id].reveal + 1 },
+    }));
+    setActivePanel(id);
+  }
+  function closeTool(id: keyof typeof tools) {
+    setTools((current) => ({
+      ...current,
+      [id]: { ...current[id], open: false },
+    }));
+  }
+  function toggleTool(id: keyof typeof tools) {
+    if (tools[id].open) closeTool(id);
+    else showTool(id);
+  }
+  function configure(kind: Kind) {
+    setSelected(kind);
+    setInspectorReveal((value) => value + 1);
+    setActivePanel("config");
+  }
+  function openComparison() {
+    setComparing(true);
+    setComparisonReveal((value) => value + 1);
+    setActivePanel("comparison");
+  }
+  function openConnections() {
+    setPanel("connections");
+    setActivePanel("connections");
+  }
+  function openCommands() {
+    setPanel(null);
+    setPendingService(null);
+    setCommandOpen(true);
+  }
+  function servicePosition(point: Point) {
+    const position = flow.screenToFlowPosition(point);
+    return { x: position.x - 111, y: position.y - 60 };
+  }
+  function placeService(kind: ServiceId, point: Point) {
+    addService(kind, servicePosition(point));
+    setPendingService(null);
+    setNotice(services[kind].name + " added to your stack.");
+  }
+  function beginPlacement(kind: ServiceId) {
+    if (project.nodes.some((node) => node.id === kind)) {
+      configure(kind);
+      return;
+    }
+    setComparing(false);
+    setView("2d");
+    setPendingService(kind);
+    setNotice("");
+  }
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (event.isComposing) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPanel(null);
+        setPendingService(null);
+        setCommandOpen((value) => !value);
+        return;
+      }
+      if (pendingService && event.key === "Escape") {
+        event.preventDefault();
+        setPendingService(null);
+      }
+      if (
+        pendingService &&
+        event.key === "Enter" &&
+        !(
+          event.target instanceof HTMLElement &&
+          event.target.closest("input,textarea,select,button")
+        )
+      ) {
+        event.preventDefault();
+        placeService(
+          pendingService,
+          cursor.current ?? {
+            x: window.innerWidth / 2,
+            y: window.innerHeight / 2,
+          },
+        );
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [pendingService, project]);
+  useEffect(() => {
+    if (pendingService) canvasRef.current?.focus({ preventScroll: true });
+  }, [pendingService]);
+  const commands: WorkspaceCommand[] = [
+    ...serviceIds.map((kind) => ({
+      id: "service-" + kind,
+      label:
+        (project.nodes.some((node) => node.id === kind)
+          ? "Configure "
+          : "Add ") + services[kind].name,
+      description: project.nodes.some((node) => node.id === kind)
+        ? "Already in your stack · open configuration"
+        : services[kind].provider +
+          " · " +
+          services[kind].category +
+          " · click canvas to place",
+      icon: <ServiceIcon kind={kind} small />,
+      keywords:
+        kind + " " + services[kind].category + " " + services[kind].provider,
+      run: () => beginPlacement(kind),
+    })),
+    {
+      id: "services",
+      label: "Open service library",
+      description: "Browse and drag services into your stack",
+      icon: <Plus size={19} />,
+      run: () => showTool("services"),
+    },
+    {
+      id: "usage",
+      label: "Adjust shared usage",
+      description: "Users, downloads, storage, requests and caching",
+      icon: <SlidersHorizontal size={19} />,
+      run: () => showTool("usage"),
+    },
+    {
+      id: "costs",
+      label: "Show cost estimate",
+      description: "Live breakdown, expected range and exports",
+      icon: <Layers3 size={19} />,
+      run: () => showTool("costs"),
+    },
+    {
+      id: "compare",
+      label: "Compare stacks",
+      description: "Compare alternatives with the same usage",
+      icon: <GitCompareArrows size={19} />,
+      run: openComparison,
+    },
+    {
+      id: "connections",
+      label: "Manage connections",
+      description: "Connect services without dragging",
+      icon: <Link2 size={19} />,
+      run: openConnections,
+    },
+    {
+      id: "templates",
+      label: "Use a starter template",
+      description: "AWS, Cloudflare edge, Kubernetes, or a blank stack",
+      icon: <LayoutGrid size={19} />,
+      run: () => setPanel("templates"),
+    },
+    {
+      id: "fit",
+      label: "Fit stack to view",
+      description: "Bring your whole architecture into focus",
+      icon: <Maximize size={19} />,
+      run: () => setFitVersion((value) => value + 1),
+    },
+    {
+      id: "dimension",
+      label: view === "2d" ? "Switch to 3D" : "Switch to 2D",
+      description: "Explore another dimension of your architecture",
+      icon: <Box size={19} />,
+      keywords: "2d 3d",
+      run: () => setView(view === "2d" ? "3d" : "2d"),
+    },
+    {
+      id: "pricing",
+      label: "Pricing and assumptions",
+      description: "Rate sources and what the model includes",
+      icon: <CircleHelp size={19} />,
+      run: () => setPanel("pricing"),
+    },
+  ];
+
   return (
-    <div className="app-shell">
-      <aside
-        className={`sidebar ${mobileLibrary ? "mobile-open" : ""}`}
-        aria-label="Service library"
+    <div className="canvas-workspace">
+      <h1 className="sr-only">Cost Viz stack workspace</h1>
+      <div
+        ref={canvasRef}
+        tabIndex={-1}
+        role="region"
+        aria-label="Stack architecture canvas"
+        className={
+          "architecture workspace-canvas " +
+          (pendingService ? "is-placing" : "")
+        }
+        onPointerMove={(event) => {
+          cursor.current = { x: event.clientX, y: event.clientY };
+          if (ghost.current)
+            ghost.current.style.transform =
+              "translate3d(" +
+              (event.clientX + 16) +
+              "px," +
+              (event.clientY + 16) +
+              "px,0)";
+        }}
+        onDragOver={(event) => {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "copy";
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          const kind = event.dataTransfer.getData("application/costviz");
+          if (serviceIds.includes(kind as ServiceId)) {
+            if (view === "3d") {
+              setView("2d");
+              addService(kind as ServiceId);
+            } else
+              placeService(kind as ServiceId, {
+                x: event.clientX,
+                y: event.clientY,
+              });
+          }
+        }}
       >
+        <ConfigureContext.Provider value={configure}>
+          {view === "2d" ? (
+            <ReactFlow<StackNode>
+              nodes={nodes}
+              edges={edges}
+              nodeTypes={nodeTypes}
+              onNodesChange={(changes) =>
+                setProject((p) => {
+                  const nextNodes = applyNodeChanges(changes, p.nodes);
+                  const ids = new Set(nextNodes.map((n) => n.id));
+                  return {
+                    ...p,
+                    nodes: nextNodes,
+                    edges: p.edges.filter(
+                      (e) => ids.has(e.source) && ids.has(e.target),
+                    ),
+                  };
+                })
+              }
+              onEdgesChange={(changes) =>
+                setProject((p) => ({
+                  ...p,
+                  edges: applyEdgeChanges(changes, p.edges),
+                }))
+              }
+              onConnect={connect}
+              isValidConnection={(c) =>
+                c.source !== c.target && c.target !== "users"
+              }
+              onNodeClick={(event, node) => {
+                if (pendingService)
+                  placeService(pendingService, {
+                    x: event.clientX,
+                    y: event.clientY,
+                  });
+                else if (node.data.kind !== "users") configure(node.data.kind);
+              }}
+              onPaneClick={(event) => {
+                if (pendingService)
+                  placeService(pendingService, {
+                    x: event.clientX,
+                    y: event.clientY,
+                  });
+              }}
+              onPaneContextMenu={(event) => {
+                event.preventDefault();
+                cursor.current = { x: event.clientX, y: event.clientY };
+                openCommands();
+              }}
+              nodesDraggable={!pendingService}
+              nodesConnectable={!pendingService}
+              fitView
+              fitViewOptions={fitOptions()}
+              minZoom={0.2}
+              maxZoom={2}
+              deleteKeyCode={["Backspace", "Delete"]}
+              colorMode="light"
+              proOptions={{ hideAttribution: true }}
+            >
+              <Background
+                variant={BackgroundVariant.Dots}
+                gap={24}
+                size={1.15}
+                color="#d7d8e4"
+              />
+              <Controls showInteractive={false} position="bottom-left" />
+            </ReactFlow>
+          ) : (
+            <Suspense
+              fallback={
+                <div className="scene-loading">
+                  <Box size={30} />
+                  <span>Adding another dimension…</span>
+                </div>
+              }
+            >
+              <Scene3D
+                nodes={nodes}
+                edges={project.edges}
+                resetKey={fitVersion}
+                onSelect={configure}
+              />
+            </Suspense>
+          )}
+        </ConfigureContext.Provider>
+      </div>
+      <header className="workspace-brandbar">
         <a
-          className="brand"
           href={import.meta.env.BASE_URL}
-          aria-label="costviz. BETA home"
+          className="workspace-brand"
+          aria-label="costviz. home"
         >
-          <span className="brand-icon">
-            <Layers3 size={25} strokeWidth={1.8} />
-          </span>
           <span>
-            cost<span className="brand-light">viz</span>
-            <span className="brand-dot">.</span>
+            <Layers3 size={22} />
           </span>
-          <span className="beta">BETA</span>
+          <strong>costviz.</strong>
         </a>
-        <div className="workspace-label">
-          <span className="workspace-avatar">P</span>
-          <div>
-            <strong>Personal workspace</strong>
-            <span>A place for your next idea</span>
+        <i />
+        <input
+          aria-label="Stack name"
+          maxLength={80}
+          value={project.name}
+          onChange={(event) =>
+            setProject((current) => ({ ...current, name: event.target.value }))
+          }
+        />
+        <span
+          className={"workspace-save " + (saveError ? "save-error" : "")}
+          role="status"
+          title={
+            saved
+              ? "Saved on this device"
+              : saveError
+                ? "Not saved. Export your stack."
+                : "Saving draft…"
+          }
+          aria-label={
+            saved
+              ? "Saved on this device"
+              : saveError
+                ? "Not saved. Export your stack."
+                : "Saving draft…"
+          }
+        >
+          <CheckCheck size={16} />
+        </span>
+      </header>
+      <div className="workspace-top-actions">
+        <button
+          className="workspace-compare-button"
+          aria-label="Compare stacks"
+          aria-pressed={comparing}
+          onClick={openComparison}
+        >
+          <GitCompareArrows size={17} />
+          <span>Compare stacks</span>
+        </button>
+        <button
+          className="workspace-command-button"
+          onClick={openCommands}
+          title="Quick command (Ctrl+K)"
+          aria-keyshortcuts="Control+K Meta+K"
+        >
+          <Search size={17} />
+          <span>Quick command</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+      </div>
+      <nav className="workspace-dock" aria-label="Canvas tools">
+        <button
+          aria-label="Toggle services panel"
+          aria-pressed={tools.services.open}
+          title="Services"
+          onClick={() => toggleTool("services")}
+        >
+          <Plus size={19} />
+          <span>Services</span>
+        </button>
+        <button
+          aria-label="Toggle usage panel"
+          aria-pressed={tools.usage.open}
+          title="Usage"
+          onClick={() => toggleTool("usage")}
+        >
+          <SlidersHorizontal size={18} />
+        </button>
+        <button
+          aria-label="Toggle costs panel"
+          aria-pressed={tools.costs.open}
+          title="Cost estimate"
+          onClick={() => toggleTool("costs")}
+        >
+          <Layers3 size={18} />
+        </button>
+        <i />
+        <button
+          className={view === "2d" ? "active" : ""}
+          aria-pressed={view === "2d"}
+          onClick={() => setView("2d")}
+        >
+          2D
+        </button>
+        <button
+          className={view === "3d" ? "active" : ""}
+          aria-pressed={view === "3d"}
+          onClick={() => setView("3d")}
+        >
+          3D
+        </button>
+        <i />
+        <button
+          aria-label="Manage service connections"
+          title="Connections"
+          onClick={openConnections}
+        >
+          <Link2 size={18} />
+        </button>
+        <button
+          aria-label="Fit architecture to view"
+          title="Fit stack"
+          onClick={() => setFitVersion((value) => value + 1)}
+        >
+          <Maximize size={18} />
+        </button>
+      </nav>
+      <div className="workspace-footer">
+        <span>
+          <span className="local-dot" />
+          Local draft · Your ideas stay on this device
+        </span>
+        <button
+          onClick={() => setPanel("help")}
+          aria-label="Canvas tips and keyboard shortcuts"
+        >
+          <CircleHelp size={16} />
+        </button>
+      </div>
+      <FloatingPanel
+        id="services"
+        title="Services"
+        icon={<Network size={16} />}
+        width={238}
+        initialPosition={{ x: 20, y: 94 }}
+        open={tools.services.open}
+        defaultCollapsed={compactWorkspace}
+        reveal={tools.services.reveal}
+        badge={serviceIds.length}
+        active={activePanel === "services"}
+        onActivate={() => setActivePanel("services")}
+        onClose={() => closeTool("services")}
+      >
+        <div className="workspace-library">
+          <div className="search-field">
+            <Search size={16} aria-hidden="true" />
+            <input
+              aria-label="Search services"
+              placeholder="Find a service…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <span>⌕</span>
           </div>
-          <ChevronDown size={14} aria-hidden="true" />
-        </div>
-        <nav className="sidebar-nav" aria-label="Main navigation">
+          <div className="provider-filter">
+            <Globe2 size={14} aria-hidden="true" />
+            <select
+              aria-label="Filter service provider"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              <option>All services</option>
+              <option>AWS</option>
+              <option>Cloudflare</option>
+              <option>Custom host</option>
+            </select>
+          </div>
+          <div className="service-library">
+            {categories.map((category) => {
+              const ids = filteredIds.filter(
+                (id) => services[id].category === category,
+              );
+              return (
+                ids.length > 0 && (
+                  <section className="service-category" key={category}>
+                    <h3>
+                      {category}
+                      <span>{ids.length.toString().padStart(2, "0")}</span>
+                    </h3>
+                    {ids.map((id) => (
+                      <button
+                        key={id}
+                        className={`library-service ${project.nodes.some((n) => n.id === id) ? "is-added" : ""}`}
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData("application/costviz", id);
+                          e.dataTransfer.effectAllowed = "copy";
+                        }}
+                        onClick={() => beginPlacement(id)}
+                        title={`${project.nodes.some((n) => n.id === id) ? "Configure" : "Add"} ${services[id].name}`}
+                      >
+                        <ServiceIcon kind={id} small />
+                        <span>
+                          <strong>{services[id].name}</strong>
+                          <small>{serviceSubtitle(id)}</small>
+                        </span>
+                        {project.nodes.some((n) => n.id === id) ? (
+                          <Check size={14} className="added-check" />
+                        ) : (
+                          <Plus size={15} className="add-plus" />
+                        )}
+                        <GripVertical size={14} className="drag-grip" />
+                      </button>
+                    ))}
+                  </section>
+                )
+              );
+            })}
+            {!filteredIds.length && (
+              <div className="empty-search">
+                No services found.
+                <button
+                  onClick={() => {
+                    setSearch("");
+                    setFilter("All services");
+                  }}
+                >
+                  Clear filters
+                </button>
+              </div>
+            )}
+          </div>
+          <p className="panel-tip">
+            Drag a service onto the canvas, or click to place it.
+          </p>
           <button
-            className={!comparing ? "nav-active" : ""}
-            aria-current={!comparing ? "page" : undefined}
-            onClick={() => {
-              setPanel(null);
-              setComparing(false);
-              setMobileLibrary(false);
-            }}
+            className="workspace-template-link"
+            onClick={() => setPanel("templates")}
           >
-            <Network size={18} />
-            Stack builder<span className="shortcut">01</span>
-          </button>
-          <button
-            className={comparing ? "nav-active" : ""}
-            aria-current={comparing ? "page" : undefined}
-            onClick={() => {
-              setComparing(true);
-              setMobileLibrary(false);
-            }}
-          >
-            <GitCompareArrows size={18} />
-            Compare stacks<span className="shortcut">02</span>
-          </button>
-          <button
-            onClick={() => {
-              setPanel("templates");
-              setMobileLibrary(false);
-            }}
-          >
-            <LayoutGrid size={18} />
+            <LayoutGrid size={15} />
             Starter templates
-            <ArrowUpRight size={15} />
-          </button>
-        </nav>
-        <div className="library-heading">
-          <h2>Service library</h2>
-          <span>{serviceIds.length}</span>
-          <button
-            className="icon-button mobile-close"
-            onClick={() => setMobileLibrary(false)}
-            aria-label="Close library"
-          >
-            <X size={18} />
+            <ArrowUpRight size={13} />
           </button>
         </div>
-        <p className="library-subtitle">
-          Good stacks start with good building blocks.
-        </p>
-        <div className="search-field">
-          <Search size={16} aria-hidden="true" />
-          <input
-            aria-label="Search services"
-            placeholder="Find a service…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <span>⌕</span>
-        </div>
-        <div className="provider-filter">
-          <Globe2 size={14} aria-hidden="true" />
-          <select
-            aria-label="Filter service provider"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option>All services</option>
-            <option>AWS</option>
-            <option>Cloudflare</option>
-            <option>Custom host</option>
-          </select>
-        </div>
-        <div className="service-library">
-          {categories.map((category) => {
-            const ids = filteredIds.filter(
-              (id) => services[id].category === category,
-            );
-            return (
-              ids.length > 0 && (
-                <section className="service-category" key={category}>
-                  <h3>
-                    {category}
-                    <span>{ids.length.toString().padStart(2, "0")}</span>
-                  </h3>
-                  {ids.map((id) => (
-                    <button
-                      key={id}
-                      className={`library-service ${project.nodes.some((n) => n.id === id) ? "is-added" : ""}`}
-                      draggable
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData("application/costviz", id);
-                        e.dataTransfer.effectAllowed = "copy";
-                      }}
-                      onClick={() => addService(id)}
-                      title={`${project.nodes.some((n) => n.id === id) ? "Configure" : "Add"} ${services[id].name}`}
-                    >
-                      <ServiceIcon kind={id} small />
-                      <span>
-                        <strong>{services[id].name}</strong>
-                        <small>{serviceSubtitle(id)}</small>
-                      </span>
-                      {project.nodes.some((n) => n.id === id) ? (
-                        <Check size={14} className="added-check" />
-                      ) : (
-                        <Plus size={15} className="add-plus" />
-                      )}
-                      <GripVertical size={14} className="drag-grip" />
-                    </button>
-                  ))}
-                </section>
-              )
-            );
-          })}
-          {!filteredIds.length && (
-            <div className="empty-search">
-              No services found.
+      </FloatingPanel>
+      <FloatingPanel
+        id="usage"
+        title="Usage & traffic"
+        icon={<SlidersHorizontal size={16} />}
+        width={430}
+        initialPosition={{
+          x: compactWorkspace ? 12 : Math.max(280, window.innerWidth / 2 - 215),
+          y: window.innerHeight - 140,
+        }}
+        open={tools.usage.open}
+        defaultCollapsed
+        reveal={tools.usage.reveal}
+        badge={compact(w.users) + " users"}
+        active={activePanel === "usage"}
+        onActivate={() => setActivePanel("usage")}
+        onClose={() => closeTool("usage")}
+      >
+        <section className="usage-card" aria-labelledby="usage-title">
+          <header className="section-heading">
+            <div>
+              <span className="section-symbol">
+                <SlidersHorizontal size={18} />
+              </span>
+              <h2 id="usage-title">What does your usage look like?</h2>
+              <span className="soft-tag">Monthly</span>
+            </div>
+            <button
+              className="text-button"
+              onClick={() => {
+                setProject((p) => ({
+                  ...p,
+                  workload: { ...defaultWorkload },
+                }));
+                setNotice("Usage reset to the starting values.");
+              }}
+            >
+              Reset
+            </button>
+          </header>
+          <p className="section-description">
+            A few assumptions now. Fewer surprises later.
+          </p>
+          <div className="primary-sliders">
+            <Slider
+              label="Active users"
+              field="users"
+              value={w.users}
+              onChange={(v) => changeUsage("users", v)}
+              format={compact}
+            />
+            <Slider
+              label="Downloads per user"
+              field="downloads"
+              value={w.downloads}
+              onChange={(v) => changeUsage("downloads", v)}
+              suffix="/ mo"
+            />
+            <Slider
+              label="Average file size"
+              field="fileMB"
+              value={w.fileMB}
+              onChange={(v) => changeUsage("fileMB", v)}
+              suffix="MB"
+            />
+          </div>
+          <div className="usage-summary">
+            <div>
+              <span className="usage-stat-icon">
+                <ArrowDownToLine size={15} />
+              </span>
+              <span>
+                <strong>
+                  {compact(result?.downloads ?? w.users * w.downloads)}
+                </strong>{" "}
+                downloads / month
+              </span>
+            </div>
+            <span className="usage-stat-divider" />
+            <div>
+              <span className="usage-stat-icon">
+                <Network size={15} />
+              </span>
+              <span>
+                <strong>{dataSize(result?.egressGB ?? 0)}</strong> outbound
+                bandwidth
+              </span>
+            </div>
+            <button
+              className="text-button"
+              aria-expanded={advanced}
+              onClick={() => setAdvanced((a) => !a)}
+            >
+              Fine-tune usage
+              <ChevronDown size={13} className={advanced ? "rotate" : ""} />
+            </button>
+          </div>
+          {advanced && (
+            <div className="advanced-usage">
+              <Slider
+                label="Object storage (total)"
+                field="storageGB"
+                value={w.storageGB}
+                onChange={(v) => changeUsage("storageGB", v)}
+                suffix="GB"
+              />
+              <Slider
+                label="API requests per user"
+                field="requests"
+                value={w.requests}
+                onChange={(v) => changeUsage("requests", v)}
+              />
+              <Slider
+                label="Upload operations"
+                field="uploads"
+                value={w.uploads}
+                onChange={(v) => changeUsage("uploads", v)}
+                format={compact}
+              />
+              <Slider
+                label="CloudFront cache hit rate"
+                field="cacheHit"
+                value={w.cacheHit}
+                onChange={(v) => changeUsage("cacheHit", v)}
+                suffix="%"
+              />
+              <Slider
+                label="Traffic variation"
+                field="uncertainty"
+                value={w.uncertainty}
+                onChange={(v) => changeUsage("uncertainty", v)}
+                suffix="%"
+              />
+              <div className="advanced-note">
+                <Globe2 size={18} />
+                <p>
+                  <strong>
+                    {dataSize(result?.ingressGB ?? 0)} inbound · free
+                  </strong>
+                  <br />
+                  Uploads go directly to storage. US East origin, US viewers.
+                  Storage and downloads split equally between buckets.
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
+      </FloatingPanel>
+      <FloatingPanel
+        id="costs"
+        title="Cost estimate"
+        icon={<Layers3 size={16} />}
+        width={286}
+        initialPosition={{
+          x: window.innerWidth - 306,
+          y: compactWorkspace ? 148 : 94,
+        }}
+        open={tools.costs.open}
+        defaultCollapsed={compactWorkspace}
+        reveal={tools.costs.reveal}
+        badge={result ? money(result.total * multiplier) : "…"}
+        active={activePanel === "costs"}
+        onActivate={() => setActivePanel("costs")}
+        onClose={() => closeTool("costs")}
+      >
+        <div className="workspace-costs">
+          <div className="cost-period">
+            <span>PAY-AS-YOU-GO</span>
+            <div>
+              {(["monthly", "yearly"] as const).map((value) => (
+                <button
+                  key={value}
+                  aria-pressed={period === value}
+                  className={period === value ? "active" : ""}
+                  onClick={() => setPeriod(value)}
+                >
+                  {value === "monthly" ? "Monthly" : "Yearly"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="workspace-cost-total" aria-live="polite">
+            {result
+              ? money(result.total * multiplier)
+              : pricing.isError
+                ? "Unavailable"
+                : "Calculating…"}
+          </div>
+          <p className="workspace-cost-unit">
+            USD / {period === "monthly" ? "month" : "year"}
+          </p>
+          <div className="workspace-cost-range">
+            <span>Expected range</span>
+            <strong>
+              {range
+                ? money(range.low * multiplier) +
+                  " – " +
+                  money(range.high * multiplier)
+                : "—"}
+            </strong>
+            <small>
+              ±{w.uncertainty}% traffic variation
+              {period === "yearly" ? " · 12 equal months" : ""}
+            </small>
+          </div>
+          {pricing.isError && (
+            <div className="pricing-error" role="alert">
+              <p>{pricing.error.message}</p>
               <button
-                onClick={() => {
-                  setSearch("");
-                  setFilter("All services");
-                }}
+                className="button secondary"
+                onClick={() => void pricing.refetch()}
               >
-                Clear filters
+                Retry pricing
               </button>
             </div>
           )}
-        </div>
-        <div className="sidebar-bottom">
-          <div className="little-tip">
-            <span>
-              <MousePointer2 size={17} />
-            </span>
-            <p>
-              <strong>A little drag goes a long way.</strong>Drag a service onto
-              the canvas,
-              <br />
-              or click to add it.
-            </p>
+          <div className="cost-bar" aria-label="Cost by category">
+            {costCategories
+              .filter((category) => category.value > 0)
+              .map((category) => (
+                <div
+                  key={category.name}
+                  title={
+                    category.name + ": " + money(category.value * multiplier)
+                  }
+                  style={{ flex: category.value, background: category.color }}
+                />
+              ))}
           </div>
-          <button className="pricing-link" onClick={() => setPanel("pricing")}>
-            <CircleHelp size={17} />
+          <div className="cost-legend">
+            {costCategories.map((category) => (
+              <span key={category.name}>
+                <i style={{ background: category.color }} />
+                {category.name}
+              </span>
+            ))}
+          </div>
+          <div className="breakdown-list">
+            {result?.items.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => configure(item.id)}
+                className="breakdown-row"
+              >
+                <ServiceIcon kind={item.id} small />
+                <span>{services[item.id].short}</span>
+                <strong>{money(item.total * multiplier)}</strong>
+              </button>
+            ))}
+            {result?.items.length === 0 && (
+              <p className="empty-breakdown">
+                Add a service to see its estimated cost.
+              </p>
+            )}
+          </div>
+          <label className="workspace-free-tier">
+            <input
+              type="checkbox"
+              checked={w.freeTier}
+              onChange={(event) =>
+                changeUsage("freeTier", event.target.checked)
+              }
+            />
+            <span>Include eligible free allowances</span>
+          </label>
+          <div className="workspace-export-actions">
+            <button
+              className="button secondary"
+              disabled={!result}
+              onClick={exportEstimate}
+            >
+              <Download size={14} />
+              Estimate CSV
+            </button>
+            <button
+              className="button secondary"
+              onClick={() =>
+                downloadFile(
+                  "cost-viz-stack.json",
+                  JSON.stringify(project, null, 2),
+                  "application/json",
+                )
+              }
+            >
+              Stack JSON
+              <ArrowDown size={13} />
+            </button>
+          </div>
+          <button
+            className="workspace-assumptions"
+            onClick={() => setPanel("pricing")}
+          >
+            <CircleHelp size={14} />
             Pricing & assumptions
-            <ArrowUpRight size={15} />
+            <ArrowUpRight size={12} />
           </button>
-          <div className="sidebar-footer">
-            <span className="local-dot" />
-            Made for the what-ifs.<span>v0.1</span>
-          </div>
         </div>
-      </aside>
-      {mobileLibrary && (
-        <button
-          className="library-backdrop"
-          aria-label="Close service library"
-          onClick={() => setMobileLibrary(false)}
+      </FloatingPanel>
+      <FloatingPanel
+        id="comparison"
+        title="Compare stacks"
+        icon={<GitCompareArrows size={16} />}
+        width={960}
+        initialPosition={{
+          x: Math.max(12, (window.innerWidth - 960) / 2),
+          y: 94,
+        }}
+        open={comparing}
+        reveal={comparisonReveal}
+        active={activePanel === "comparison"}
+        onActivate={() => setActivePanel("comparison")}
+        onClose={() => setComparing(false)}
+      >
+        <Comparison
+          current={project}
+          rates={pricing.data}
+          error={pricing.isError ? pricing.error.message : undefined}
+          onRetry={() => void pricing.refetch()}
+          period={period}
+          onPeriodChange={setPeriod}
+          onNotice={setNotice}
+          onDownload={downloadFile}
+          onBuild={() => setComparing(false)}
+          onFreeTierChange={(value) => changeUsage("freeTier", value)}
+          onAdjustUsage={() => showTool("usage")}
+        />
+      </FloatingPanel>
+      {selectedNode && selected && selected !== "users" && (
+        <FloatingPanel
+          id="config"
+          title={services[selected].name}
+          icon={<ServiceIcon kind={selected} small />}
+          width={370}
+          initialPosition={{ x: Math.max(12, window.innerWidth - 700), y: 128 }}
+          reveal={inspectorReveal}
+          active={activePanel === "config"}
+          onActivate={() => setActivePanel("config")}
+          onClose={() => setSelected(null)}
+        >
+          <div className="service-config-summary">
+            <ServiceIcon kind={selected} />
+            <div>
+              <strong>
+                {result
+                  ? money(
+                      result.items.find((i) => i.id === selected)?.total ?? 0,
+                    )
+                  : "—"}
+                <small> / month</small>
+              </strong>
+              <p>{result?.items.find((i) => i.id === selected)?.detail}</p>
+            </div>
+          </div>
+          {(["s3", "r2", "cloudfront"] as Kind[]).includes(selected) ? (
+            <div className="config-info">
+              <p>
+                {selected === "cloudfront"
+                  ? "Connect this service to S3 (CloudFront → S3) to apply cache hits and model CDN delivery. The cache hit rate changes origin reads, not viewer bandwidth."
+                  : selected === "r2"
+                    ? "Zero egress fees, with storage and operation charges. If S3 is also present, total storage and downloads are split equally between the two."
+                    : "S3 Standard storage and read/write operations. Without CloudFront, direct internet egress applies. With R2 present, workload is split equally."}
+              </p>
+              <button
+                className="button secondary"
+                onClick={() => {
+                  setSelected(null);
+                  setAdvanced(true);
+                  showTool("usage");
+                }}
+              >
+                <SlidersHorizontal size={15} />
+                Adjust shared usage
+              </button>
+            </div>
+          ) : (
+            <div className="config-fields">
+              {(selected === "lambda"
+                ? [
+                    ["memoryMB", "Memory", "MB"],
+                    ["durationMs", "Average duration", "ms"],
+                  ]
+                : selected === "workers"
+                  ? [["cpuMs", "CPU time per request", "ms"]]
+                  : selected === "postgres"
+                    ? [
+                        ["hourlyRate", "Host hourly rate", "USD / hour"],
+                        ["diskGB", "Database disk", "GB"],
+                        ["diskRate", "Disk monthly rate", "USD / GB"],
+                      ]
+                    : [
+                        ["nodeCount", "Worker nodes", "nodes"],
+                        ["nodeHourly", "Rate per worker", "USD / hour"],
+                        ["diskGB", "Disk per worker", "GB"],
+                        ["diskRate", "Disk monthly rate", "USD / GB"],
+                      ]
+              ).map(([key, label, unit]) => {
+                const field = key as keyof ServiceConfig;
+                const [min, max, step] = configLimits[field];
+                return (
+                  <label className="config-field" key={`${selected}-${field}`}>
+                    <span>{label}</span>
+                    <div>
+                      <input
+                        type="number"
+                        min={min}
+                        max={max}
+                        step={step}
+                        defaultValue={selectedNode.data.config[field]}
+                        onBlur={(e) => {
+                          if (
+                            !e.target.validity.valid ||
+                            e.target.value === ""
+                          ) {
+                            e.target.value = String(
+                              selectedNode.data.config[field],
+                            );
+                            setNotice(
+                              `Use a value from ${min} to ${max}, in steps of ${step}.`,
+                            );
+                          }
+                        }}
+                        onChange={(e) => {
+                          const value = e.target.valueAsNumber;
+                          if (
+                            !e.target.validity.valid ||
+                            !Number.isFinite(value) ||
+                            value < min ||
+                            value > max ||
+                            (field === "nodeCount" && !Number.isInteger(value))
+                          )
+                            return;
+                          setProject((p) => ({
+                            ...p,
+                            nodes: p.nodes.map((n) =>
+                              n.id === selected
+                                ? {
+                                    ...n,
+                                    data: {
+                                      ...n.data,
+                                      config: {
+                                        ...n.data.config,
+                                        [field]: value,
+                                      },
+                                    },
+                                  }
+                                : n,
+                            ),
+                          }));
+                        }}
+                      />
+                      <span>{unit}</span>
+                    </div>
+                  </label>
+                );
+              })}
+              {selected === "eks" && (
+                <p className="config-caption">
+                  Includes a $0.10/hour EKS control plane plus your workers and
+                  disks, running 730 hours/month. Worker pricing is an editable
+                  assumption.
+                </p>
+              )}
+              {selected === "postgres" && (
+                <p className="config-caption">
+                  Use your provider’s rates. Starting values are illustrative
+                  hosting assumptions, not a managed PostgreSQL quote.
+                </p>
+              )}
+            </div>
+          )}
+          <div className="service-line-items">
+            {result?.items
+              .filter((i) => i.id === selected)
+              .map((i) => (
+                <div key={i.id}>
+                  {[
+                    { label: "Storage", value: i.storage },
+                    { label: "Requests", value: i.requests },
+                    { label: "Compute & infrastructure", value: i.compute },
+                    { label: "Outbound bandwidth", value: i.bandwidth },
+                  ].map((c) => (
+                    <p key={c.label}>
+                      <span>{c.label}</span>
+                      <strong>{money(c.value)}</strong>
+                    </p>
+                  ))}
+                </div>
+              ))}
+          </div>
+          <div className="modal-actions">
+            <button className="button danger" onClick={removeSelected}>
+              <Trash2 size={15} />
+              Remove service
+            </button>
+            <button
+              className="button primary"
+              onClick={() => setSelected(null)}
+            >
+              Done
+              <Check size={15} />
+            </button>
+          </div>
+        </FloatingPanel>
+      )}
+      {pendingService && (
+        <>
+          <div
+            className="placement-preview"
+            ref={(element) => {
+              ghost.current = element;
+              if (element) {
+                const point = cursor.current ?? {
+                  x: window.innerWidth / 2,
+                  y: window.innerHeight / 2,
+                };
+                element.style.transform =
+                  "translate3d(" +
+                  (point.x + 16) +
+                  "px," +
+                  (point.y + 16) +
+                  "px,0)";
+              }
+            }}
+          >
+            <ServiceIcon kind={pendingService} small />
+            <span>
+              {services[pendingService].name}
+              <small>Click to place</small>
+            </span>
+          </div>
+          <div className="placement-instructions" role="status">
+            Click canvas to place{" "}
+            <strong>{services[pendingService].name}</strong>
+            <span>Enter to place · Esc to cancel</span>
+            <button
+              onClick={() => setPendingService(null)}
+              aria-label="Cancel placing service"
+            >
+              <X size={15} />
+            </button>
+          </div>
+        </>
+      )}
+      {commandOpen && (
+        <CommandMenu
+          commands={commands}
+          onClose={() => setCommandOpen(false)}
         />
       )}
-      <div className="workspace">
-        <header className="topbar">
-          <a
-            className="mobile-wordmark"
-            href={import.meta.env.BASE_URL}
-            aria-label="costviz. home"
-          >
-            <Layers3 size={21} />
-            costviz<span>.</span>
-          </a>
-          <div className="breadcrumb">
-            <span>Workspace</span>
-            <ChevronRight size={14} />
-            <strong>Stack playground</strong>
-          </div>
-          <div className="topbar-right">
-            <span className={`save-status ${saved ? "" : "saving"}`}>
-              <CheckCheck size={15} />
-              {saved
-                ? "Saved on this device"
-                : saveError
-                  ? "Not saved — export your stack"
-                  : "Saving draft…"}
-            </span>
-            <button
-              className="help-button"
-              onClick={() => setPanel("help")}
-              aria-label="How Cost Viz works"
-            >
-              <CircleHelp size={19} />
-            </button>
-            <span className="profile-avatar" title="Personal workspace">
-              P
-            </span>
-          </div>
-        </header>
-        <main>
-          <div className="page-heading">
-            <div>
-              <div className="eyebrow">
-                <span />
-                PLAN A LITTLE. BUILD SOMETHING GREAT.
-              </div>
-              <h1>
-                A clearer view of your cloud<span>.</span>
-              </h1>
-              <p>
-                Connect your services. Play with the numbers. Know before you
-                deploy.
-              </p>
-            </div>
-            <button
-              className="button secondary template-button"
-              onClick={() => setPanel("templates")}
-            >
-              <LayoutGrid size={16} />
-              Use a template
-              <ChevronDown size={14} />
-            </button>
-          </div>
-          <div className="workspace-modes" aria-label="Workspace view">
-            <div>
-              <button
-                className={!comparing ? "active" : ""}
-                aria-pressed={!comparing}
-                onClick={() => setComparing(false)}
-              >
-                <Network size={15} />
-                Stack builder
-              </button>
-              <button
-                className={comparing ? "active" : ""}
-                aria-pressed={comparing}
-                onClick={() => setComparing(true)}
-              >
-                <GitCompareArrows size={15} />
-                Compare stacks
-              </button>
-            </div>
-            <span>Build a possibility. Compare the possibilities.</span>
-          </div>
-          <div className={`work-area ${comparing ? "comparison-mode" : ""}`}>
-            <div className="builder-column">
-              <div hidden={!comparing}>
-                <Comparison
-                  current={project}
-                  rates={pricing.data}
-                  error={pricing.isError ? pricing.error.message : undefined}
-                  onRetry={() => void pricing.refetch()}
-                  period={period}
-                  onPeriodChange={setPeriod}
-                  onNotice={setNotice}
-                  onDownload={downloadFile}
-                  onBuild={() => setComparing(false)}
-                  onFreeTierChange={(value) => changeUsage("freeTier", value)}
-                />
-              </div>
-              {!comparing && (
-                <section
-                  className="canvas-card"
-                  aria-label="Architecture canvas"
-                >
-                  <div className="canvas-toolbar">
-                    <div className="canvas-title">
-                      <span className="canvas-title-icon">
-                        <Network size={17} />
-                      </span>
-                      <input
-                        aria-label="Stack name"
-                        value={project.name}
-                        maxLength={80}
-                        onChange={(e) =>
-                          setProject((p) => ({ ...p, name: e.target.value }))
-                        }
-                      />
-                      <span className="draft-tag">DRAFT</span>
-                    </div>
-                    <div className="canvas-actions">
-                      <span className="service-count">
-                        {project.nodes.length - 1} services
-                      </span>
-                      <button
-                        className="icon-button connection-button"
-                        onClick={() => setPanel("connections")}
-                        aria-label="Manage service connections"
-                        title="Manage connections"
-                      >
-                        <Link2 size={16} />
-                      </button>
-                      <div className="view-switch" aria-label="Canvas view">
-                        <button
-                          aria-pressed={view === "2d"}
-                          className={view === "2d" ? "active" : ""}
-                          onClick={() => setView("2d")}
-                        >
-                          <LayoutGrid size={13} />
-                          2D
-                        </button>
-                        <button
-                          aria-pressed={view === "3d"}
-                          className={view === "3d" ? "active" : ""}
-                          onClick={() => setView("3d")}
-                        >
-                          <Box size={14} />
-                          3D
-                        </button>
-                      </div>
-                      <button
-                        className="icon-button"
-                        onClick={() => {
-                          if (view === "2d")
-                            void flow.fitView({
-                              padding: 0.17,
-                              duration: window.matchMedia(
-                                "(prefers-reduced-motion: reduce)",
-                              ).matches
-                                ? 0
-                                : 250,
-                            });
-                          else setFitVersion((v) => v + 1);
-                        }}
-                        aria-label="Fit architecture to view"
-                      >
-                        <Maximize size={16} />
-                      </button>
-                    </div>
-                  </div>
-                  <div
-                    ref={canvasRef}
-                    className="architecture"
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      e.dataTransfer.dropEffect = "copy";
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      const id = e.dataTransfer.getData("application/costviz");
-                      if (serviceIds.includes(id as ServiceId)) {
-                        if (view === "3d") {
-                          setView("2d");
-                          addService(id as ServiceId);
-                        } else
-                          addService(
-                            id as ServiceId,
-                            flow.screenToFlowPosition({
-                              x: e.clientX - 105,
-                              y: e.clientY - 45,
-                            }),
-                          );
-                      }
-                    }}
-                  >
-                    <ConfigureContext.Provider value={setSelected}>
-                      {view === "2d" ? (
-                        <ReactFlow<StackNode>
-                          nodes={nodes}
-                          edges={edges}
-                          nodeTypes={nodeTypes}
-                          onNodesChange={(changes) =>
-                            setProject((p) => {
-                              const nextNodes = applyNodeChanges(
-                                changes,
-                                p.nodes,
-                              );
-                              const ids = new Set(nextNodes.map((n) => n.id));
-                              return {
-                                ...p,
-                                nodes: nextNodes,
-                                edges: p.edges.filter(
-                                  (e) => ids.has(e.source) && ids.has(e.target),
-                                ),
-                              };
-                            })
-                          }
-                          onEdgesChange={(changes) =>
-                            setProject((p) => ({
-                              ...p,
-                              edges: applyEdgeChanges(changes, p.edges),
-                            }))
-                          }
-                          onConnect={connect}
-                          isValidConnection={(c) =>
-                            c.source !== c.target && c.target !== "users"
-                          }
-                          onNodeDoubleClick={(_, n) =>
-                            n.data.kind !== "users" && setSelected(n.data.kind)
-                          }
-                          fitView
-                          fitViewOptions={{ padding: 0.17 }}
-                          minZoom={0.3}
-                          maxZoom={1.5}
-                          deleteKeyCode={["Backspace", "Delete"]}
-                          colorMode="light"
-                          proOptions={{ hideAttribution: true }}
-                        >
-                          <Background
-                            variant={BackgroundVariant.Dots}
-                            gap={20}
-                            size={1.15}
-                            color="#d7d8e4"
-                          />
-                          <Controls
-                            showInteractive={false}
-                            position="bottom-left"
-                          />
-                        </ReactFlow>
-                      ) : (
-                        <Suspense
-                          fallback={
-                            <div className="scene-loading">
-                              <Box size={30} />
-                              <span>Adding another dimension…</span>
-                            </div>
-                          }
-                        >
-                          <Scene3D
-                            nodes={nodes}
-                            edges={project.edges}
-                            resetKey={fitVersion}
-                            onSelect={setSelected}
-                          />
-                        </Suspense>
-                      )}
-                    </ConfigureContext.Provider>
-                    <div className="canvas-top-note">
-                      <span className="live-dot" />
-                      YOUR ARCHITECTURE, AT A GLANCE
-                    </div>
-                    <div className="canvas-hint">
-                      {view === "2d" ? (
-                        <>
-                          <MousePointer2 size={13} />
-                          <span>
-                            Drag to arrange
-                            <span className="hint-separator">·</span>Connect the
-                            dots
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <Box size={13} />
-                          <span>
-                            Drag to orbit · Scroll to zoom · Click to configure
-                          </span>
-                        </>
-                      )}
-                    </div>
-                    <div className="canvas-legend">
-                      <span>
-                        <i className="legend-dot" />
-                        Service
-                      </span>
-                      <span>
-                        <i className="legend-line" />
-                        Data flow
-                      </span>
-                    </div>
-                    <button
-                      className="mobile-add button primary"
-                      onClick={() => setMobileLibrary(true)}
-                    >
-                      <Plus size={16} />
-                      Add service
-                    </button>
-                  </div>
-                  <div className="canvas-footnote">
-                    <span>
-                      <Check size={13} />A sandbox for your ideas. No cloud
-                      account needed.
-                    </span>
-                    <button onClick={() => setPanel("help")}>
-                      Canvas tips
-                      <ArrowUpRight size={13} />
-                    </button>
-                  </div>
-                </section>
-              )}
-              <section className="usage-card" aria-labelledby="usage-title">
-                <header className="section-heading">
-                  <div>
-                    <span className="section-symbol">
-                      <SlidersHorizontal size={18} />
-                    </span>
-                    <h2 id="usage-title">What does your usage look like?</h2>
-                    <span className="soft-tag">Monthly</span>
-                  </div>
-                  <button
-                    className="text-button"
-                    onClick={() => {
-                      setProject((p) => ({
-                        ...p,
-                        workload: { ...defaultWorkload },
-                      }));
-                      setNotice("Usage reset to the starting values.");
-                    }}
-                  >
-                    Reset
-                  </button>
-                </header>
-                <p className="section-description">
-                  A few assumptions now. Fewer surprises later.
-                </p>
-                <div className="primary-sliders">
-                  <Slider
-                    label="Active users"
-                    field="users"
-                    value={w.users}
-                    onChange={(v) => changeUsage("users", v)}
-                    format={compact}
-                  />
-                  <Slider
-                    label="Downloads per user"
-                    field="downloads"
-                    value={w.downloads}
-                    onChange={(v) => changeUsage("downloads", v)}
-                    suffix="/ mo"
-                  />
-                  <Slider
-                    label="Average file size"
-                    field="fileMB"
-                    value={w.fileMB}
-                    onChange={(v) => changeUsage("fileMB", v)}
-                    suffix="MB"
-                  />
-                </div>
-                <div className="usage-summary">
-                  <div>
-                    <span className="usage-stat-icon">
-                      <ArrowDownToLine size={15} />
-                    </span>
-                    <span>
-                      <strong>
-                        {compact(result?.downloads ?? w.users * w.downloads)}
-                      </strong>{" "}
-                      downloads / month
-                    </span>
-                  </div>
-                  <span className="usage-stat-divider" />
-                  <div>
-                    <span className="usage-stat-icon">
-                      <Network size={15} />
-                    </span>
-                    <span>
-                      <strong>{dataSize(result?.egressGB ?? 0)}</strong>{" "}
-                      outbound bandwidth
-                    </span>
-                  </div>
-                  <button
-                    className="text-button"
-                    aria-expanded={advanced}
-                    onClick={() => setAdvanced((a) => !a)}
-                  >
-                    Fine-tune usage
-                    <ChevronDown
-                      size={13}
-                      className={advanced ? "rotate" : ""}
-                    />
-                  </button>
-                </div>
-                {advanced && (
-                  <div className="advanced-usage">
-                    <Slider
-                      label="Object storage (total)"
-                      field="storageGB"
-                      value={w.storageGB}
-                      onChange={(v) => changeUsage("storageGB", v)}
-                      suffix="GB"
-                    />
-                    <Slider
-                      label="API requests per user"
-                      field="requests"
-                      value={w.requests}
-                      onChange={(v) => changeUsage("requests", v)}
-                    />
-                    <Slider
-                      label="Upload operations"
-                      field="uploads"
-                      value={w.uploads}
-                      onChange={(v) => changeUsage("uploads", v)}
-                      format={compact}
-                    />
-                    <Slider
-                      label="CloudFront cache hit rate"
-                      field="cacheHit"
-                      value={w.cacheHit}
-                      onChange={(v) => changeUsage("cacheHit", v)}
-                      suffix="%"
-                    />
-                    <Slider
-                      label="Traffic variation"
-                      field="uncertainty"
-                      value={w.uncertainty}
-                      onChange={(v) => changeUsage("uncertainty", v)}
-                      suffix="%"
-                    />
-                    <div className="advanced-note">
-                      <Globe2 size={18} />
-                      <p>
-                        <strong>
-                          {dataSize(result?.ingressGB ?? 0)} inbound · free
-                        </strong>
-                        <br />
-                        Uploads go directly to storage. US East origin, US
-                        viewers. Storage and downloads split equally between
-                        buckets.
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </section>
-              <div className="below-canvas">
-                <span>
-                  <span className="local-dot" />
-                  Your ideas stay yours. Everything saves locally.
-                </span>
-                <button
-                  className="text-button"
-                  onClick={() => setPanel("pricing")}
-                >
-                  Understand the estimate
-                  <ArrowUpRight size={13} />
-                </button>
-              </div>
-            </div>
-            <aside className="estimate-column" aria-label="Cost estimate">
-              <section className="estimate-card">
-                <div className="estimate-heading">
-                  <span className="estimate-label">
-                    <span className="live-dot" />
-                    YOUR ESTIMATED COST
-                  </span>
-                  <Sparkles size={17} />
-                </div>
-                <div className="period-toggle">
-                  <button
-                    className={period === "monthly" ? "active" : ""}
-                    aria-pressed={period === "monthly"}
-                    onClick={() => setPeriod("monthly")}
-                  >
-                    Monthly
-                  </button>
-                  <button
-                    className={period === "yearly" ? "active" : ""}
-                    aria-pressed={period === "yearly"}
-                    onClick={() => setPeriod("yearly")}
-                  >
-                    Yearly
-                  </button>
-                </div>
-                <div
-                  className={`estimate-number ${amount[0].length > 6 ? "large-amount" : ""}`}
-                  aria-live="polite"
-                >
-                  {result ? (
-                    <>
-                      <span className="currency">$</span>
-                      {Number(amount[0]).toLocaleString("en-US")}
-                      <span className="cents">.{amount[1]}</span>
-                    </>
-                  ) : (
-                    <span className="estimate-loading">
-                      {pricing.isError ? "Unavailable" : "Calculating…"}
-                    </span>
-                  )}
-                </div>
-                <div className="estimate-unit">
-                  USD / {period === "monthly" ? "month" : "year"}
-                  <span>PAY-AS-YOU-GO</span>
-                </div>
-                <div className="estimate-range">
-                  <span>Expected range</span>
-                  <strong>
-                    {range
-                      ? `${money(range.low * multiplier)} – ${money(range.high * multiplier)}`
-                      : "—"}
-                  </strong>
-                </div>
-                <div className="estimate-range-track">
-                  <span />
-                  <i />
-                </div>
-                <p className="range-explanation">
-                  Based on ±{w.uncertainty}% traffic variation
-                  {period === "yearly" ? " · 12 equal months" : ""}
-                </p>
-                <div className="estimate-card-footer">
-                  <span>
-                    <Check size={13} />
-                    No commitment. Just clarity.
-                  </span>
-                </div>
-              </section>
-              {pricing.isError && (
-                <div className="pricing-error" role="alert">
-                  <p>{pricing.error.message}</p>
-                  <button
-                    className="button secondary"
-                    onClick={() => void pricing.refetch()}
-                  >
-                    Retry pricing
-                  </button>
-                </div>
-              )}
-              <section className="breakdown-card">
-                <header>
-                  <h2>Where it goes</h2>
-                  <span>{period === "monthly" ? "/ month" : "/ year"}</span>
-                </header>
-                <div className="cost-bar" aria-label="Cost by category">
-                  {costCategories
-                    .filter((c) => c.value > 0)
-                    .map((c) => (
-                      <div
-                        key={c.name}
-                        title={`${c.name}: ${money(c.value * multiplier)}`}
-                        style={{ flex: c.value, background: c.color }}
-                      />
-                    ))}
-                </div>
-                <div className="cost-legend">
-                  {costCategories.map((c) => (
-                    <span key={c.name}>
-                      <i style={{ background: c.color }} />
-                      {c.name}
-                    </span>
-                  ))}
-                </div>
-                <div className="breakdown-list">
-                  {result?.items.map((i) => (
-                    <button
-                      key={i.id}
-                      onClick={() => setSelected(i.id)}
-                      className="breakdown-row"
-                    >
-                      <ServiceIcon kind={i.id} small />
-                      <span>{services[i.id].short}</span>
-                      <strong>{money(i.total * multiplier)}</strong>
-                    </button>
-                  ))}
-                  {result?.items.length === 0 && (
-                    <p className="empty-breakdown">
-                      A blank canvas, a fresh start.
-                      <br />
-                      Add a service to see its cost.
-                    </p>
-                  )}
-                </div>
-                <div className="total-row">
-                  <span>Estimated total</span>
-                  <strong>
-                    {result ? money(result.total * multiplier) : "—"}
-                  </strong>
-                </div>
-                <label className="free-tier-toggle">
-                  <input
-                    type="checkbox"
-                    checked={w.freeTier}
-                    onChange={(e) => changeUsage("freeTier", e.target.checked)}
-                  />
-                  <span className="toggle-track" />
-                  <span>Include eligible free allowances</span>
-                  <CircleHelp size={13} aria-hidden="true" />
-                </label>
-              </section>
-              <div className="insight-card">
-                <span className="insight-icon">
-                  <Lightbulb size={19} />
-                </span>
-                <div>
-                  <strong>A little cloud wisdom</strong>
-                  <p>
-                    {result?.cached
-                      ? `Your ${w.cacheHit}% cache hit rate reduces S3 reads. S3 → CloudFront transfer is free; viewer delivery is billed separately.`
-                      : project.nodes.some((n) => n.id === "r2")
-                        ? "R2 has no egress fees. Storage and operations still count, so downloads are only part of the picture."
-                        : "Connect CloudFront → S3 to model cached delivery and compare it with direct S3 downloads."}
-                  </p>
-                  <button onClick={() => setPanel("pricing")}>
-                    See the assumptions
-                    <ArrowRight size={13} />
-                  </button>
-                </div>
-              </div>
-              <button
-                className="button export-button"
-                disabled={!result}
-                onClick={exportEstimate}
-              >
-                <Download size={16} />
-                Export estimate
-                <ArrowUpRight size={15} />
-              </button>
-              <button
-                className="save-stack-button"
-                onClick={() =>
-                  downloadFile(
-                    "cost-viz-stack.json",
-                    JSON.stringify(project, null, 2),
-                    "application/json",
-                  )
-                }
-              >
-                Download stack JSON
-                <ArrowDown size={12} />
-              </button>
-              <p className="estimate-disclaimer">
-                A planning estimate, not a provider quote.
-                <br />
-                Taxes and additional infrastructure excluded.
-              </p>
-            </aside>
-          </div>
-        </main>
-      </div>
       {notice && (
         <div className="toast" role="status">
           <Check size={17} />
@@ -1612,9 +1880,10 @@ export default function App() {
               <section>
                 <h3>Build your stack</h3>
                 <p>
-                  Drag a service from the library or click to add it. Each
-                  service can be added once. On smaller screens, use “Add
-                  service”.
+                  Drag a service from the library, or press Ctrl+K (Cmd+K on
+                  Mac) to find a service. Choose it, then click anywhere on the
+                  canvas to place it. Enter places at the cursor; Escape
+                  cancels. Each service can be added once.
                 </p>
               </section>
             </div>
@@ -1634,9 +1903,11 @@ export default function App() {
               <section>
                 <h3>Make it your workload</h3>
                 <p>
-                  Adjust users, downloads, and file sizes. Open “Fine-tune
-                  usage” for storage, requests, caching, and traffic variation.
-                  Use a service’s settings for compute and hosting rates.
+                  Open Usage from the bottom toolbar to adjust users, downloads,
+                  storage, requests, and caching. Click a service to open its
+                  floating configuration panel. Drag panel headers to move them,
+                  use their chevrons to collapse them, or focus a move handle
+                  and use the arrow keys.
                 </p>
               </section>
             </div>
@@ -1663,9 +1934,17 @@ export default function App() {
         </Modal>
       )}
       {panel === "connections" && (
-        <Modal
-          title="Connect the right dots."
-          eyebrow="SERVICE CONNECTIONS"
+        <FloatingPanel
+          id="connections"
+          title="Service connections"
+          icon={<Link2 size={16} />}
+          width={470}
+          initialPosition={{
+            x: Math.max(12, (window.innerWidth - 470) / 2),
+            y: 142,
+          }}
+          active={activePanel === "connections"}
+          onActivate={() => setActivePanel("connections")}
           onClose={() => setPanel(null)}
         >
           <p className="modal-description">
@@ -1756,185 +2035,7 @@ export default function App() {
               </div>
             ))}
           </div>
-        </Modal>
-      )}
-      {selectedNode && selected && selected !== "users" && (
-        <Modal
-          title={services[selected].name}
-          eyebrow="A CLOSER LOOK"
-          onClose={() => setSelected(null)}
-        >
-          <div className="service-config-summary">
-            <ServiceIcon kind={selected} />
-            <div>
-              <strong>
-                {result
-                  ? money(
-                      result.items.find((i) => i.id === selected)?.total ?? 0,
-                    )
-                  : "—"}
-                <small> / month</small>
-              </strong>
-              <p>{result?.items.find((i) => i.id === selected)?.detail}</p>
-            </div>
-          </div>
-          {(["s3", "r2", "cloudfront"] as Kind[]).includes(selected) ? (
-            <div className="config-info">
-              <p>
-                {selected === "cloudfront"
-                  ? "Connect this service to S3 (CloudFront → S3) to apply cache hits and model CDN delivery. The cache hit rate changes origin reads, not viewer bandwidth."
-                  : selected === "r2"
-                    ? "Zero egress fees, with storage and operation charges. If S3 is also present, total storage and downloads are split equally between the two."
-                    : "S3 Standard storage and read/write operations. Without CloudFront, direct internet egress applies. With R2 present, workload is split equally."}
-              </p>
-              <button
-                className="button secondary"
-                onClick={() => {
-                  setSelected(null);
-                  setAdvanced(true);
-                  document.getElementById("usage-title")?.scrollIntoView({
-                    behavior: window.matchMedia(
-                      "(prefers-reduced-motion: reduce)",
-                    ).matches
-                      ? "auto"
-                      : "smooth",
-                    block: "center",
-                  });
-                }}
-              >
-                <SlidersHorizontal size={15} />
-                Adjust shared usage
-              </button>
-            </div>
-          ) : (
-            <div className="config-fields">
-              {(selected === "lambda"
-                ? [
-                    ["memoryMB", "Memory", "MB"],
-                    ["durationMs", "Average duration", "ms"],
-                  ]
-                : selected === "workers"
-                  ? [["cpuMs", "CPU time per request", "ms"]]
-                  : selected === "postgres"
-                    ? [
-                        ["hourlyRate", "Host hourly rate", "USD / hour"],
-                        ["diskGB", "Database disk", "GB"],
-                        ["diskRate", "Disk monthly rate", "USD / GB"],
-                      ]
-                    : [
-                        ["nodeCount", "Worker nodes", "nodes"],
-                        ["nodeHourly", "Rate per worker", "USD / hour"],
-                        ["diskGB", "Disk per worker", "GB"],
-                        ["diskRate", "Disk monthly rate", "USD / GB"],
-                      ]
-              ).map(([key, label, unit]) => {
-                const field = key as keyof ServiceConfig;
-                const [min, max, step] = configLimits[field];
-                return (
-                  <label className="config-field" key={field}>
-                    <span>{label}</span>
-                    <div>
-                      <input
-                        type="number"
-                        min={min}
-                        max={max}
-                        step={step}
-                        defaultValue={selectedNode.data.config[field]}
-                        onBlur={(e) => {
-                          if (
-                            !e.target.validity.valid ||
-                            e.target.value === ""
-                          ) {
-                            e.target.value = String(
-                              selectedNode.data.config[field],
-                            );
-                            setNotice(
-                              `Use a value from ${min} to ${max}, in steps of ${step}.`,
-                            );
-                          }
-                        }}
-                        onChange={(e) => {
-                          const value = e.target.valueAsNumber;
-                          if (
-                            !e.target.validity.valid ||
-                            !Number.isFinite(value) ||
-                            value < min ||
-                            value > max ||
-                            (field === "nodeCount" && !Number.isInteger(value))
-                          )
-                            return;
-                          setProject((p) => ({
-                            ...p,
-                            nodes: p.nodes.map((n) =>
-                              n.id === selected
-                                ? {
-                                    ...n,
-                                    data: {
-                                      ...n.data,
-                                      config: {
-                                        ...n.data.config,
-                                        [field]: value,
-                                      },
-                                    },
-                                  }
-                                : n,
-                            ),
-                          }));
-                        }}
-                      />
-                      <span>{unit}</span>
-                    </div>
-                  </label>
-                );
-              })}
-              {selected === "eks" && (
-                <p className="config-caption">
-                  Includes a $0.10/hour EKS control plane plus your workers and
-                  disks, running 730 hours/month. Worker pricing is an editable
-                  assumption.
-                </p>
-              )}
-              {selected === "postgres" && (
-                <p className="config-caption">
-                  Use your provider’s rates. Starting values are illustrative
-                  hosting assumptions, not a managed PostgreSQL quote.
-                </p>
-              )}
-            </div>
-          )}
-          <div className="service-line-items">
-            {result?.items
-              .filter((i) => i.id === selected)
-              .map((i) => (
-                <div key={i.id}>
-                  {[
-                    { label: "Storage", value: i.storage },
-                    { label: "Requests", value: i.requests },
-                    { label: "Compute & infrastructure", value: i.compute },
-                    { label: "Outbound bandwidth", value: i.bandwidth },
-                  ].map((c) => (
-                    <p key={c.label}>
-                      <span>{c.label}</span>
-                      <strong>{money(c.value)}</strong>
-                    </p>
-                  ))}
-                </div>
-              ))}
-          </div>
-          <div className="modal-actions">
-            <button className="button danger" onClick={removeSelected}>
-              <Trash2 size={15} />
-              Remove service
-            </button>
-            <button
-              className="button primary"
-              onClick={() => setSelected(null)}
-            >
-              Done
-              <Check size={15} />
-            </button>
-          </div>
-        </Modal>
+        </FloatingPanel>
       )}
     </div>
   );

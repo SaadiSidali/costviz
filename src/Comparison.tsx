@@ -65,6 +65,7 @@ export default function Comparison({
   onDownload,
   onBuild,
   onFreeTierChange,
+  onAdjustUsage,
 }: {
   current: Project;
   rates?: Rates;
@@ -76,6 +77,7 @@ export default function Comparison({
   onDownload: (name: string, content: string, type: string) => void;
   onBuild: () => void;
   onFreeTierChange: (value: boolean) => void;
+  onAdjustUsage: () => void;
 }) {
   const [initial] = useState(restoreComparisons);
   const [snapshots, setSnapshots] = useState(initial.items);
@@ -242,8 +244,8 @@ export default function Comparison({
           </span>
           <h2 id="comparison-title">Same usage. Different possibilities.</h2>
           <p>
-            One workload for both stacks. Change the sliders below and watch the
-            difference.
+            One workload for both stacks. Change the usage controls and watch
+            the difference.
           </p>
         </div>
         <div
@@ -280,10 +282,10 @@ export default function Comparison({
           <strong>{dataSize((w.users * w.downloads * w.fileMB) / 1024)}</strong>{" "}
           delivered
         </span>
-        <a href="#usage-title">
+        <button className="comparison-adjust-usage" onClick={onAdjustUsage}>
           Adjust usage
           <ArrowDown size={12} />
-        </a>
+        </button>
       </div>
       {error && (
         <div className="pricing-error" role="alert">

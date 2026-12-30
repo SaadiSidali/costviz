@@ -5,6 +5,7 @@ import { ReactFlowProvider } from "@xyflow/react";
 import App from "./App";
 import "@xyflow/react/dist/style.css";
 import "./styles.css";
+import "./workspace.css";
 
 const client = new QueryClient({
   defaultOptions: {

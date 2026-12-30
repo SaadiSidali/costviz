@@ -31,7 +31,11 @@ Open `http://localhost:4173/costviz/`. The ordinary development server still run
 
 ## What you can do
 
-- Drag services onto the canvas, connect them, move them, and remove them. Clicking a library item adds it without dragging. Each service can appear once; EKS worker count is configurable.
+- Open directly into your saved stack on a full-screen canvas. Services, usage, costs, comparisons, and service settings live in floating panels instead of a dashboard layout.
+- Drag panel headers, use their chevrons to collapse them, or close/reopen them from the bottom toolbar. Click a move handle for directional buttons, or focus it and use arrow keys (Shift for larger steps). Positions and collapse states stay local, with separate layouts for compact and desktop viewports.
+- Press **Ctrl+K** (or **Cmd+K**) to search services and commands. Arrow keys select an option; Enter runs it; Escape closes the menu. Choosing a new service enters placement mode: click the canvas to place it, press Enter to place at the cursor, or Escape to cancel. Right-clicking empty canvas also opens quick commands.
+
+- Drag services onto the canvas, connect them, move them, and remove them. Clicking a library item lets you place it without dragging. Each service can appear once; EKS worker count is configurable.
 - Estimate S3, R2, CloudFront, Lambda, Workers Paid, custom-hosted PostgreSQL, and an EKS standard-support cluster including worker compute and disks.
 - Adjust monthly users, downloads per user, file size, stored data, API calls, uploads, cache hits, and traffic variation.
 - Inspect the cost breakdown and low/high traffic scenarios. Toggle eligible free allowances; switch to a yearly projection of 12 equal months.
@@ -65,6 +69,9 @@ Excluded: taxes, credits, commitments, support, NAT, load balancers, public IPv4
 - `src/Scene3D.tsx`: lazy-loaded visualization with renderer/resource cleanup.
 - `src/Comparison.tsx`: side-by-side estimates, saved architecture snapshots, shared billing-period/allowance controls, and comparison export.
 - `src/ServiceIcon.tsx`: original local provider SVGs and the audience icon.
+- `src/FloatingPanel.tsx`, `src/panel-position.ts`: panel movement, collapse, local layout, and viewport bounds.
+- `src/CommandMenu.tsx`: searchable keyboard command menu and service placement entry points.
+- `src/workspace.css`: the canvas-first workspace and floating controls.
 - `src/styles.css`: responsive interface and reduced-motion support.
 - `public/pricing.json`: rates, metadata, and official references.
 

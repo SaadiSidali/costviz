@@ -12,7 +12,7 @@ Checked locally on December 30, 2026.
 - Three.js: the scene rendered with positioned service labels. A simulated WebGL context loss hid the canvas and displayed a recovery message; returning to 2D preserved the stack.
 - Lighthouse desktop snapshot: accessibility 100, best practices 100, SEO 100, with no contrast or visible-label/name failures. These automated scores do not establish complete accessibility conformance.
 
-No cloud accounts were connected, resources provisioned, or application deployed. Live bill reconciliation and additional regions are outside this version. See README and the in-app pricing dialog for the model’s assumptions and exclusions.
+No cloud-provider accounts were connected or infrastructure provisioned. Live bill reconciliation and additional regions are outside this version. See README and the in-app pricing dialog for the model’s assumptions and exclusions.
 
 ## GitHub Pages build
 
@@ -20,7 +20,18 @@ No cloud accounts were connected, resources provisioned, or application deployed
 - `npm run build -- --base=/costviz/`: TypeScript and the static build passed.
 - The production preview at `/costviz/` loaded the example estimate, pricing JSON, favicon, and all seven provider SVGs. Both home links resolved to `/costviz/`. The lazy-loaded 3D chunk loaded from `/costviz/assets/` and rendered without browser errors or warnings.
 - The test workflow triggers only on pushes to `main`. The deployment workflow exposes only `workflow_dispatch`, tests before building, and limits deployment to `main`.
-- The Pages publishing source is intended to be GitHub Actions. The initial deployment is left for the repository owner to trigger manually; a hosted Pages deployment has not been tested by running the deployment workflow.
+- The Pages publishing source is GitHub Actions. Deployment remains manual; this UI revision was checked locally and has not been deployed or verified on the hosted site.
+
+## Canvas workspace
+
+- The saved stack opens directly on a canvas that matches the viewport in both desktop and 375 × 812 mobile emulation, without page overflow.
+- Services, usage, costs, service configuration, connections, and comparisons use draggable, collapsible floating panels. A native pointer drag, keyboard arrow movement, click-to-move controls, collapse/expand, and layout restoration after reload were exercised. Panel bounds keep controls in the viewport; compact and desktop layouts are stored separately.
+- Ctrl+K focuses a searchable command menu. Service selection enters placement mode; canvas click and a second Enter add the selected service. Escape cancels without adding a node. The resulting nodes persisted after reload.
+- Opening shared usage from comparison brings its floating panel forward; cost estimates continue updating. Existing custom comparisons and provider images are reused.
+- Switching the inspector between database and Kubernetes nodes displayed each service's own saved values. Settings remain editable without a blocking dialog.
+- Mobile defaults collapse the services/cost panels and keep usage closed until requested, leaving the canvas and zoom controls accessible.
+- `npm test`: 20 tests pass, including panel-boundary tests alongside the existing model and comparison tests.
+- The `/costviz/` production preview fills the viewport, restores the starting stack, fetches pricing and all provider images, opens Ctrl+K, and renders the lazy-loaded 3D scene. No browser errors/warnings were reported. The production workspace Lighthouse snapshot scored 100 for accessibility, best practices, and SEO; automated scores do not establish full accessibility conformance.
 
 ## Shared-workload comparison and provider artwork
 
