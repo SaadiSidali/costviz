@@ -9,8 +9,9 @@ import {
   planOf,
   profileOf,
   defaultHostResources,
+  hostingProviders,
 } from "./catalog";
-import type { Kind, ServiceProfile } from "./catalog";
+import type { Kind, ServiceId, ServiceProfile } from "./catalog";
 import { parseRoute } from "./network";
 import { databaseEngine, readReplicaLimit } from "./database";
 import type { DatabaseTopology } from "./database";
@@ -30,6 +31,7 @@ export type ServiceConfig = {
   nodeCount: number;
   nodeHourly: number;
   scanGB: number;
+  llmTrafficPercent: number;
 };
 export type StackNode = Node<
   {
@@ -52,6 +54,11 @@ export type Workload = {
   cacheHit: number;
   uncertainty: number;
   freeTier: boolean;
+  llmCalls: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadPercent: number;
+  cacheWritePercent: number;
 };
 export type Project = {
   version: 1;
@@ -108,6 +115,11 @@ export const limits = {
   uploads: [0, 10000000, 10000],
   cacheHit: [0, 100, 1],
   uncertainty: [0, 50, 5],
+  llmCalls: [0, 1000, 1],
+  inputTokens: [0, 1000000, 100],
+  outputTokens: [0, 1000000, 100],
+  cacheReadPercent: [0, 100, 1],
+  cacheWritePercent: [0, 100, 1],
 } as const;
 export const configLimits: Record<
   keyof ServiceConfig,
@@ -124,8 +136,17 @@ export const configLimits: Record<
   nodeCount: [1, 100, 1],
   nodeHourly: [0, 100, 0.0001],
   scanGB: [0, 1e9, 1],
+  llmTrafficPercent: [0, 100, 1],
+};
+export const defaultLLMWorkload = {
+  llmCalls: 10,
+  inputTokens: 2000,
+  outputTokens: 500,
+  cacheReadPercent: 0,
+  cacheWritePercent: 0,
 };
 export const defaultWorkload: Workload = {
+  ...defaultLLMWorkload,
   users: 50000,
   downloads: 10,
   fileMB: 5,
@@ -147,6 +168,7 @@ export const defaultConfig: ServiceConfig = {
   nodeCount: 3,
   nodeHourly: 0.0416,
   scanGB: 1000,
+  llmTrafficPercent: 100,
 };
 export function makeNode(
   kind: Kind,
@@ -236,6 +258,7 @@ export type CostItem = {
   storage: number;
   requests: number;
   compute: number;
+  ai: number;
   bandwidth: number;
   detail: string;
 };
@@ -298,6 +321,28 @@ export function makeDeliveryProject(preset: DeliveryPreset): Project {
       type: "smoothstep",
     });
   }
+  return project;
+}
+export function makeLLMProject(
+  kind: ServiceId,
+  planId = services[kind].plans[0]?.id,
+): Project {
+  if (
+    services[kind].billing !== "llm" ||
+    !services[kind].plans.some((p) => p.id === planId)
+  )
+    throw Error("Choose a supported LLM model.");
+  const project = makeProject("blank"),
+    node = makeNode(kind, { x: 400, y: 150 });
+  node.data.profile = { ...defaultProfile(kind), plan: planId };
+  project.name = `${services[kind].name} · ${planOf(kind, node.data.profile).name}`;
+  project.nodes.push(node);
+  project.edges.push({
+    id: `users-${node.id}`,
+    source: "users",
+    target: node.id,
+    type: "smoothstep",
+  });
   return project;
 }
 export function compareStacks(
@@ -461,9 +506,11 @@ export function parseProject(value: unknown): Project {
         raw === undefined
           ? key === "scanGB"
             ? defaultConfig.scanGB
-            : key === "vcpu" || key === "ramGB"
-              ? resources[key]
-              : undefined
+            : key === "llmTrafficPercent"
+              ? defaultConfig.llmTrafficPercent
+              : key === "vcpu" || key === "ramGB"
+                ? resources[key]
+                : undefined
           : raw;
       if (
         typeof val !== "number" ||
@@ -549,7 +596,11 @@ export function parseProject(value: unknown): Project {
   if (typeof workload.freeTier !== "boolean")
     throw new Error("Saved usage is invalid.");
   for (const [key, [min, max]] of Object.entries(limits)) {
-    const val = p.workload[key as keyof typeof limits];
+    const raw = p.workload[key as keyof typeof limits];
+    const val =
+      raw === undefined && Object.hasOwn(defaultLLMWorkload, key)
+        ? defaultLLMWorkload[key as keyof typeof defaultLLMWorkload]
+        : raw;
     if (
       typeof val !== "number" ||
       !Number.isFinite(val) ||
@@ -559,6 +610,8 @@ export function parseProject(value: unknown): Project {
       throw new Error("Saved usage is out of range.");
     workload[key as keyof typeof limits] = val;
   }
+  if (workload.cacheReadPercent + workload.cacheWritePercent > 100)
+    throw Error("Cached read and write input shares cannot exceed 100%.");
   const edgeIds = new Set<string>();
   const edges = p.edges.map((e) => {
     if (
@@ -603,6 +656,8 @@ export function parseProfile(kind: Kind, value: unknown): ServiceProfile {
   const base = defaultProfile(kind);
   if (
     !providers.includes(p.provider) ||
+    (services[kind].movable &&
+      !(hostingProviders as readonly string[]).includes(p.provider)) ||
     (!services[kind].movable && p.provider !== base.provider) ||
     !services[kind].plans.some((plan) => plan.id === p.plan) ||
     typeof p.viewerDelivery !== "boolean" ||

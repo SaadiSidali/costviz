@@ -13,12 +13,19 @@ import { canonicalZone, zoneChoices } from "./locations";
 export function unitRates(
   node: StackNode,
   snapshot: Rates,
+  inputTokens?: number,
 ): Partial<UnitRates> {
   const p = profileOf(node),
     plan = planOf(node.data.kind, p),
     c = node.data.config;
   let base: Partial<UnitRates> =
     plan?.references?.[p.region]?.rates ?? plan?.rates ?? {};
+  if (
+    plan?.llm?.longContext &&
+    inputTokens !== undefined &&
+    inputTokens >= plan.llm.longContext.fromInputTokens
+  )
+    base = { ...base, ...plan.llm.longContext.rates };
   if (plan?.legacy) {
     switch (node.data.kind) {
       case "s3":

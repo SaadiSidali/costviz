@@ -52,6 +52,7 @@ export function routeOf(edge: Edge): RouteConfig {
   };
 }
 function internetOut(node: StackNode): number {
+  if (services[node.data.kind].billing === "llm") return 0;
   if (node.data.kind === "cloudsql") return 0.19;
   switch (profileOf(node).provider) {
     case "AWS":

@@ -76,6 +76,7 @@ import {
 import type { Management } from "./catalog";
 import RichSelect from "./RichSelect";
 import { ToggleField } from "./SettingsField";
+import LLMUsage from "./LLMUsage";
 import { addDatabaseReplicas, detachMissingPrimaries } from "./database";
 import DatabaseBadge from "./DatabaseBadge";
 import { providerChoices } from "./service-choices";
@@ -522,6 +523,7 @@ export default function App() {
         "Requests USD/month",
         "Compute USD/month",
         "Bandwidth USD/month",
+        "AI tokens USD/month",
         "Total USD/month",
       ],
       ...result.items.map((i) => [
@@ -530,11 +532,12 @@ export default function App() {
         i.requests.toFixed(4),
         i.compute.toFixed(4),
         i.bandwidth.toFixed(4),
+        i.ai.toFixed(4),
         i.total.toFixed(4),
       ]),
-      ["Total", "", "", "", "", result.total.toFixed(4)],
-      ["Low scenario", "", "", "", "", range.low.toFixed(4)],
-      ["High scenario", "", "", "", "", range.high.toFixed(4)],
+      ["Total", "", "", "", "", "", result.total.toFixed(4)],
+      ["Low scenario", "", "", "", "", "", range.low.toFixed(4)],
+      ["High scenario", "", "", "", "", "", range.high.toFixed(4)],
       ["Usage variation", `${w.uncertainty}%`],
       ["Pricing snapshot", pricing.data.checkedAt],
       ["Region", pricing.data.region],
@@ -545,6 +548,13 @@ export default function App() {
       ["API requests per user", w.requests],
       ["Upload requests", w.uploads],
       ["Cache hit percent", w.cacheHit],
+      ...[
+        "llmCalls",
+        "inputTokens",
+        "outputTokens",
+        "cacheReadPercent",
+        "cacheWritePercent",
+      ].map((key) => [key, w[key as keyof Workload]]),
       ["Eligible free allowances", w.freeTier ? "Included" : "Excluded"],
       [
         "Instance deployments and rates",
@@ -609,6 +619,11 @@ export default function App() {
           name: "Requests",
           color: "#e8bd82",
           value: result.items.reduce((s, i) => s + i.requests, 0),
+        },
+        {
+          name: "AI tokens",
+          color: "#6198cf",
+          value: result.items.reduce((s, i) => s + i.ai, 0),
         },
       ]
     : [];
@@ -1371,6 +1386,7 @@ export default function App() {
               </div>
             </div>
           )}
+          <LLMUsage workload={w} onChange={changeUsage} />
         </section>
       </FloatingPanel>
       <FloatingPanel
@@ -1566,6 +1582,8 @@ export default function App() {
             node={selectedNode}
             nodes={project.nodes}
             edges={project.edges}
+            workload={w}
+            onWorkloadChange={changeUsage}
             rates={pricing.data}
             cost={result?.items.find((i) => i.id === selected)}
             onAddReplica={(role, count) => {
@@ -1798,7 +1816,7 @@ export default function App() {
                 const plans = serviceIds
                   .filter((id) => services[id].provider === provider)
                   .flatMap((id) => services[id].plans);
-                const references = plans.filter((p) => p.references);
+                const references = plans.filter((p) => p.references || p.llm);
                 return (
                   <p key={provider}>
                     <strong>{provider}</strong>
@@ -1882,9 +1900,8 @@ export default function App() {
                   capacity or autoscaling.
                 </li>
                 <li>
-                  R2 uses the announced $0.0185/GB-month rate for new
-                  subscriptions from January 1, 2027, with billable-unit
-                  rounding.
+                  R2 defaults to $0.015/GB-month. Its separate announced plan
+                  uses $0.0185 for new subscriptions from January 1, 2027.
                 </li>
                 <li>
                   Free allowances are shared across repeated products within an

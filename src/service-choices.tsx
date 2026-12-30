@@ -11,6 +11,12 @@ const providerKinds: Record<(typeof providers)[number], Kind> = {
   Hetzner: "hetznercloud",
   Contabo: "contabovps",
   "Custom host": "postgres",
+  OpenAI: "openai",
+  Anthropic: "anthropic",
+  "Google AI": "gemini",
+  DeepSeek: "deepseek",
+  Mistral: "mistral",
+  xAI: "grok",
 };
 export const providerChoices = providers.map((provider) => ({
   value: provider,
@@ -25,6 +31,12 @@ export function planHighlights(
   rates: Partial<UnitRates> = plan.rates,
 ): string {
   const parts: string[] = [];
+  if (rates.inputToken !== undefined)
+    parts.push(
+      `$${rates.inputToken} input · $${rates.outputToken} output / 1M tokens`,
+    );
+  if (rates.cacheReadToken !== undefined)
+    parts.push(`$${rates.cacheReadToken} cached input / 1M`);
   if (plan.resources) {
     parts.push(`${plan.resources.vcpu} vCPU · ${plan.resources.ramGB} GB RAM`);
     if (plan.resources.diskGB) parts.push(`${plan.resources.diskGB} GB SSD`);

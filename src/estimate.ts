@@ -3,6 +3,7 @@ import { hostSizing, isPlanning, unitRates } from "./billing";
 import { networkEstimates } from "./network";
 import { databaseEngine, databaseRole, requiredDatabaseDisk } from "./database";
 import type { CostItem, Estimate, Project, Rates } from "./model";
+import { llmUsage } from "./llm";
 
 export function tieredCost(gb: number, tiers: [number, number][]): number {
   let remaining = Math.max(0, gb),
@@ -71,7 +72,7 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
         c = n.data.config,
         p = profileOf(n),
         plan = planOf(kind, p);
-      const r = unitRates(n, rates);
+      const r = unitRates(n, rates, w.inputTokens);
       const storedGB = w.storageGB * share,
         writes = w.uploads * factor * share;
       const deliveryShare =
@@ -80,9 +81,20 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
       let storage = 0,
         requests = 0,
         compute = r.monthly ?? 0,
+        ai = 0,
         bandwidth = 0;
       const legacy = plan.legacy && p.rates.egress === undefined;
       switch (s.billing) {
+        case "llm": {
+          const u = llmUsage(w, c.llmTrafficPercent, factor);
+          ai =
+            (u.uncachedInput * (r.inputToken ?? 0) +
+              u.cachedInput * (r.cacheReadToken ?? r.inputToken ?? 0) +
+              u.cacheWriteInput * (r.cacheWriteToken ?? r.inputToken ?? 0) +
+              u.output * (r.outputToken ?? 0)) /
+            1e6;
+          break;
+        }
         case "s3": {
           const cdn = cachedBucket(n.id) && p.viewerDelivery;
           storage = storedGB * (r.storage ?? 0);
@@ -351,8 +363,9 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
         storage,
         requests,
         compute,
+        ai,
         bandwidth,
-        total: storage + requests + compute + bandwidth,
+        total: storage + requests + compute + bandwidth + ai,
         detail:
           s.billing === "cdn" && !cached
             ? "Connect CloudFront → S3 to route traffic"

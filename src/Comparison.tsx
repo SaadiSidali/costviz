@@ -15,6 +15,8 @@ import {
   dataSize,
   makeDeliveryProject,
   makeProject,
+  makeLLMProject,
+  serviceIds,
   money,
   number,
   parseComparisons,
@@ -33,6 +35,7 @@ const categoryRows = [
   { label: "Storage", key: "storage", color: "#b49aeb" },
   { label: "Requests", key: "requests", color: "#e8bd82" },
   { label: "Compute", key: "compute", color: "#7e70db" },
+  { label: "AI tokens", key: "ai", color: "#6198cf" },
   { label: "Bandwidth", key: "bandwidth", color: "#a9c8b2" },
 ] as const;
 function restoreComparisons() {
@@ -139,6 +142,15 @@ export default function Comparison({
         project: makeProject("kubernetes"),
         description: "EKS + PostgreSQL + S3",
       },
+      ...serviceIds
+        .filter((kind) => services[kind].billing === "llm")
+        .flatMap((kind) =>
+          services[kind].plans.map((plan) => ({
+            id: `llm:${kind}:${plan.id}`,
+            project: makeLLMProject(kind, plan.id),
+            description: `LLM token budget · ${plan.note}`,
+          })),
+        ),
     ],
     [],
   );
@@ -222,6 +234,17 @@ export default function Comparison({
       ["API requests per user", w.requests, w.requests],
       ["Upload operations", w.uploads, w.uploads],
       ["Cache hit percent", w.cacheHit, w.cacheHit],
+      ...[
+        "llmCalls",
+        "inputTokens",
+        "outputTokens",
+        "cacheReadPercent",
+        "cacheWritePercent",
+      ].map((key) => [
+        key,
+        String(w[key as keyof typeof w]),
+        String(w[key as keyof typeof w]),
+      ]),
       ["Traffic variation percent", w.uncertainty, w.uncertainty],
       ["Eligible free allowances", String(w.freeTier), String(w.freeTier)],
       ["Pricing snapshot", rates.checkedAt, rates.checkedAt],
@@ -329,6 +352,11 @@ export default function Comparison({
           Adjust usage
           <ArrowDown size={12} />
         </button>
+        <span>
+          <strong>{compact(w.users * w.llmCalls)}</strong> LLM calls / mo ·{" "}
+          {compact(w.inputTokens)} in / {compact(w.outputTokens)} out per call ·{" "}
+          {w.cacheReadPercent}% cached · {w.cacheWritePercent}% writes
+        </span>
       </div>
       {error && (
         <div className="pricing-error" role="alert">
@@ -371,10 +399,11 @@ export default function Comparison({
                   }
                   options={options.map((o, i) => ({
                     value: o.id,
-                    label: `${o.id === "current" ? "Current builder: " : ""}${o.project.name || "Untitled stack"}${i > 10 ? " (saved)" : ""}`,
+                    label: `${o.id === "current" ? "Current builder: " : ""}${o.project.name || "Untitled stack"}${o.id.startsWith("saved:") ? " (saved)" : ""}`,
                     description: o.description,
-                    group:
-                      i < 7
+                    group: o.id.startsWith("llm:")
+                      ? "AI & LLM"
+                      : i < 7
                         ? "Storage & delivery"
                         : i < 10
                           ? "Full stacks"

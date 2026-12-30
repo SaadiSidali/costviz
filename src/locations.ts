@@ -16,6 +16,20 @@ export function canonicalZone(
   return p.zone;
 }
 export function zoneChoices(provider: Provider, region: string) {
+  if (
+    ["OpenAI", "Anthropic", "Google AI", "DeepSeek", "Mistral", "xAI"].includes(
+      provider,
+    )
+  )
+    return [
+      {
+        value: "provider-managed",
+        label: "Provider-managed API",
+        meta: "No customer AZ selected",
+        description:
+          "Direct API pricing. Custom placement requires a supported regional endpoint and a separate quote; no private deployment is implied.",
+      },
+    ];
   if (provider === "AWS")
     return (
       region === "us-east-1"

@@ -65,6 +65,8 @@ The stack-name header, service search, command search and the existing reusable 
 
 ## Routes and accessibility
 
+- LLM nodes reuse the same model picker, fields, operating badges and source display. Keep token usage in the shared `LLMUsage` form in both usage and node settings; changes affect both comparison columns. Distinguish node traffic share from the shared workload. Show uncached input, cached reads, short-TTL writes and output prices with a separate AI cost category. Explain active long-context tiers and cache assumptions. Model price does not establish quality equivalence. Hosted LLM APIs must not appear as deployment options for self-hosted database/VM nodes.
+
 - Draw one visible connector per link. Solid amber indicates paid ingress in at least one direction; dotted teal indicates free ingress in both directions. Keep ingress, egress and processing distinct in the inspector.
 - White dots illustrate internet traffic; teal dots illustrate private traffic. One-way motion follows the full link; bidirectional motion meets at the center or spreads from it. Paint arrowheads above dots in 2D and 3D.
 - Keep keyboard focus visible and labels/descriptions exposed through combobox/listbox or native input semantics. Do not rely on color, hover or animation alone.

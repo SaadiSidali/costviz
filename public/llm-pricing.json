@@ -1,0 +1,265 @@
+{
+  "checkedAt": "2026-12-30",
+  "currency": "USD",
+  "note": "Manually reviewed direct-provider Standard/global text API rates per million tokens. Cache writes use the documented short TTL. No batch, regional premium, tool, media, cache storage, tax, credit or subscription discounts. Verify model availability and rates before spend.",
+  "models": [
+    {
+      "provider": "OpenAI",
+      "id": "gpt-6.2-sol",
+      "name": "GPT-6.2 Sol · Standard",
+      "rates": {
+        "inputToken": 2,
+        "outputToken": 10,
+        "cacheReadToken": 0.1,
+        "cacheWriteToken": 2.5
+      },
+      "longContext": {
+        "fromInputTokens": 272001,
+        "rates": {
+          "inputToken": 4,
+          "outputToken": 15,
+          "cacheReadToken": 0.2,
+          "cacheWriteToken": 5
+        }
+      },
+      "note": "General-purpose tier. Above 272K prompt tokens, all tokens use long-context rates. Optional cache writes use the 30-minute rate."
+    },
+    {
+      "provider": "OpenAI",
+      "id": "gpt-6-luna",
+      "name": "GPT-6 Luna · Standard",
+      "rates": {
+        "inputToken": 0.1,
+        "outputToken": 0.5,
+        "cacheReadToken": 0.01,
+        "cacheWriteToken": 0.125
+      },
+      "longContext": {
+        "fromInputTokens": 272001,
+        "rates": {
+          "inputToken": 0.2,
+          "outputToken": 0.75,
+          "cacheReadToken": 0.02,
+          "cacheWriteToken": 0.25
+        }
+      },
+      "note": "Lower token budget for high-volume tasks; validate quality. Long rates apply above 272K prompt tokens. Optional cache writes use 30-minute pricing."
+    },
+    {
+      "provider": "OpenAI",
+      "id": "gpt-6.3-astra",
+      "name": "GPT-6.3 Astra · Standard",
+      "rates": {
+        "inputToken": 8,
+        "outputToken": 40,
+        "cacheReadToken": 0.4,
+        "cacheWriteToken": 10
+      },
+      "longContext": {
+        "fromInputTokens": 272001,
+        "rates": {
+          "inputToken": 16,
+          "outputToken": 60,
+          "cacheReadToken": 0.8,
+          "cacheWriteToken": 20
+        }
+      },
+      "note": "Higher-priced flagship tier for demanding work. Long rates apply above 272K prompt tokens. Optional cache writes use 30-minute pricing."
+    },
+    {
+      "provider": "Anthropic",
+      "id": "claude-sonnet-5-6",
+      "name": "Claude Sonnet 5.6",
+      "rates": {
+        "inputToken": 2,
+        "outputToken": 10,
+        "cacheReadToken": 0.1,
+        "cacheWriteToken": 2.5
+      },
+      "note": "Balanced cost tier for coding and general tasks. Cache-write pricing uses a 5-minute TTL; reads and writes are separate input-token shares."
+    },
+    {
+      "provider": "Anthropic",
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "rates": {
+        "inputToken": 0.1,
+        "outputToken": 0.5,
+        "cacheReadToken": 0.01,
+        "cacheWriteToken": 0.125
+      },
+      "longContext": {
+        "fromInputTokens": 100001,
+        "rates": {
+          "inputToken": 0.5,
+          "outputToken": 2.5,
+          "cacheReadToken": 0.05,
+          "cacheWriteToken": 0.625
+        }
+      },
+      "note": "Lower-cost tier for short prompts. Above 100K prompt tokens all input/output rates increase. Cache writes use a 5-minute TTL."
+    },
+    {
+      "provider": "Anthropic",
+      "id": "claude-opus-5-6",
+      "name": "Claude Opus 5.6",
+      "rates": {
+        "inputToken": 4,
+        "outputToken": 20,
+        "cacheReadToken": 0.2,
+        "cacheWriteToken": 5
+      },
+      "note": "Higher-priced tier for complex tasks. Cache writes use a 5-minute TTL; longer cache retention has a different price."
+    },
+    {
+      "provider": "Google AI",
+      "id": "gemini-4-hydrogen",
+      "name": "Gemini Hydrogen · Standard paid",
+      "rates": {
+        "inputToken": 1.5,
+        "outputToken": 7.5,
+        "cacheReadToken": 0.075,
+        "cacheWriteToken": 1.5
+      },
+      "note": "Everyday paid tier on the Gemini Developer API, not Vertex AI. Implicit caching only; writes currently use base input pricing. New cache-write pricing is announced for January 12, 2027; recheck then."
+    },
+    {
+      "provider": "Google AI",
+      "id": "gemini-4-neon",
+      "name": "Gemini Neon · Standard paid",
+      "rates": {
+        "inputToken": 3,
+        "outputToken": 15,
+        "cacheReadToken": 0.15,
+        "cacheWriteToken": 3
+      },
+      "note": "Higher-cost Gemini Developer API tier. Implicit caching only; writes currently use base input pricing. Recheck announced January 12, 2027 cache changes. Tools/grounding are extra."
+    },
+    {
+      "provider": "Google AI",
+      "id": "gemini-4-carbon",
+      "name": "Gemini Carbon · Standard paid",
+      "rates": {
+        "inputToken": 4,
+        "outputToken": 20,
+        "cacheReadToken": 0.2,
+        "cacheWriteToken": 4
+      },
+      "note": "Premium Gemini Developer API tier. Implicit caching only, base-priced writes today. Recheck January 12, 2027 cache changes. Thinking tokens belong in output usage."
+    },
+    {
+      "provider": "DeepSeek",
+      "id": "deepseek-flash-peak",
+      "name": "DeepSeek Flash · peak hours",
+      "rates": {
+        "inputToken": 0.3,
+        "outputToken": 1.2,
+        "cacheReadToken": 0.006,
+        "cacheWriteToken": 0.3
+      },
+      "note": "Served by V4.1 Flash 1214. Peak: weekdays 01–04 and 06–10 UTC, excluding Chinese public holidays. Conservative all-peak budget; use a separate off-peak node for a mixed schedule."
+    },
+    {
+      "provider": "DeepSeek",
+      "id": "deepseek-flash-offpeak",
+      "name": "DeepSeek Flash · off-peak",
+      "rates": {
+        "inputToken": 0.15,
+        "outputToken": 0.6,
+        "cacheReadToken": 0.003,
+        "cacheWriteToken": 0.15
+      },
+      "note": "V4.1 Flash 1214 off-peak rates only. All hours outside weekday 01–04 and 06–10 UTC, and Chinese public holidays. Verify scheduling eligibility."
+    },
+    {
+      "provider": "DeepSeek",
+      "id": "deepseek-v4-pro-peak",
+      "name": "DeepSeek V4 Pro · peak hours",
+      "rates": {
+        "inputToken": 1.32,
+        "outputToken": 3.96,
+        "cacheReadToken": 0.044,
+        "cacheWriteToken": 1.32
+      },
+      "note": "Pro tier peak pricing. Weekdays 01–04 and 06–10 UTC, excluding Chinese public holidays. Cache misses/writes use base input pricing."
+    },
+    {
+      "provider": "DeepSeek",
+      "id": "deepseek-v4-pro-offpeak",
+      "name": "DeepSeek V4 Pro · off-peak",
+      "rates": {
+        "inputToken": 0.66,
+        "outputToken": 1.98,
+        "cacheReadToken": 0.022,
+        "cacheWriteToken": 0.66
+      },
+      "note": "Pro off-peak pricing only. Verify UTC scheduling and holidays; a lower price does not establish equivalent latency or task quality."
+    },
+    {
+      "provider": "Mistral",
+      "id": "mistral-large-4-0",
+      "name": "Mistral Large 4 · Standard global",
+      "rates": {
+        "inputToken": 0.7,
+        "outputToken": 2.1,
+        "cacheReadToken": 0.07,
+        "cacheWriteToken": 0.7
+      },
+      "note": "Hosted API pricing, not self-hosted GPU cost. Global Standard endpoint; regional inference adds 10%. Cache-miss writes budgeted at base input rate."
+    },
+    {
+      "provider": "Mistral",
+      "id": "mistral-small-4-0-26-03",
+      "name": "Mistral Small 4 · Standard global",
+      "rates": {
+        "inputToken": 0.15,
+        "outputToken": 0.6,
+        "cacheReadToken": 0.15,
+        "cacheWriteToken": 0.15
+      },
+      "note": "Lower-cost hosted tier. No discounted cache rate listed: cached tokens conservatively use the full input rate. Regional inference and tools are additional."
+    },
+    {
+      "provider": "xAI",
+      "id": "grok-4.7",
+      "name": "Grok 4.7 · Standard global",
+      "rates": {
+        "inputToken": 2,
+        "outputToken": 6,
+        "cacheReadToken": 0.5,
+        "cacheWriteToken": 2
+      },
+      "longContext": {
+        "fromInputTokens": 200000,
+        "rates": {
+          "inputToken": 4,
+          "outputToken": 12,
+          "cacheReadToken": 1,
+          "cacheWriteToken": 4
+        }
+      },
+      "note": "Global token rates. At 200K prompt tokens or more, all tokens use long rates. US regional inference adds 10%; tools are separately billed."
+    },
+    {
+      "provider": "xAI",
+      "id": "grok-4.3",
+      "name": "Grok 4.3 · Standard global",
+      "rates": {
+        "inputToken": 1.25,
+        "outputToken": 2.5,
+        "cacheReadToken": 0.2,
+        "cacheWriteToken": 1.25
+      },
+      "longContext": {
+        "fromInputTokens": 200000,
+        "rates": {
+          "inputToken": 2.5,
+          "outputToken": 5,
+          "cacheReadToken": 0.4,
+          "cacheWriteToken": 2.5
+        }
+      },
+      "note": "Lower token budget than Grok 4.7; validate quality and availability. Long pricing starts at 200K prompt tokens. Regional inference/tools are extra."
+    }
+  ]
+}

@@ -25,3 +25,10 @@ Artwork is served locally. Some entries use their provider, organization, engine
 - `varnish.svg`: original Varnish logo distributed by [CDNLogo](https://cdnlogo.com/logo/varnish_4798.html), [SVG source](https://static.cdnlogo.com/logos/v/47/varnish.svg). Varnish trademarks remain with their owners.
 
 Project logos retain their upstream trademark and artwork rights. These files identify the services being estimated; no affiliation or endorsement is implied.
+
+## LLM providers
+
+- `openai.svg`, `anthropic.svg`, `gemini.svg`, `deepseek.svg`, `mistral.svg`: unmodified SVG Logos assets ([source collection](https://github.com/gilbarbara/logos/tree/main/logos), existing [CC0 notice](licenses/logos.txt)): `openai-icon`, `anthropic-icon`, `google-gemini`, `deepseek-icon`, `mistral-ai-icon`.
+- `grok.svg`: original [Lobe Icons Grok glyph](https://github.com/lobehub/lobe-icons/blob/master/packages/static-svg/icons/grok.svg), with [upstream license](licenses/lobe-icons.txt).
+
+Retrieved December 30, 2026. These identify provider APIs; trademark rights remain with their owners.

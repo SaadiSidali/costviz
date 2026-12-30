@@ -2,6 +2,14 @@
 
 Checked locally on December 30, 2026.
 
+## LLM provider costs
+
+- `npm test`: 85 tests pass. New cases verify uncached input/output, cache reads and short-TTL writes without double billing, per-node traffic shares, sensitivity ranges, inclusive long-context boundaries, overrides, identical comparison workloads, legacy migration, malformed token inputs and all 17 model/tier selections across six providers.
+- TypeScript and the production `/costviz/` build pass; the existing Vite large-chunk warning remains. Original provider artwork loads from six local SVGs without broken images. No API keys, paid inference requests, dependencies or workflow changes were added.
+- Production browser controls changed a 10K-call Sol estimate from $90 to $72 at 50% cached reads / 10% writes, then to $3.65 when choosing Luna. The picker displayed input/output/cache prices and model notes. The separate AI tokens line item matched the total. Autosave/reload retained the model, token inputs and cache shares.
+- The comparison menus selected OpenAI Sol and DeepSeek Flash presets under the AI group, using the same shared input assumptions. The shared LLM form reused the house numeric controls without native select/datalist menus. At 375 × 812 with reduced motion the form fit without horizontal overflow. No browser warnings/errors were observed.
+- Model prices and sources are manually dated in `public/llm-pricing.json`; infrastructure refresh does not advance these dates. Tool/media/cache-retention charges, regional premiums, nonstandard tiers, taxes and account discounts remain outside token estimates. No live invoice, physical-device or screen-reader verification, and no Pages deployment.
+
 ## Database topology, zones and regional prices
 
 - `npm test`: all 80 tests pass, including writer/read/standby roles, HA bundle billing, minimum and full-copy replica disks, topology validation, regional SKU rates, custom overrides, legacy zone aliases, replication transfer and JSON round-trips.

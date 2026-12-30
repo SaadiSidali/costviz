@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { configLimits, money, services } from "./model";
-import type { CostItem, Rates, ServiceConfig, StackNode } from "./model";
+import type {
+  CostItem,
+  Rates,
+  ServiceConfig,
+  StackNode,
+  Workload,
+} from "./model";
 import {
   planOf,
   profileOf,
@@ -9,6 +15,7 @@ import {
   managementDescriptions,
   managementGuidance,
   defaultHostResources,
+  hostingProviders,
 } from "./catalog";
 import ManagementBadge from "./ManagementBadge";
 import type { ServiceProfile, UnitRates } from "./catalog";
@@ -26,6 +33,9 @@ import { canonicalZone, zoneChoices } from "./locations";
 import { databaseEngine, requiredDatabaseDisk } from "./database";
 import DatabaseTopology from "./DatabaseTopology";
 import type { Edge } from "@xyflow/react";
+import LLMUsage from "./LLMUsage";
+import { llmUsage } from "./llm";
+import { compact } from "./model";
 
 export default function ServiceInspector({
   node,
@@ -35,6 +45,8 @@ export default function ServiceInspector({
   edges,
   onChange,
   onAddReplica,
+  workload,
+  onWorkloadChange,
 }: {
   node: StackNode;
   rates?: Rates;
@@ -43,6 +55,8 @@ export default function ServiceInspector({
   edges: Edge[];
   onChange: (node: StackNode) => void;
   onAddReplica: (role: "read-replica" | "standby", count: number) => void;
+  workload: Workload;
+  onWorkloadChange: (field: keyof Workload, value: number) => void;
 }) {
   const p = profileOf(node),
     s = services[node.data.kind],
@@ -55,7 +69,9 @@ export default function ServiceInspector({
       ...node,
       data: { ...node.data, config: { ...node.data.config, [key]: value } },
     });
-  const r = rates ? unitRates(node, rates) : { ...plan.rates, ...p.rates };
+  const r = rates
+    ? unitRates(node, rates, workload.inputTokens)
+    : { ...plan.rates, ...p.rates };
   const sizing = hostSizing(node);
   const reference = plan.references?.[p.region];
   const linked =
@@ -98,6 +114,7 @@ export default function ServiceInspector({
     nodeCount:
       s.billing === "cluster" ? "Worker nodes" : "Instances / replicas",
     diskGB: "Disk per instance · GB",
+    llmTrafficPercent: "Share of shared LLM calls · %",
     memoryMB: "Memory · MB",
     durationMs: "Duration per request · ms",
     cpuMs: "CPU time per request · ms",
@@ -132,7 +149,11 @@ export default function ServiceInspector({
         onChange={(label) => patch({ label })}
       />
       <SelectField
-        label="Plan / database engine"
+        label={
+          s.billing === "llm"
+            ? "Model / pricing tier"
+            : "Plan / database engine"
+        }
         value={p.plan}
         onChange={(value) => {
           const next = s.plans.find((plan) => plan.id === value)!;
@@ -211,6 +232,16 @@ export default function ServiceInspector({
         </p>
       )}
       <div className="config-fields">
+        {s.billing === "llm" && (
+          <NumberField
+            label={labels.llmTrafficPercent!}
+            value={node.data.config.llmTrafficPercent}
+            min={0}
+            max={100}
+            step={1}
+            onChange={(v) => config("llmTrafficPercent", v)}
+          />
+        )}
         {fields.map((key) => (
           <NumberField
             key={key}
@@ -231,6 +262,45 @@ export default function ServiceInspector({
         ))}
       </div>
       <div className="management-guidance">
+        {s.billing === "llm" && (
+          <>
+            <p className="pricing-reference">
+              Direct API · USD / 1M tokens · reviewed {plan.llm?.checkedAt}
+              <br />
+              <a href={s.source} target="_blank" rel="noreferrer">
+                Official model pricing ↗
+              </a>
+              <br />
+              {plan.note}
+            </p>
+            {plan.llm?.longContext && (
+              <p className="database-note">
+                Long-context pricing starts at{" "}
+                {plan.llm.longContext.fromInputTokens.toLocaleString()} input
+                tokens per call.{" "}
+                {workload.inputTokens >= plan.llm.longContext.fromInputTokens
+                  ? "Long rates are active for all tokens in each call."
+                  : "Short-prompt rates are active."}
+              </p>
+            )}
+            <p className="config-caption">
+              This node:{" "}
+              {compact(
+                llmUsage(workload, node.data.config.llmTrafficPercent).calls,
+              )}{" "}
+              calls/month. Split its share for alternative routes; leave 100%
+              for a model called on every request. Each comparison gets the same
+              full workload.
+            </p>
+            <LLMUsage workload={workload} onChange={onWorkloadChange} />
+            <p className="database-note">
+              Text token budget only. Tools/search, images/audio, retained cache
+              storage, batch/priority tiers, regional premiums, taxes and
+              subscriptions are extra. Model tokenizers, quality and output
+              lengths differ. Cache writes use this plan's documented short TTL.
+            </p>
+          </>
+        )}
         <strong>
           When to choose{" "}
           {s.management === "self-hosted"
@@ -307,7 +377,13 @@ export default function ServiceInspector({
             label="Deployment provider"
             disabled={!s.movable}
             value={p.provider}
-            options={providerChoices}
+            options={
+              s.movable
+                ? providerChoices.filter((o) =>
+                    (hostingProviders as readonly string[]).includes(o.value),
+                  )
+                : providerChoices
+            }
             onChange={(value) => {
               const provider = value as ServiceProfile["provider"];
               patch({ provider, region: regions[provider][0] });
@@ -324,7 +400,7 @@ export default function ServiceInspector({
               meta: i === 0 ? "Reference region" : "Planning region",
               description:
                 region === "global"
-                  ? "This catalogue models Cloudflare with a global region. A custom label does not pin a bucket's location."
+                  ? "Provider-managed global placement. A custom label does not establish regional processing or its price."
                   : "Used to classify network paths. Regional prices are editable planning assumptions, not a live regional quote.",
             }))}
             customHint="Use a region or location label for your topology. Update unit prices for your actual region; this does not provision or move a service."
@@ -465,6 +541,7 @@ export default function ServiceInspector({
             Storage: cost.storage,
             Requests: cost.requests,
             "Compute & infrastructure": cost.compute,
+            "AI tokens": cost.ai,
             "Network & processing": cost.bandwidth,
           }).map(([label, value]) => (
             <p key={label}>

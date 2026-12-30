@@ -1,6 +1,7 @@
 import referenceSnapshot from "../public/provider-pricing.json";
+import llmSnapshot from "../public/llm-pricing.json";
 export const pricingReviewDate = referenceSnapshot.checkedAt;
-export const providers = [
+export const hostingProviders = [
   "AWS",
   "Azure",
   "Google Cloud",
@@ -8,6 +9,15 @@ export const providers = [
   "Hetzner",
   "Contabo",
   "Custom host",
+] as const;
+export const providers = [
+  ...hostingProviders,
+  "OpenAI",
+  "Anthropic",
+  "Google AI",
+  "DeepSeek",
+  "Mistral",
+  "xAI",
 ] as const;
 export type Provider = (typeof providers)[number];
 export const regions: Record<Provider, string[]> = {
@@ -18,6 +28,12 @@ export const regions: Record<Provider, string[]> = {
   Hetzner: ["fsn1", "nbg1", "hel1", "ash", "hil", "sin"],
   Contabo: ["EU", "US", "Singapore"],
   "Custom host": ["custom"],
+  OpenAI: ["global"],
+  Anthropic: ["global"],
+  "Google AI": ["global"],
+  DeepSeek: ["global"],
+  Mistral: ["global"],
+  xAI: ["global"],
 };
 export const rateLabels = {
   monthly: "Base USD / month",
@@ -41,6 +57,10 @@ export const rateLabels = {
   freeCpuMs: "Included CPU milliseconds",
   freeEgress: "Included internet out GB",
   scanPerTB: "USD / TB scanned",
+  inputToken: "USD / million uncached input tokens",
+  outputToken: "USD / million output tokens (including reasoning)",
+  cacheReadToken: "USD / million cached input tokens",
+  cacheWriteToken: "USD / million cache-write input tokens",
 };
 export type UnitRates = Record<keyof typeof rateLabels, number>;
 export type Plan = {
@@ -52,6 +72,10 @@ export type Plan = {
   legacy?: boolean;
   haIncluded?: boolean;
   minimumDiskGB?: number;
+  llm?: {
+    checkedAt: string;
+    longContext?: { fromInputTokens: number; rates: Partial<UnitRates> };
+  };
   references?: Record<
     string,
     {
@@ -81,6 +105,7 @@ type Billing =
   | "network"
   | "serverless"
   | "warehouse"
+  | "llm"
   | "vpc";
 type Definition = {
   name: string;
@@ -173,6 +198,12 @@ const colors: Record<Provider, [string, string]> = {
   Hetzner: ["#b92336", "#fff0f2"],
   Contabo: ["#24789b", "#eaf7fc"],
   "Custom host": ["#6260b5", "#efedff"],
+  OpenAI: ["#147c66", "#e7f7f1"],
+  Anthropic: ["#b56c4b", "#fff0e8"],
+  "Google AI": ["#5876d6", "#eef0ff"],
+  DeepSeek: ["#4266e8", "#edf1ff"],
+  Mistral: ["#be631b", "#fff2e3"],
+  xAI: ["#414456", "#eef0f5"],
 };
 function service(
   name: string,
@@ -281,7 +312,90 @@ const hostingPlan = (
     note,
   );
 const hetznerTraffic = { egress: 0.0012, freeEgress: 20000 };
+function llmPlans(provider: string): Plan[] {
+  return llmSnapshot.models
+    .filter((m) => m.provider === provider)
+    .map((m) => {
+      for (const rates of [m.rates, m.longContext?.rates]) {
+        if (
+          rates &&
+          Object.entries(rates).some(
+            ([key, value]) =>
+              !Object.hasOwn(rateLabels, key) ||
+              !Number.isFinite(value) ||
+              value < 0,
+          )
+        )
+          throw Error("Invalid LLM pricing snapshot.");
+      }
+      return {
+        id: m.id,
+        name: m.name,
+        rates: m.rates,
+        published: true,
+        note: m.note,
+        llm: {
+          checkedAt: llmSnapshot.checkedAt,
+          ...(m.longContext ? { longContext: m.longContext } : {}),
+        },
+      };
+    });
+}
 export const catalog = {
+  openai: service(
+    "OpenAI API",
+    "OpenAI",
+    "AI & LLM",
+    "openai",
+    "llm",
+    llmPlans("OpenAI"),
+    "https://developers.openai.com/api/docs/pricing",
+  ),
+  anthropic: service(
+    "Anthropic Claude API",
+    "Anthropic",
+    "AI & LLM",
+    "anthropic",
+    "llm",
+    llmPlans("Anthropic"),
+    "https://platform.claude.com/docs/en/about-claude/pricing",
+  ),
+  gemini: service(
+    "Google Gemini API",
+    "Google AI",
+    "AI & LLM",
+    "gemini",
+    "llm",
+    llmPlans("Google AI"),
+    "https://aistudio.google.com/docs/pricing",
+  ),
+  deepseek: service(
+    "DeepSeek API",
+    "DeepSeek",
+    "AI & LLM",
+    "deepseek",
+    "llm",
+    llmPlans("DeepSeek"),
+    "https://api-docs.deepseek.com/quick_start/pricing/",
+  ),
+  mistral: service(
+    "Mistral API",
+    "Mistral",
+    "AI & LLM",
+    "mistral",
+    "llm",
+    llmPlans("Mistral"),
+    "https://docs.mistral.ai/inference/pricing",
+  ),
+  grok: service(
+    "Grok API",
+    "xAI",
+    "AI & LLM",
+    "grok",
+    "llm",
+    llmPlans("xAI"),
+    "https://docs.grok.com/developers/pricing",
+  ),
   hetznercloud: service(
     "Hetzner Cloud · shared x86",
     "Hetzner",
@@ -1857,8 +1971,8 @@ export function defaultProfile(kind: Kind): ServiceProfile {
     plan: s.plans[0]?.id ?? "",
     provider: s.provider,
     region: regions[s.provider][0],
-    zone: "a",
-    network: "default",
+    zone: s.billing === "llm" ? "provider-managed" : "a",
+    network: s.billing === "llm" ? "" : "default",
     viewerDelivery: true,
     rates: {},
   };
