@@ -3,7 +3,7 @@ import { hostSizing, isPlanning, unitRates } from "./billing";
 import { networkEstimates } from "./network";
 import { databaseEngine, databaseRole, requiredDatabaseDisk } from "./database";
 import type { CostItem, Estimate, Project, Rates } from "./model";
-import { llmUsage } from "./llm";
+import { aiBreakdown } from "./llm";
 
 export function tieredCost(gb: number, tiers: [number, number][]): number {
   let remaining = Math.max(0, gb),
@@ -86,15 +86,13 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
       const legacy = plan.legacy && p.rates.egress === undefined;
       switch (s.billing) {
         case "llm": {
-          const u = llmUsage(w, c.llmTrafficPercent, factor);
-          ai =
-            (u.uncachedInput * (r.inputToken ?? 0) +
-              u.cachedInput * (r.cacheReadToken ?? r.inputToken ?? 0) +
-              u.cacheWriteInput * (r.cacheWriteToken ?? r.inputToken ?? 0) +
-              u.output * (r.outputToken ?? 0)) /
-            1e6;
+          ai = aiBreakdown(n, w, rates, factor).total;
           break;
         }
+        case "seats":
+          ai = c.nodeCount * (r.monthly ?? 0);
+          compute = 0;
+          break;
         case "s3": {
           const cdn = cachedBucket(n.id) && p.viewerDelivery;
           storage = storedGB * (r.storage ?? 0);

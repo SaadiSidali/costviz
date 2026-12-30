@@ -36,6 +36,8 @@ import type { Edge } from "@xyflow/react";
 import LLMUsage from "./LLMUsage";
 import { llmUsage } from "./llm";
 import { compact } from "./model";
+import AIWorkflow from "./AIWorkflow";
+import { aiPromptTokens } from "./llm";
 
 export default function ServiceInspector({
   node,
@@ -70,7 +72,7 @@ export default function ServiceInspector({
       data: { ...node.data, config: { ...node.data.config, [key]: value } },
     });
   const r = rates
-    ? unitRates(node, rates, workload.inputTokens)
+    ? unitRates(node, rates, aiPromptTokens(node, workload))
     : { ...plan.rates, ...p.rates };
   const sizing = hostSizing(node);
   const reference = plan.references?.[p.region];
@@ -91,28 +93,34 @@ export default function ServiceInspector({
       ),
   );
   const fields: (keyof ServiceConfig)[] =
-    s.billing === "warehouse"
-      ? ["diskGB", "scanGB"]
-      : s.billing === "cluster"
-        ? ["nodeCount", "diskGB"]
-        : s.billing === "host"
-          ? node.data.database
-            ? ["vcpu", "ramGB", "diskGB"]
-            : ["vcpu", "ramGB", "diskGB", "nodeCount"]
-          : ["lambda", "serverless"].includes(s.billing)
-            ? ["memoryMB", "durationMs", "cpuMs"]
-            : s.billing === "workers"
-              ? ["cpuMs"]
-              : s.billing === "network"
-                ? ["nodeCount"]
-                : s.billing === "requests"
-                  ? ["diskGB"]
-                  : [];
+    s.billing === "seats"
+      ? ["nodeCount"]
+      : s.billing === "warehouse"
+        ? ["diskGB", "scanGB"]
+        : s.billing === "cluster"
+          ? ["nodeCount", "diskGB"]
+          : s.billing === "host"
+            ? node.data.database
+              ? ["vcpu", "ramGB", "diskGB"]
+              : ["vcpu", "ramGB", "diskGB", "nodeCount"]
+            : ["lambda", "serverless"].includes(s.billing)
+              ? ["memoryMB", "durationMs", "cpuMs"]
+              : s.billing === "workers"
+                ? ["cpuMs"]
+                : s.billing === "network"
+                  ? ["nodeCount"]
+                  : s.billing === "requests"
+                    ? ["diskGB"]
+                    : [];
   const labels: Partial<Record<keyof ServiceConfig, string>> = {
     vcpu: "vCPU per instance",
     ramGB: "Memory per instance · GB",
     nodeCount:
-      s.billing === "cluster" ? "Worker nodes" : "Instances / replicas",
+      s.billing === "cluster"
+        ? "Worker nodes"
+        : s.billing === "seats"
+          ? "Paid ChatGPT seats"
+          : "Instances / replicas",
     diskGB: "Disk per instance · GB",
     llmTrafficPercent: "Share of shared LLM calls · %",
     memoryMB: "Memory · MB",
@@ -170,7 +178,22 @@ export default function ServiceInspector({
             ...node,
             data: {
               ...data,
-              profile: { ...p, plan: next.id, rates: {} },
+              profile: {
+                ...p,
+                plan: next.id,
+                rates: {},
+                ...(p.aiTask
+                  ? {
+                      aiTask:
+                        next.rates.imageOutputToken !== undefined
+                          ? "image"
+                          : p.aiTask === "image" ||
+                              (p.aiTask === "vision" && !next.llm?.vision)
+                            ? "chat"
+                            : p.aiTask,
+                    }
+                  : {}),
+              },
               config:
                 s.billing === "host"
                   ? {
@@ -262,12 +285,25 @@ export default function ServiceInspector({
         ))}
       </div>
       <div className="management-guidance">
+        {s.billing === "seats" && (
+          <p className="database-note">
+            ChatGPT is a per-seat subscription budget. API tokens, hosted Llama
+            and image APIs are billed separately. Included usage/credits and
+            caps vary; this is not an unlimited API allowance. Use the OpenAI
+            API node for application traffic.
+          </p>
+        )}
         {s.billing === "llm" && (
           <>
             <p className="pricing-reference">
-              Direct API · USD / 1M tokens · reviewed {plan.llm?.checkedAt}
+              {p.provider === "OpenRouter" ? "OpenRouter route" : "Direct API"}{" "}
+              · USD / 1M tokens · reviewed {plan.llm?.checkedAt}
               <br />
-              <a href={s.source} target="_blank" rel="noreferrer">
+              <a
+                href={plan.llm?.source ?? s.source}
+                target="_blank"
+                rel="noreferrer"
+              >
                 Official model pricing ↗
               </a>
               <br />
@@ -278,7 +314,8 @@ export default function ServiceInspector({
                 Long-context pricing starts at{" "}
                 {plan.llm.longContext.fromInputTokens.toLocaleString()} input
                 tokens per call.{" "}
-                {workload.inputTokens >= plan.llm.longContext.fromInputTokens
+                {aiPromptTokens(node, workload) >=
+                plan.llm.longContext.fromInputTokens
                   ? "Long rates are active for all tokens in each call."
                   : "Short-prompt rates are active."}
               </p>
@@ -288,16 +325,22 @@ export default function ServiceInspector({
               {compact(
                 llmUsage(workload, node.data.config.llmTrafficPercent).calls,
               )}{" "}
-              calls/month. Split its share for alternative routes; leave 100%
-              for a model called on every request. Each comparison gets the same
-              full workload.
+              base tasks/month before model steps. Split its share for
+              alternative routes; leave 100% for a model called on every
+              request. Each comparison gets the same full workload.
             </p>
+            <AIWorkflow
+              node={node}
+              workload={workload}
+              rates={rates}
+              onChange={onChange}
+            />
             <LLMUsage workload={workload} onChange={onWorkloadChange} />
             <p className="database-note">
-              Text token budget only. Tools/search, images/audio, retained cache
-              storage, batch/priority tiers, regional premiums, taxes and
-              subscriptions are extra. Model tokenizers, quality and output
-              lengths differ. Cache writes use this plan's documented short TTL.
+              Text and configured action charges are included. Audio/video,
+              retained cache storage, batch/priority premiums and taxes remain
+              extra. Model tokenizers, quality and output lengths differ. Cache
+              writes use this plan's documented short TTL.
             </p>
           </>
         )}

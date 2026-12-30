@@ -32,3 +32,5 @@ Project logos retain their upstream trademark and artwork rights. These files id
 - `grok.svg`: original [Lobe Icons Grok glyph](https://github.com/lobehub/lobe-icons/blob/master/packages/static-svg/icons/grok.svg), with [upstream license](licenses/lobe-icons.txt).
 
 Retrieved December 30, 2026. These identify provider APIs; trademark rights remain with their owners.
+
+- `openrouter.svg`, `meta.svg`: original provider/creator glyphs from [Lobe Icons](https://github.com/lobehub/lobe-icons/tree/master/packages/static-svg/icons), under the same [upstream license](licenses/lobe-icons.txt). Meta identifies Llama's model creator; OpenRouter is the billed route.

@@ -17,6 +17,7 @@ const providerKinds: Record<(typeof providers)[number], Kind> = {
   DeepSeek: "deepseek",
   Mistral: "mistral",
   xAI: "grok",
+  OpenRouter: "openrouter",
 };
 export const providerChoices = providers.map((provider) => ({
   value: provider,
@@ -31,10 +32,13 @@ export function planHighlights(
   rates: Partial<UnitRates> = plan.rates,
 ): string {
   const parts: string[] = [];
+  if (rates.imageOutputToken !== undefined)
+    parts.push(`$${rates.imageOutputToken} / 1M generated image tokens`);
   if (rates.inputToken !== undefined)
     parts.push(
       `$${rates.inputToken} input · $${rates.outputToken} output / 1M tokens`,
     );
+  if (plan.llm?.creator) parts.push(`Creator: ${plan.llm.creator}`);
   if (rates.cacheReadToken !== undefined)
     parts.push(`$${rates.cacheReadToken} cached input / 1M`);
   if (plan.resources) {

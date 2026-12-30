@@ -55,6 +55,13 @@ The stack-name header, service search, command search and the existing reusable 
 - Custom host sizing scales a base planning budget; it is not automatic matching to a purchasable SKU. Keep replicas, disk, runtime and unit-price assumptions explicit.
 - Comparisons use the same workload for each architecture independently. Preserve node identity, saved configurations, editable prices and JSON/CSV data when refining controls.
 
+## Guided AI planning
+
+- Ask what the user plans to do, using the shared rich picker: chat, coding/agents, documents, image understanding or image creation. Offer compatible actions for the selected service and explain when another service is required. Changing tasks may choose a compatible plan within that provider, but must preserve shared token assumptions. Existing nodes default to their prior one-step text behavior.
+- Show actions and their quantities, units, unit prices and monthly charges. Use one shared calculation for the card, estimate, ranges and CSV action export. Keep image input, image output, text/reasoning, cache, search and overhead separate. Count retries/steps explicitly; do not claim to run an action or predict reasoning tokens.
+- Price generated images by output tokens, not a universal per-image fee. Google size presets are documented budgets; OpenAI size/quality uses user-entered token estimates from the provider calculator. Label visual tokenization, document page sizes and routing overhead as assumptions.
+- Distinguish model creator from billed route, especially Meta Llama through OpenRouter. Keep ChatGPT seat subscriptions separate from OpenAI API tokens and usage limits. Preserve all older model IDs and overrides when adding frontier options.
+
 ## Database topology
 
 - Use **writer / primary**, **read replica** and **failover standby** labels. Read capacity and recovery capacity are different decisions. Show roles on both canvas views and in the inspector.

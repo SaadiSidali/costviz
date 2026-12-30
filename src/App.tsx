@@ -77,6 +77,7 @@ import type { Management } from "./catalog";
 import RichSelect from "./RichSelect";
 import { ToggleField } from "./SettingsField";
 import LLMUsage from "./LLMUsage";
+import { aiBreakdown } from "./llm";
 import { addDatabaseReplicas, detachMissingPrimaries } from "./database";
 import DatabaseBadge from "./DatabaseBadge";
 import { providerChoices } from "./service-choices";
@@ -539,6 +540,26 @@ export default function App() {
       ["Low scenario", "", "", "", "", "", range.low.toFixed(4)],
       ["High scenario", "", "", "", "", "", range.high.toFixed(4)],
       ["Usage variation", `${w.uncertainty}%`],
+      [
+        "AI action detail",
+        "Quantity per month",
+        "Unit",
+        "USD per unit",
+        "USD per month",
+      ],
+      ...project.nodes
+        .filter((n) => services[n.data.kind].billing === "llm")
+        .flatMap((n) =>
+          aiBreakdown(n, w, pricing.data!)
+            .rows.filter((r) => r.quantity > 0)
+            .map((r) => [
+              `${nodeLabel(n)} · ${r.action}`,
+              r.quantity,
+              r.unit,
+              r.price,
+              r.cost,
+            ]),
+        ),
       ["Pricing snapshot", pricing.data.checkedAt],
       ["Region", pricing.data.region],
       ["Monthly users", w.users],

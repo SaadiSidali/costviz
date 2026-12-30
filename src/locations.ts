@@ -17,9 +17,15 @@ export function canonicalZone(
 }
 export function zoneChoices(provider: Provider, region: string) {
   if (
-    ["OpenAI", "Anthropic", "Google AI", "DeepSeek", "Mistral", "xAI"].includes(
-      provider,
-    )
+    [
+      "OpenAI",
+      "Anthropic",
+      "Google AI",
+      "DeepSeek",
+      "Mistral",
+      "xAI",
+      "OpenRouter",
+    ].includes(provider)
   )
     return [
       {

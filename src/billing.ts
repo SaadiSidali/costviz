@@ -106,6 +106,16 @@ export function hostSizing(node: StackNode) {
 export function isPlanning(node: StackNode): boolean {
   const p = profileOf(node),
     plan = planOf(node.data.kind, p);
+  if (
+    services[node.data.kind].billing === "llm" &&
+    (["document", "vision", "image"].includes(
+      p.aiTask ??
+        (plan.rates.imageOutputToken !== undefined ? "image" : "chat"),
+    ) ||
+      node.data.config.aiOverheadPercent > 0 ||
+      (node.data.config.aiSearches > 0 && plan.rates.aiSearch === undefined))
+  )
+    return true;
   return (
     Object.keys(p.rates).length > 0 ||
     (["AWS", "Azure", "Google Cloud"].includes(p.provider) &&

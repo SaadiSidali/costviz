@@ -4,9 +4,9 @@ import type { Workload } from "./model";
 import { llmUsage } from "./llm";
 
 const labels = {
-  llmCalls: "LLM calls per user / month",
-  inputTokens: "Input tokens per call",
-  outputTokens: "Output tokens per call (incl. reasoning)",
+  llmCalls: "AI tasks per user / month",
+  inputTokens: "Prompt text tokens per model step",
+  outputTokens: "Text output tokens per step (incl. reasoning)",
   cacheReadPercent: "Input served from cache · %",
   cacheWritePercent: "Input written to cache · %",
 };
@@ -44,7 +44,7 @@ export default function LLMUsage({
       </div>
       <p className="config-caption">
         <strong>
-          {compact(u.calls)} calls · {compact(u.input)} input ·{" "}
+          {compact(u.calls)} base tasks · {compact(u.input)} input ·{" "}
           {compact(u.output)} output tokens / month
         </strong>
         <br />

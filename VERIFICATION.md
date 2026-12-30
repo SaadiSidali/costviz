@@ -2,6 +2,14 @@
 
 Checked locally on December 30, 2026.
 
+## Guided AI tasks, frontier additions and image billing
+
+- `npm test`: 91 tests pass. Six new cases retain all original model IDs/rates, verify the additional routed/frontier/image plans, action-ledger totals, retries, search/overhead, document/image input accounting, context thresholds, image output units, old-draft migration, malformed/unsupported tasks and ChatGPT seats independent of API traffic.
+- Additional data: 17 API choices in `public/ai-additions.json` (eight OpenRouter frontier routes, three Meta Llama routes, two direct text models and four image generators). The original 17 choices remain. ChatGPT subscription seats have Plus and clearly labelled editable Pro budgets. Model creator and billed route are distinguished.
+- Local browser task selection changed Google Gemini Hydrogen to Nano Banana 3 for image creation. Ten tasks with 1K images showed $0.4035/month; two steps and the 2K preset changed the budget to $1.143/month. The action ledger separately showed prompt text, text/thinking output and generated image tokens, matching the headline total. No billable inference or image generation was performed.
+- At 375 × 812 with reduced motion, the action ledger measured 295px wide with no horizontal overflow, native select/datalist menus or broken rendered images. Source links, per-task precision and planning-estimate labels were visible. This is browser emulation, not a physical-device or screen-reader check.
+- Images, document text and tool/search operations are cost assumptions, not predicted activity. OpenAI image sizes/quality require measured or calculator-derived token inputs. Unsupported media, actual provider invoice reconciliation and account-specific quotas remain unverified. Live Pages verification is intentionally omitted at the user's request.
+
 ## LLM provider costs
 
 - `npm test`: 85 tests pass. New cases verify uncached input/output, cache reads and short-TTL writes without double billing, per-node traffic shares, sensitivity ranges, inclusive long-context boundaries, overrides, identical comparison workloads, legacy migration, malformed token inputs and all 17 model/tier selections across six providers.

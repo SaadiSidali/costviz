@@ -32,6 +32,16 @@ export type ServiceConfig = {
   nodeHourly: number;
   scanGB: number;
   llmTrafficPercent: number;
+  aiSteps: number;
+  aiPages: number;
+  aiPageTokens: number;
+  aiInputImages: number;
+  aiImageInputTokens: number;
+  aiOutputImages: number;
+  aiImageOutputTokens: number;
+  aiSearches: number;
+  aiSearchPrice: number;
+  aiOverheadPercent: number;
 };
 export type StackNode = Node<
   {
@@ -137,6 +147,16 @@ export const configLimits: Record<
   nodeHourly: [0, 100, 0.0001],
   scanGB: [0, 1e9, 1],
   llmTrafficPercent: [0, 100, 1],
+  aiSteps: [1, 100, 1],
+  aiPages: [0, 10000, 1],
+  aiPageTokens: [0, 100000, 1],
+  aiInputImages: [0, 100, 1],
+  aiImageInputTokens: [0, 1000000, 1],
+  aiOutputImages: [0, 100, 1],
+  aiImageOutputTokens: [0, 1000000, 1],
+  aiSearches: [0, 100, 1],
+  aiSearchPrice: [0, 100, 0.001],
+  aiOverheadPercent: [0, 100, 0.1],
 };
 export const defaultLLMWorkload = {
   llmCalls: 10,
@@ -157,7 +177,20 @@ export const defaultWorkload: Workload = {
   uncertainty: 20,
   freeTier: true,
 };
+export const defaultAIConfig = {
+  aiSteps: 1,
+  aiPages: 1,
+  aiPageTokens: 500,
+  aiInputImages: 0,
+  aiImageInputTokens: 1000,
+  aiOutputImages: 1,
+  aiImageOutputTokens: 1120,
+  aiSearches: 0,
+  aiSearchPrice: 0.01,
+  aiOverheadPercent: 0,
+};
 export const defaultConfig: ServiceConfig = {
+  ...defaultAIConfig,
   ...defaultHostResources,
   memoryMB: 512,
   durationMs: 200,
@@ -506,11 +539,13 @@ export function parseProject(value: unknown): Project {
         raw === undefined
           ? key === "scanGB"
             ? defaultConfig.scanGB
-            : key === "llmTrafficPercent"
-              ? defaultConfig.llmTrafficPercent
-              : key === "vcpu" || key === "ramGB"
-                ? resources[key]
-                : undefined
+            : Object.hasOwn(defaultAIConfig, key)
+              ? defaultAIConfig[key as keyof typeof defaultAIConfig]
+              : key === "llmTrafficPercent"
+                ? defaultConfig.llmTrafficPercent
+                : key === "vcpu" || key === "ramGB"
+                  ? resources[key]
+                  : undefined
           : raw;
       if (
         typeof val !== "number" ||
@@ -673,6 +708,19 @@ export function parseProfile(kind: Kind, value: unknown): ServiceProfile {
     viewerDelivery: p.viewerDelivery,
     rates: {},
   } as ServiceProfile;
+  if (p.aiTask !== undefined) {
+    if (!["chat", "coding", "document", "vision", "image"].includes(p.aiTask))
+      throw Error("Saved AI task is invalid.");
+    const plan = planOf(kind, result);
+    if (
+      services[kind].billing !== "llm" ||
+      (p.aiTask === "image" && plan.rates.imageOutputToken === undefined) ||
+      (plan.rates.imageOutputToken !== undefined && p.aiTask !== "image") ||
+      (p.aiTask === "vision" && !plan.llm?.vision)
+    )
+      throw Error("Saved model does not support this AI task.");
+    result.aiTask = p.aiTask;
+  }
   if (p.standbyZone !== undefined) {
     if (typeof p.standbyZone !== "string" || p.standbyZone.length > 100)
       throw Error("Saved standby zone is invalid.");

@@ -1,5 +1,6 @@
 import referenceSnapshot from "../public/provider-pricing.json";
 import llmSnapshot from "../public/llm-pricing.json";
+import aiAdditions from "../public/ai-additions.json";
 export const pricingReviewDate = referenceSnapshot.checkedAt;
 export const hostingProviders = [
   "AWS",
@@ -18,6 +19,7 @@ export const providers = [
   "DeepSeek",
   "Mistral",
   "xAI",
+  "OpenRouter",
 ] as const;
 export type Provider = (typeof providers)[number];
 export const regions: Record<Provider, string[]> = {
@@ -34,6 +36,7 @@ export const regions: Record<Provider, string[]> = {
   DeepSeek: ["global"],
   Mistral: ["global"],
   xAI: ["global"],
+  OpenRouter: ["global"],
 };
 export const rateLabels = {
   monthly: "Base USD / month",
@@ -61,6 +64,10 @@ export const rateLabels = {
   outputToken: "USD / million output tokens (including reasoning)",
   cacheReadToken: "USD / million cached input tokens",
   cacheWriteToken: "USD / million cache-write input tokens",
+  imageInputToken: "USD / million image input tokens",
+  imageOutputToken: "USD / million generated image tokens",
+  aiSearch: "USD / search operation",
+  aiRequest: "USD / model request",
 };
 export type UnitRates = Record<keyof typeof rateLabels, number>;
 export type Plan = {
@@ -74,6 +81,11 @@ export type Plan = {
   minimumDiskGB?: number;
   llm?: {
     checkedAt: string;
+    source?: string;
+    creator?: string;
+    vision?: boolean;
+    contextTokens?: number;
+    imagePresets?: { label: string; tokens: number }[];
     longContext?: { fromInputTokens: number; rates: Partial<UnitRates> };
   };
   references?: Record<
@@ -106,6 +118,7 @@ type Billing =
   | "serverless"
   | "warehouse"
   | "llm"
+  | "seats"
   | "vpc";
 type Definition = {
   name: string;
@@ -204,6 +217,7 @@ const colors: Record<Provider, [string, string]> = {
   DeepSeek: ["#4266e8", "#edf1ff"],
   Mistral: ["#be631b", "#fff2e3"],
   xAI: ["#414456", "#eef0f5"],
+  OpenRouter: ["#5e5a9c", "#efedff"],
 };
 function service(
   name: string,
@@ -342,6 +356,41 @@ function llmPlans(provider: string): Plan[] {
     });
 }
 export const catalog = {
+  openrouter: service(
+    "OpenRouter · frontier & Meta Llama",
+    "OpenRouter",
+    "AI & LLM",
+    "openrouter",
+    "llm",
+    [],
+    "https://openrouter.ai/api/v1/models",
+  ),
+  llama: service(
+    "Meta Llama · hosted by OpenRouter",
+    "OpenRouter",
+    "AI & LLM",
+    "meta",
+    "llm",
+    [],
+    "https://openrouter.ai/meta-llama",
+  ),
+  chatgpt: service(
+    "ChatGPT subscriptions",
+    "OpenAI",
+    "AI & LLM",
+    "openai",
+    "seats",
+    [
+      plan(
+        "plus",
+        "Plus · USD monthly seat",
+        { monthly: 20 },
+        true,
+        "Consumer ChatGPT subscription, not API tokens. Usage caps and eligible credits vary. Taxes excluded; verify checkout.",
+      ),
+    ],
+    "https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus",
+  ),
   openai: service(
     "OpenAI API",
     "OpenAI",
@@ -1857,6 +1906,57 @@ export const catalog = {
 } satisfies Record<string, Definition>;
 export type ServiceId = keyof typeof catalog;
 export type Kind = ServiceId | "users";
+for (const e of aiAdditions.entries) {
+  const target = (catalog as Record<string, Definition>)[e.service];
+  if (
+    !target ||
+    target.billing !== "llm" ||
+    !/^https:\/\//.test(e.source) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(e.checkedAt) ||
+    target.plans.some((p) => p.id === e.id)
+  )
+    throw Error("Invalid additional AI model.");
+  for (const rates of [e.rates, e.longContext?.rates])
+    if (
+      rates &&
+      Object.entries(rates).some(
+        ([key, v]) =>
+          !Object.hasOwn(rateLabels, key) ||
+          typeof v !== "number" ||
+          !Number.isFinite(v) ||
+          v < 0,
+      )
+    )
+      throw Error("Invalid additional AI price.");
+  target.plans.push({
+    id: e.id,
+    name: e.name,
+    rates: e.rates,
+    published: true,
+    note: e.note,
+    llm: {
+      checkedAt: e.checkedAt,
+      source: e.source,
+      creator: e.creator,
+      vision: e.vision,
+      ...(e.contextTokens ? { contextTokens: e.contextTokens } : {}),
+      ...(e.longContext ? { longContext: e.longContext } : {}),
+      ...(e.imagePresets ? { imagePresets: e.imagePresets } : {}),
+    },
+  });
+}
+for (const kind of ["openai", "anthropic", "gemini"] as const)
+  for (const p of catalog[kind].plans) if (p.llm) p.llm.vision = true;
+for (const amount of [100, 200, 500])
+  catalog.chatgpt.plans.push(
+    plan(
+      `pro-${amount}`,
+      `Pro ${amount} · editable USD seat budget`,
+      { monthly: amount },
+      false,
+      "Planning USD budget for the Pro tier, not a verified local checkout quote. Country/currency/tax and included allowances differ. See https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers. API credits are not assumed.",
+    ),
+  );
 if (referenceSnapshot.currency !== "USD")
   throw Error("Provider price currency must be USD.");
 for (const entry of referenceSnapshot.entries) {
@@ -1961,6 +2061,7 @@ export type ServiceProfile = {
   zone: string;
   network: string;
   standbyZone?: string;
+  aiTask?: "chat" | "coding" | "document" | "vision" | "image";
   viewerDelivery: boolean;
   rates: Partial<UnitRates>;
 };
