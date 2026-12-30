@@ -68,7 +68,12 @@ import {
 } from "./model";
 import ServiceInspector from "./ServiceInspector";
 import Connections from "./Connections";
-import { defaultProfile, providers } from "./catalog";
+import { defaultProfile, providers, managementLabels } from "./catalog";
+import ManagementBadge from "./ManagementBadge";
+import TrafficEdge from "./TrafficEdge";
+import TrafficLegend from "./TrafficLegend";
+import { ingressLane } from "./route-appearance";
+import type { BidirectionalPattern } from "./route-appearance";
 import { nodeLabel } from "./billing";
 import { ServiceIcon } from "./ServiceIcon";
 import Comparison from "./Comparison";
@@ -126,7 +131,9 @@ function ServiceNode({ id, data, selected }: NodeProps<StackNode>) {
         <ServiceIcon kind={data.kind} />
         <div>
           <span className="node-provider">
-            {data.profile?.provider || s.provider}
+            {data.kind === "users"
+              ? "Audience"
+              : data.profile?.provider || s.provider}
           </span>
           <strong>{data.profile?.label || s.name}</strong>
         </div>
@@ -142,6 +149,7 @@ function ServiceNode({ id, data, selected }: NodeProps<StackNode>) {
         )}
       </div>
       <div className="node-detail">{data.detail}</div>
+      <ManagementBadge kind={data.kind} />
       <div className="node-footer">
         <span>
           <i style={{ background: s.color }} />
@@ -161,6 +169,7 @@ function ServiceNode({ id, data, selected }: NodeProps<StackNode>) {
   );
 }
 const nodeTypes = { service: ServiceNode };
+const edgeTypes = { traffic: TrafficEdge };
 function Modal({
   title,
   eyebrow,
@@ -277,6 +286,11 @@ export default function App() {
   >(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
+  const [animateTraffic, setAnimateTraffic] = useState(
+    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [twoWayPattern, setTwoWayPattern] =
+    useState<BidirectionalPattern>("meet");
   const [advanced, setAdvanced] = useState(false);
   const compactWorkspace = window.innerWidth < 900;
   const [tools, setTools] = useState({
@@ -385,15 +399,26 @@ export default function App() {
   );
   const edges = useMemo(
     () =>
-      project.edges.map((e) => ({
-        ...e,
-        label: result?.routes.find((r) => r.id === e.id)?.total
-          ? money(result.routes.find((r) => r.id === e.id)!.total) + " / mo"
-          : undefined,
-        style: { stroke: "#b2afcc", strokeWidth: 1.6 },
-        animated: false,
-      })),
-    [project.edges, result],
+      project.edges.map((e) => {
+        const traffic = result?.routes.find((r) => r.id === e.id);
+        return {
+          ...e,
+          type: "traffic",
+          ariaLabel: `${nodeLabel(project.nodes.find((n) => n.id === e.source)!)} to ${nodeLabel(project.nodes.find((n) => n.id === e.target)!)}. ${ingressLane(traffic, "forward").description} ${ingressLane(traffic, "return").description}`,
+          data: {
+            ...e.data,
+            connectionName: `${nodeLabel(project.nodes.find((n) => n.id === e.source)!)} → ${nodeLabel(project.nodes.find((n) => n.id === e.target)!)}`,
+            traffic,
+            animateTraffic,
+            twoWayPattern,
+            onInspect: () => {
+              setSelectedEdge(e.id);
+              openConnections();
+            },
+          },
+        };
+      }),
+    [project.edges, project.nodes, result, animateTraffic, twoWayPattern],
   );
   const w = project.workload;
   const selectedNode = project.nodes.find((n) => n.id === selected);
@@ -510,6 +535,10 @@ export default function App() {
           project.nodes.map((n) => ({
             id: n.id,
             kind: n.data.kind,
+            operatingModel:
+              n.data.kind === "users"
+                ? "Audience"
+                : managementLabels[services[n.data.kind].management],
             config: n.data.config,
             profile: n.data.profile,
           })),
@@ -534,7 +563,7 @@ export default function App() {
   ];
   const filteredIds = serviceIds.filter(
     (id) =>
-      `${services[id].name} ${services[id].provider} ${services[id].category}`
+      `${services[id].name} ${services[id].provider} ${services[id].category} ${managementLabels[services[id].management]}`
         .toLowerCase()
         .includes(search.toLowerCase()) &&
       (filter === "All services" || services[id].provider.includes(filter)),
@@ -669,10 +698,18 @@ export default function App() {
         services[kind].provider +
         " · " +
         services[kind].category +
+        " · " +
+        managementLabels[services[kind].management] +
         " · click canvas to place",
       icon: <ServiceIcon kind={kind} small />,
       keywords:
-        kind + " " + services[kind].category + " " + services[kind].provider,
+        kind +
+        " " +
+        services[kind].category +
+        " " +
+        services[kind].provider +
+        " " +
+        managementLabels[services[kind].management],
       run: () => beginPlacement(kind),
     })),
     {
@@ -788,6 +825,7 @@ export default function App() {
               nodes={nodes}
               edges={edges}
               nodeTypes={nodeTypes}
+              edgeTypes={edgeTypes}
               onNodesChange={(changes) =>
                 setProject((p) => {
                   const nextNodes = applyNodeChanges(changes, p.nodes);
@@ -874,7 +912,9 @@ export default function App() {
             >
               <Scene3D
                 nodes={nodes}
-                edges={project.edges}
+                edges={edges}
+                animateTraffic={animateTraffic}
+                twoWayPattern={twoWayPattern}
                 resetKey={fitVersion}
                 onSelect={configure}
               />
@@ -1001,6 +1041,12 @@ export default function App() {
           <Maximize size={18} />
         </button>
       </nav>
+      <TrafficLegend
+        active={animateTraffic}
+        onToggle={() => setAnimateTraffic((active) => !active)}
+        pattern={twoWayPattern}
+        onPatternChange={setTwoWayPattern}
+      />
       <div className="workspace-footer">
         <span>
           <span className="local-dot" />
@@ -1079,6 +1125,7 @@ export default function App() {
                         <span>
                           <strong>{services[id].name}</strong>
                           <small>{serviceSubtitle(id)}</small>
+                          <ManagementBadge kind={id} />
                         </span>
                         {project.nodes.some((n) => n.data.kind === id) ? (
                           <Check size={14} className="added-check" />
@@ -1730,8 +1777,8 @@ export default function App() {
                 <li>
                   Free allowances are shared across repeated products within an
                   alternative. Workers Paid subscription fees and inclusions are
-                  shared. Explicit backend routes use marginal rates without
-                  account quotas.
+                  shared. Hetzner/Contabo paid traffic inclusions also apply;
+                  explicit route egress overrides use marginal rates.
                 </li>
               </ul>
             </section>

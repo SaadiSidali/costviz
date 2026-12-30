@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
 import { configLimits, money, services } from "./model";
 import type { CostItem, Rates, ServiceConfig, StackNode } from "./model";
-import { planOf, profileOf, providers, rateLabels, regions } from "./catalog";
+import {
+  planOf,
+  profileOf,
+  providers,
+  rateLabels,
+  regions,
+  managementDescriptions,
+} from "./catalog";
+import ManagementBadge from "./ManagementBadge";
 import type { ServiceProfile, UnitRates } from "./catalog";
 import { isPlanning, unitRates } from "./billing";
 
@@ -72,7 +80,7 @@ export default function ServiceInspector({
       ...node,
       data: { ...node.data, config: { ...node.data.config, [key]: value } },
     });
-  const r = rates ? unitRates(node, rates) : plan.rates;
+  const r = rates ? unitRates(node, rates) : { ...plan.rates, ...p.rates };
   const fields: (keyof ServiceConfig)[] =
     s.billing === "warehouse"
       ? ["diskGB", "scanGB"]
@@ -116,6 +124,17 @@ export default function ServiceInspector({
           ? "Editable planning estimate"
           : "Published reference + editable assumptions"}
       </span>
+      <div className="management-callout">
+        <ManagementBadge kind={node.data.kind} />
+        <p>{managementDescriptions[s.management]}</p>
+        {s.management === "self-hosted" && (
+          <p>
+            Each host budget adds capacity. If this application shares an
+            existing VM, set its host/disk rates to zero to avoid counting the
+            same machine twice.
+          </p>
+        )}
+      </div>
       <label className="config-field">
         <span>Instance name</span>
         <input
@@ -147,6 +166,21 @@ export default function ServiceInspector({
           Provider / project source ↗
         </a>
       </p>
+      {p.provider === "Hetzner" && (
+        <p className="config-caption">
+          Cloud traffic defaults use a European planning allowance. Update
+          included outbound GB and overage rates for US/Asia and your chosen
+          product. Incoming transfer is free; private endpoints and gateways may
+          still have processing charges.
+        </p>
+      )}
+      {p.provider === "Contabo" && (
+        <p className="config-caption">
+          Traffic is included in these planning budgets. Confirm regional
+          port-speed and fair-use terms. Your OS, application and database
+          operations remain self-hosted on VPS/VDS products.
+        </p>
+      )}
       <div className="deployment-fields">
         <label className="config-field">
           <span>Provider</span>
@@ -250,6 +284,15 @@ export default function ServiceInspector({
           />
         ))}
       </div>
+      {["Hetzner", "Contabo"].includes(p.provider) &&
+        s.billing === "host" &&
+        (r.monthly ?? 0) > 0 && (
+          <p className="config-caption">
+            The monthly base covers the selected capacity budget. Changing disk
+            GB does not upgrade that plan. Add a separate volume or edit the
+            unit prices for extra capacity.
+          </p>
+        )}
       {s.category === "Storage" &&
         ["s3", "r2", "object"].includes(s.billing) && (
           <label className="catalog-checkbox">

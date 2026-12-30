@@ -3,6 +3,8 @@ export const providers = [
   "Azure",
   "Google Cloud",
   "Cloudflare",
+  "Hetzner",
+  "Contabo",
   "Custom host",
 ] as const;
 export type Provider = (typeof providers)[number];
@@ -11,6 +13,8 @@ export const regions: Record<Provider, string[]> = {
   Azure: ["eastus", "westus2", "westeurope"],
   "Google Cloud": ["us-central1", "us-east1", "europe-west1"],
   Cloudflare: ["global"],
+  Hetzner: ["fsn1", "nbg1", "hel1", "ash", "hil", "sin"],
+  Contabo: ["EU", "US", "Singapore"],
   "Custom host": ["custom"],
 };
 export const rateLabels = {
@@ -71,6 +75,24 @@ type Definition = {
   plans: Plan[];
   source: string;
   movable?: boolean;
+  management: Management;
+};
+export type Management = "self-hosted" | "managed" | "hybrid" | "research";
+export const managementLabels: Record<Management, string> = {
+  "self-hosted": "Self-hosted",
+  managed: "Managed service",
+  hybrid: "Managed control plane",
+  research: "Architecture budget",
+};
+export const managementDescriptions: Record<Management, string> = {
+  "self-hosted":
+    "You operate the OS, application, patches and backups. Renting a VM or installing a database on it does not make the database managed.",
+  managed:
+    "The provider operates the service platform. You still manage your application, data, access policies and any backups outside the plan.",
+  hybrid:
+    "The provider operates the Kubernetes control plane. Worker capacity, workloads and their maintenance remain your responsibility unless separately covered.",
+  research:
+    "An architecture budget for a research system, not a purchasable managed service.",
 };
 const plan = (
   id: string,
@@ -104,6 +126,8 @@ const colors: Record<Provider, [string, string]> = {
   Azure: ["#087abc", "#e7f4ff"],
   "Google Cloud": ["#3879cc", "#edf3ff"],
   Cloudflare: ["#ce7431", "#fff0df"],
+  Hetzner: ["#b92336", "#fff0f2"],
+  Contabo: ["#24789b", "#eaf7fc"],
   "Custom host": ["#6260b5", "#efedff"],
 };
 function service(
@@ -115,6 +139,15 @@ function service(
   plans: Plan[],
   source: string,
   movable = false,
+  management: Management = name.includes("research")
+    ? "research"
+    : billing === "cluster"
+      ? "hybrid"
+      : movable ||
+          provider === "Custom host" ||
+          (billing === "host" && category === "Compute")
+        ? "self-hosted"
+        : "managed",
 ): Definition {
   return {
     name,
@@ -126,6 +159,7 @@ function service(
     plans,
     source,
     movable,
+    management,
     color: colors[provider][0],
     tint: colors[provider][1],
   };
@@ -188,7 +222,299 @@ const gatewayPlans = (hourly: number, processing: number): Plan[] => [
   plan("standard", "Standard", { hourly, processing }),
   plan("custom", "Custom / enterprise budget", { hourly, processing }),
 ];
+const hostingPlan = (
+  id: string,
+  name: string,
+  monthly: number,
+  rates: Partial<UnitRates> = {},
+  note = "Full-month USD planning budget, not a converted EUR quote. Included boot disk is in the base price; setup, tax, IPv4, licenses, backups and location surcharges need your own budget. You operate the OS and software.",
+) =>
+  plan(
+    id,
+    name,
+    { monthly, hourly: 0, storage: 0, ingress: 0, ...rates },
+    false,
+    note,
+  );
+const hetznerTraffic = { egress: 0.0012, freeEgress: 20000 };
 export const catalog = {
+  hetznercloud: service(
+    "Hetzner Cloud · shared x86",
+    "Hetzner",
+    "Compute",
+    "hetzner",
+    "host",
+    [
+      hostingPlan("small", "Cost-optimized · small budget", 5, hetznerTraffic),
+      hostingPlan(
+        "medium",
+        "Regular performance · medium budget",
+        10,
+        hetznerTraffic,
+      ),
+      hostingPlan(
+        "large",
+        "Regular performance · large budget",
+        20,
+        hetznerTraffic,
+      ),
+    ],
+    "https://www.hetzner.com/cloud/",
+  ),
+  hetznerarm: service(
+    "Hetzner Cloud · Arm",
+    "Hetzner",
+    "Compute",
+    "hetzner",
+    "host",
+    [
+      hostingPlan("small", "Shared Arm · small budget", 5, hetznerTraffic),
+      hostingPlan("medium", "Shared Arm · medium budget", 9, hetznerTraffic),
+    ],
+    "https://www.hetzner.com/cloud/",
+  ),
+  hetznerdedicatedcpu: service(
+    "Hetzner Cloud · dedicated vCPU",
+    "Hetzner",
+    "Compute",
+    "hetzner",
+    "host",
+    [
+      hostingPlan("small", "Dedicated vCPU · small budget", 16, hetznerTraffic),
+      hostingPlan(
+        "medium",
+        "Dedicated vCPU · medium budget",
+        32,
+        hetznerTraffic,
+      ),
+      hostingPlan("large", "Dedicated vCPU · large budget", 64, hetznerTraffic),
+    ],
+    "https://www.hetzner.com/cloud/",
+  ),
+  hetznerdedicated: service(
+    "Hetzner Dedicated Root Server",
+    "Hetzner",
+    "Compute",
+    "hetzner",
+    "host",
+    [
+      hostingPlan("amd", "AMD root server budget", 55, { egress: 0 }),
+      hostingPlan("intel", "Intel root server budget", 85, { egress: 0 }),
+    ],
+    "https://www.hetzner.com/dedicated-rootserver/",
+  ),
+  hetznermanaged: service(
+    "Hetzner Managed Server",
+    "Hetzner",
+    "Compute",
+    "hetzner",
+    "host",
+    [
+      hostingPlan(
+        "mc-entry",
+        "MC · entry managed budget",
+        45,
+        { egress: 0 },
+        "USD planning budget for provider-managed hosting/OS. Confirm supported applications, database scope, backups, setup fees and service terms; this is not a generic managed PostgreSQL SKU.",
+      ),
+      hostingPlan(
+        "mc-production",
+        "MC · production managed budget",
+        90,
+        { egress: 0 },
+        "USD planning budget for provider-managed hosting/OS. Confirm supported applications, database scope and service terms.",
+      ),
+    ],
+    "https://www.hetzner.com/managed-server/",
+    false,
+    "managed",
+  ),
+  hetznerobject: service(
+    "Hetzner Object Storage",
+    "Hetzner",
+    "Storage",
+    "hetzner",
+    "object",
+    [
+      plan(
+        "standard",
+        "S3-compatible · base + usage budget",
+        {
+          monthly: 6,
+          storage: 0.006,
+          freeStorage: 1000,
+          freeEgress: 1000,
+          egress: 0.0012,
+          ingress: 0,
+        },
+        false,
+        "USD planning rates. Base allowance is shared across this account's buckets: 1 TB storage and 1 TB outbound. TB-hours, currency, tax and exact overage units require your quote.",
+      ),
+    ],
+    "https://www.hetzner.com/storage/object-storage/",
+  ),
+  hetznerbox: service(
+    "Hetzner Storage Box",
+    "Hetzner",
+    "Storage",
+    "hetzner",
+    "host",
+    [
+      hostingPlan(
+        "bx11",
+        "BX11 · 1 TB capacity budget",
+        5,
+        { egress: 0 },
+        "Provider-operated backup storage, not a VM or S3 bucket. USD monthly capacity budget; no automatic upgrade when stored data exceeds the chosen tier.",
+      ),
+      hostingPlan(
+        "bx21",
+        "BX21 · 5 TB capacity budget",
+        15,
+        { egress: 0 },
+        "USD budget for provider-operated backup storage; selected capacity does not automatically scale.",
+      ),
+      hostingPlan(
+        "bx31",
+        "BX31 · 10 TB capacity budget",
+        30,
+        { egress: 0 },
+        "USD budget for provider-operated backup storage; selected capacity does not automatically scale.",
+      ),
+    ],
+    "https://www.hetzner.com/storage/storage-box/",
+  ),
+  hetznervolume: service(
+    "Hetzner Cloud Volume",
+    "Hetzner",
+    "Storage",
+    "hetzner",
+    "host",
+    [
+      plan("ssd", "SSD volume capacity budget", {
+        storage: 0.055,
+        ingress: 0,
+        egress: 0,
+      }),
+    ],
+    "https://www.hetzner.com/cloud/",
+  ),
+  hetznerlb: service(
+    "Hetzner Load Balancer",
+    "Hetzner",
+    "Networking",
+    "hetzner",
+    "network",
+    [
+      hostingPlan(
+        "lb11",
+        "LB11 budget",
+        6,
+        { egress: 0.0012, freeEgress: 20000 },
+        "USD planning budget for a provider-operated load balancer. Confirm included traffic, public IPv4 and location pricing.",
+      ),
+      hostingPlan(
+        "lb21",
+        "LB21 budget",
+        18,
+        { egress: 0.0012, freeEgress: 20000 },
+        "USD planning budget for a provider-operated load balancer. Confirm included traffic, public IPv4 and location pricing.",
+      ),
+    ],
+    "https://www.hetzner.com/cloud/",
+  ),
+  contabovps: service(
+    "Contabo Cloud VPS",
+    "Contabo",
+    "Compute",
+    "contabo",
+    "host",
+    [
+      hostingPlan("vps4", "Cloud VPS 4 budget", 7, { egress: 0 }),
+      hostingPlan("vps6", "Cloud VPS 6 budget", 10, { egress: 0 }),
+      hostingPlan("vps8", "Cloud VPS 8 budget", 18, { egress: 0 }),
+    ],
+    "https://contabo.com/en/vps/",
+  ),
+  contaboperformance: service(
+    "Contabo Performance VPS",
+    "Contabo",
+    "Compute",
+    "contabo",
+    "host",
+    [
+      hostingPlan("small", "Performance · small budget", 15, { egress: 0 }),
+      hostingPlan("medium", "Performance · medium budget", 30, { egress: 0 }),
+      hostingPlan("large", "Performance · large budget", 60, { egress: 0 }),
+    ],
+    "https://contabo.com/en/vps-performance/",
+  ),
+  contabovds: service(
+    "Contabo Cloud VDS",
+    "Contabo",
+    "Compute",
+    "contabo",
+    "host",
+    [
+      hostingPlan("s", "Cloud VDS S budget", 60, { egress: 0 }),
+      hostingPlan("m", "Cloud VDS M budget", 80, { egress: 0 }),
+      hostingPlan("l", "Cloud VDS L budget", 110, { egress: 0 }),
+    ],
+    "https://contabo.com/en/vps-dedicated/",
+  ),
+  contabodedicated: service(
+    "Contabo Dedicated Server",
+    "Contabo",
+    "Compute",
+    "contabo",
+    "host",
+    [
+      hostingPlan("entry", "Bare metal · entry budget", 100, { egress: 0 }),
+      hostingPlan("production", "Bare metal · production budget", 180, {
+        egress: 0,
+      }),
+    ],
+    "https://contabo.com/en/dedicated-servers/",
+  ),
+  contabostorage: service(
+    "Contabo Storage VPS",
+    "Contabo",
+    "Storage",
+    "contabo",
+    "host",
+    [
+      hostingPlan("small", "Storage VPS · small budget", 10, { egress: 0 }),
+      hostingPlan("large", "Storage VPS · large budget", 25, { egress: 0 }),
+    ],
+    "https://contabo.com/en/storage-vps/",
+    false,
+    "self-hosted",
+  ),
+  contaboobject: service(
+    "Contabo Object Storage",
+    "Contabo",
+    "Storage",
+    "contabo",
+    "object",
+    [
+      plan(
+        "capacity",
+        "S3-compatible · capacity budget",
+        {
+          storage: 0.012,
+          monthly: 3,
+          freeStorage: 250,
+          ingress: 0,
+          egress: 0,
+          read: 0,
+          write: 0,
+        },
+        false,
+        "USD capacity planning budget with an illustrative base tier and included capacity. The provider offers tiered storage with transfer included; edit the base, included GB and overage to match your actual tier. Existing Contabo customer account required. This is managed object storage, not a self-hosted S3 server.",
+      ),
+    ],
+    "https://contabo.com/en/object-storage/",
+  ),
   cloudwatch: service(
     "Amazon CloudWatch",
     "AWS",
@@ -1342,6 +1668,7 @@ export const services: Record<Kind, Definition> = {
     billing: "vpc",
     plans: [],
     source: "",
+    management: "managed",
   },
 };
 export type ServiceProfile = {

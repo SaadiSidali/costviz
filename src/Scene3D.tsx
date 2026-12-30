@@ -7,17 +7,30 @@ import { money, services } from "./model";
 import { nodeLabel } from "./billing";
 import type { Kind, StackNode } from "./model";
 import { ServiceIcon } from "./ServiceIcon";
+import ManagementBadge from "./ManagementBadge";
+import type { RouteEstimate } from "./network";
+import {
+  ingressColors,
+  connectionAppearance,
+  activityPattern,
+  activitySegments,
+} from "./route-appearance";
+import type { ActivityPattern, BidirectionalPattern } from "./route-appearance";
 
 export default function Scene3D({
   nodes,
   edges,
   resetKey,
   onSelect,
+  animateTraffic,
+  twoWayPattern,
 }: {
   nodes: StackNode[];
   edges: Edge[];
   resetKey: number;
   onSelect: (id: string) => void;
+  animateTraffic: boolean;
+  twoWayPattern: BidirectionalPattern;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const labels = useRef<(HTMLDivElement | null)[]>([]);
@@ -33,7 +46,17 @@ export default function Scene3D({
       x: n.position.x,
       y: n.position.y,
     })),
-    edges: edges.map((e) => ({ source: e.source, target: e.target })),
+    edges: edges.map((e) => {
+      const traffic = e.data?.traffic as RouteEstimate | undefined;
+      return {
+        source: e.source,
+        target: e.target,
+        internet: traffic?.internet ?? false,
+        ready: !!traffic,
+        status: connectionAppearance(traffic).status,
+        pattern: activityPattern(traffic, twoWayPattern),
+      };
+    }),
   });
   useEffect(() => {
     const element = host.current;
@@ -52,7 +75,14 @@ export default function Scene3D({
     setFailed(false);
     const architecture = JSON.parse(structure) as {
       nodes: { id: string; kind: Kind; x: number; y: number }[];
-      edges: { source: string; target: string }[];
+      edges: {
+        source: string;
+        target: string;
+        internet: boolean;
+        ready: boolean;
+        status: keyof typeof ingressColors;
+        pattern: ActivityPattern;
+      }[];
     };
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 1000);
@@ -142,6 +172,13 @@ export default function Scene3D({
       anchors.set(n.id, position);
       labelAnchors.push(position.clone().add(new THREE.Vector3(0, 1.45, 0)));
     }
+    const packets: {
+      mesh: THREE.Mesh;
+      curve: THREE.CatmullRomCurve3;
+      phase: number;
+      from: number;
+      to: number;
+    }[] = [];
     for (const edge of architecture.edges) {
       const from = anchors.get(edge.source),
         to = anchors.get(edge.target);
@@ -155,24 +192,59 @@ export default function Scene3D({
         new THREE.Vector3(mid, 0.17, end.z),
         end,
       ];
-      const curve = new THREE.CatmullRomCurve3(points, false, "centripetal");
-      const tube = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 36, 0.025, 6, false),
-        new THREE.MeshStandardMaterial({ color: "#b4a0ce", roughness: 0.5 }),
-      );
-      scene.add(tube);
-      const direction = end.clone().sub(points[2]).normalize();
-      if (direction.length() > 0)
+      const curve = new THREE.CatmullRomCurve3(points, false, "centripetal"),
+        color = ingressColors[edge.status];
+      if (edge.status === "paid") {
         scene.add(
-          new THREE.ArrowHelper(
-            direction,
-            end.clone().sub(direction.clone().multiplyScalar(0.3)),
-            0.3,
-            "#9b82bb",
-            0.16,
-            0.11,
+          new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 36, 0.028, 6, false),
+            new THREE.MeshStandardMaterial({ color, roughness: 0.5 }),
           ),
         );
+      } else {
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(curve.getPoints(120)),
+          new THREE.LineDashedMaterial({
+            color,
+            dashSize: 0.1,
+            gapSize: 0.11,
+          }),
+        );
+        line.computeLineDistances();
+        scene.add(line);
+      }
+      const tips =
+        edge.pattern === "forward"
+          ? [1]
+          : edge.pattern === "return"
+            ? [0]
+            : [0, 1];
+      for (const end of tips) {
+        const tip = curve.getPointAt(end),
+          tangent = curve.getTangentAt(end).multiplyScalar(end === 0 ? -1 : 1);
+        scene.add(
+          new THREE.ArrowHelper(
+            tangent,
+            tip.clone().sub(tangent.clone().multiplyScalar(0.25)),
+            0.25,
+            color,
+            0.13,
+            0.09,
+          ),
+        );
+      }
+      if (edge.ready)
+        for (const [from, to] of activitySegments(edge.pattern))
+          for (let index = 0; index < 3; index++) {
+            const mesh = new THREE.Mesh(
+              new THREE.SphereGeometry(0.065, 10, 8),
+              new THREE.MeshBasicMaterial({
+                color: edge.internet ? "white" : "#bcebdc",
+              }),
+            );
+            scene.add(mesh);
+            packets.push({ mesh, curve, phase: index / 3, from, to });
+          }
     }
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = false;
@@ -193,6 +265,35 @@ export default function Scene3D({
         label.style.display = p.z > 1 || p.z < -1 ? "none" : "grid";
       });
     }
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    function tick(time: number) {
+      packets.forEach((packet) =>
+        packet.mesh.position.copy(
+          packet.curve.getPointAt(
+            packet.from +
+              (packet.to - packet.from) *
+                ((time / (7000 * Math.abs(packet.to - packet.from)) +
+                  packet.phase) %
+                  1),
+          ),
+        ),
+      );
+      render();
+      frame = requestAnimationFrame(tick);
+    }
+    function activity() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      const active =
+        animateTraffic && !reducedMotion.matches && packets.length > 0;
+      packets.forEach((packet) => {
+        packet.mesh.visible = active;
+      });
+      if (active) frame = requestAnimationFrame(tick);
+      render();
+    }
+    reducedMotion.addEventListener("change", activity);
     function resize() {
       if (!element) return;
       const width = element.clientWidth,
@@ -229,6 +330,7 @@ export default function Scene3D({
     }
     function lost(e: Event) {
       e.preventDefault();
+      cancelAnimationFrame(frame);
       renderer.domElement.style.display = "none";
       setFailed(true);
     }
@@ -241,7 +343,10 @@ export default function Scene3D({
     );
     renderer.domElement.setAttribute("role", "img");
     resize();
+    activity();
     return () => {
+      cancelAnimationFrame(frame);
+      reducedMotion.removeEventListener("change", activity);
       observer.disconnect();
       controls.removeEventListener("change", render);
       controls.dispose();
@@ -265,7 +370,7 @@ export default function Scene3D({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [structure, resetKey, attempt]);
+  }, [structure, resetKey, attempt, animateTraffic]);
 
   return (
     <div className={`scene3d ${failed ? "failed" : ""}`} ref={host}>
@@ -295,6 +400,7 @@ export default function Scene3D({
           >
             <ServiceIcon kind={n.data.kind} small />
             <strong>{nodeLabel(n)}</strong>
+            <ManagementBadge kind={n.data.kind} />
             <span>
               {n.data.kind === "users"
                 ? n.data.detail?.split(" people")[0] + " people"

@@ -1,4 +1,4 @@
-import { planOf, profileOf, services } from "./catalog";
+import { planOf, profileOf, services, regions } from "./catalog";
 import type { UnitRates } from "./catalog";
 import type { Rates, StackNode } from "./model";
 
@@ -79,14 +79,7 @@ export function isPlanning(node: StackNode): boolean {
     (plan?.legacy
       ? ["postgres", "eks"].includes(node.data.kind)
       : !plan?.published) ||
-    p.region !==
-      {
-        AWS: "us-east-1",
-        Azure: "eastus",
-        "Google Cloud": "us-central1",
-        Cloudflare: "global",
-        "Custom host": "custom",
-      }[p.provider]
+    p.region !== regions[p.provider][0]
   );
 }
 export function nodeLabel(node: StackNode): string {

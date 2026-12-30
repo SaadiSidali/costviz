@@ -2,6 +2,17 @@
 
 Checked locally on December 30, 2026.
 
+## Hetzner, Contabo and directional ingress
+
+- `npm test`: 55 tests pass. TypeScript and the `/costviz/` production build pass. The production preview loads all 64 distinct SVGs with no broken images or browser errors/warnings and retains the $155.28 starter estimate. Vite's existing large-chunk warning remains.
+- The catalogue now has 113 entries, adding 15 Hetzner/Contabo families and actual local provider artwork. Operating-model badges appear in the library, nodes, inspector, comparison, 3D labels and CSV configuration exports. PostgreSQL deployed to either provider stays self-hosted; managed hosting, storage and control planes have distinct labels.
+- Model coverage includes monthly replica budgets, included boot-disk assumptions, shared object-storage base fees/capacity, outbound quota shared across routes, viewer/backend quota consumption, explicit marginal-rate overrides, internal/provider-zone transfer and gateway internet detection. Existing model tests and all selectable-plan round-trips remain in the suite.
+- Browser checks verified one visible connector per route: four routes produced four visible path elements. Free/paid directional fees remain in the inspector, including a $30.00/month return-ingress override. A single amber connector marks any paid direction; dotted teal marks both directions free. Zero-traffic paid rates remain marked paid.
+- The bidirectional “meet” pattern used the same SVG path with opposing 0 → 0.5 and 1 → 0.5 segments. Their measured positions were within one screen pixel of the expected path positions. The “spread” control changed them to 0.5 → 0 and 0.5 → 1. One-way segments are covered by unit tests. Labels sit off the line.
+- White internet dots and teal private dots animate on the single connector. Pause removed activity. The 3D view rendered the same single-path pattern, ownership labels and active particles without WebGL errors; pausing stopped its animation render loop.
+- Mobile 375 × 812 emulation with reduced motion had no horizontal overflow, no visible activity dots and no broken images. Physical-device checks and live provider invoice reconciliation are not included.
+- Prices remain editable USD planning budgets, with provider references and capacity/region limitations in `docs/providers-and-traffic.md`. Pages deployment remains manual.
+
 ## Expanded catalogue and provider networking
 
 - `npm test`: 40 tests pass. The catalogue test exercises all 98 entries and 244 selectable plans/budgets, their local icon paths, JSON round-trips and finite totals. Existing pricing examples still pass.

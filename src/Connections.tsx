@@ -4,6 +4,7 @@ import { nodeLabel } from "./billing";
 import { defaultRoute, routeOf } from "./network";
 import type { RouteConfig } from "./network";
 import { NumberField } from "./ServiceInspector";
+import { ingressLane } from "./route-appearance";
 
 export default function Connections({
   project,
@@ -103,8 +104,10 @@ export default function Connections({
       </form>
       <div className="network-summary">
         <strong>
-          {money(result?.routes.reduce((sum, r) => sum + r.total, 0) ?? 0)} /
-          month
+          {result
+            ? money(result.routes.reduce((sum, r) => sum + r.total, 0))
+            : "Awaiting prices"}{" "}
+          / month
         </strong>
         <span>Additional transfer & processing</span>
       </div>
@@ -112,7 +115,9 @@ export default function Connections({
         US reference marginal transfer rates are editable estimates. Internet
         ingress is normally free; private endpoints and gateways may charge for
         processing in both directions. VPCs do not waive cross-zone or
-        cross-region charges. Route traffic varies with your usage scenario.
+        cross-region charges. Hetzner/Contabo paid traffic inclusions are
+        applied before overage; explicit egress overrides use flat marginal
+        rates. Route traffic varies with your usage scenario.
       </p>
       {project.edges.length === 0 && (
         <p>No connections yet. Draw one on the canvas or use the form above.</p>
@@ -133,6 +138,77 @@ export default function Connections({
             <span className="pricing-status planning">
               {r?.classification ?? "Planning estimate"}
             </span>
+            <div className="route-ingress-cards">
+              {(["forward", "return"] as const).map((direction) => {
+                const lane = ingressLane(r, direction),
+                  forward = direction === "forward";
+                return (
+                  <div key={direction}>
+                    <strong>
+                      {forward ? "→ Forward ingress" : "← Return ingress"}
+                    </strong>
+                    <span
+                      className={`ingress-state ingress-state-${lane.status}`}
+                    >
+                      {lane.status === "paid"
+                        ? "Paid ingress"
+                        : lane.status === "free"
+                          ? "Free ingress"
+                          : "Awaiting prices"}
+                    </span>
+                    <small>
+                      Toward {label(forward ? edge.target : edge.source)}
+                    </small>
+                    <strong>
+                      {r
+                        ? money(
+                            (forward ? r?.forwardIngress : r?.returnIngress) ??
+                              0,
+                          )
+                        : "—"}{" "}
+                      / month
+                    </strong>
+                    <small>
+                      Egress:{" "}
+                      {r
+                        ? money(
+                            (forward ? r?.forwardEgress : r?.returnEgress) ?? 0,
+                          )
+                        : "—"}{" "}
+                      / month
+                    </small>
+                  </div>
+                );
+              })}
+            </div>
+            {c.via && (
+              <p className="config-caption">
+                Directional ingress includes any incoming-transfer fees along
+                the gateway legs. Processing is listed separately.
+              </p>
+            )}
+            <p className="config-caption">
+              {r?.internet
+                ? "Internet path · white activity dots"
+                : "Private / provider-internal path · teal activity dots"}
+              . One connector links the services. Solid amber means some ingress
+              is paid; dotted teal means ingress is free in both directions.
+              Egress and processing are separate.
+            </p>
+            <p className="config-caption">
+              Activity follows configured forward/return traffic. One-way dots
+              travel end to end; two-way dots meet at the center or spread from
+              it, selected in Route key. With zero configured GB, the line shows
+              schematic forward activity.
+            </p>
+            {!!r?.includedEgressGB && (
+              <p className="config-caption">
+                {r.includedEgressGB.toLocaleString("en-US", {
+                  maximumFractionDigits: 1,
+                })}{" "}
+                outgoing GB covered by the paid plan's included traffic.
+              </p>
+            )}
             <label className="config-field">
               <span>Connection route</span>
               <select

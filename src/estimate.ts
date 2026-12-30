@@ -262,18 +262,52 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
           storage = c.nodeCount * c.diskGB * (r.storage ?? 0);
           break;
         case "host":
-          compute += 730 * c.nodeCount * (r.hourly ?? 0);
+          compute = c.nodeCount * ((r.monthly ?? 0) + 730 * (r.hourly ?? 0));
           storage = c.nodeCount * c.diskGB * (r.storage ?? 0);
           break;
         case "object": {
           const isBucket = s.category === "Storage";
           const count = isBucket ? reads : downloads;
-          storage = isBucket ? storedGB * (r.storage ?? 0) : 0;
+          if (isBucket) {
+            const key = `bucket:${kind}:${p.provider}`;
+            compute = Math.max(
+              0,
+              (r.monthly ?? 0) - (subscriptions.get(key) ?? 0),
+            );
+            subscriptions.set(
+              key,
+              Math.max(r.monthly ?? 0, subscriptions.get(key) ?? 0),
+            );
+          }
+          storage = isBucket
+            ? over(
+                storedGB,
+                allowances(
+                  `${kind}-storage`,
+                  p.provider,
+                  r.freeStorage,
+                  storedGB,
+                  true,
+                ),
+              ) * (r.storage ?? 0)
+            : 0;
           requests =
             (count / 1e6) * ((r.read ?? 0) + (r.request ?? 0)) +
             ((isBucket ? writes : 0) / 1e6) * (r.write ?? 0);
           const delivery = (count * w.fileMB) / 1024;
-          bandwidth = delivery * ((r.egress ?? 0) + (r.processing ?? 0));
+          bandwidth =
+            over(
+              delivery,
+              allowances(
+                `${kind}-delivery`,
+                p.provider,
+                r.freeEgress,
+                delivery,
+                true,
+              ),
+            ) *
+              (r.egress ?? 0) +
+            delivery * (r.processing ?? 0);
           break;
         }
         case "requests":
@@ -298,7 +332,7 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
           compute += 730 * c.nodeCount * (r.hourly ?? 0);
           break;
         case "network":
-          compute += 730 * c.nodeCount * (r.hourly ?? 0);
+          compute = c.nodeCount * ((r.monthly ?? 0) + 730 * (r.hourly ?? 0));
           break;
         case "vpc":
           break;
@@ -333,13 +367,11 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
     };
     charge(
       source?.id ?? target?.id ?? "",
-      route.forwardGB * route.egressRate +
-        route.returnGB * route.returnIngressRate,
+      route.forwardEgress + route.returnIngress,
     );
     charge(
       target?.id ?? source?.id ?? "",
-      route.forwardGB * route.ingressRate +
-        route.returnGB * route.returnEgressRate,
+      route.forwardIngress + route.returnEgress,
     );
     for (const id of new Set([route.source, route.target, route.via])) {
       const node = nodes.find((n) => n.id === id);

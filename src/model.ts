@@ -240,23 +240,18 @@ export type DeliveryPreset =
   | "s3-direct"
   | "r2"
   | "azureblob"
-  | "gcs";
+  | "gcs"
+  | "hetznerobject"
+  | "contaboobject";
 export function makeDeliveryProject(preset: DeliveryPreset): Project {
   const project = makeProject("blank");
+  const bucket = preset === "s3-cdn" || preset === "s3-direct" ? "s3" : preset;
   project.name =
     preset === "s3-cdn"
       ? "S3 + CloudFront"
       : preset === "s3-direct"
         ? "Direct S3"
-        : preset === "azureblob"
-          ? "Azure Blob Storage"
-          : preset === "gcs"
-            ? "Google Cloud Storage"
-            : "Cloudflare R2";
-  const bucket =
-    preset === "azureblob" || preset === "gcs" || preset === "r2"
-      ? preset
-      : "s3";
+        : services[bucket].name;
   project.nodes.push(makeNode(bucket, { x: 580, y: 155 }));
   if (preset === "s3-cdn") {
     project.nodes.push(makeNode("cloudfront", { x: 295, y: 155 }));

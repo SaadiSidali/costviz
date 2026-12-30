@@ -29,6 +29,12 @@ export type RouteEstimate = {
   egress: number;
   ingress: number;
   processing: number;
+  forwardEgress: number;
+  forwardIngress: number;
+  returnEgress: number;
+  returnIngress: number;
+  includedEgressGB: number;
+  internet: boolean;
   total: number;
   egressRate: number;
   ingressRate: number;
@@ -52,6 +58,10 @@ function internetOut(node: StackNode): number {
     case "Google Cloud":
       return 0.12;
     case "Cloudflare":
+      return 0;
+    case "Hetzner":
+      return 0.0012;
+    case "Contabo":
       return 0;
     default:
       return 0.09;
@@ -85,6 +95,25 @@ function transfer(
     };
   if (a.provider !== b.provider)
     return { out: egress, incoming: ingress, classification: "Cross-provider" };
+  if (a.provider === "Contabo" || a.provider === "Hetzner") {
+    const sameZone =
+      a.provider === "Contabo"
+        ? a.region === b.region
+        : (["fsn1", "nbg1", "hel1"].includes(a.region) &&
+            ["fsn1", "nbg1", "hel1"].includes(b.region)) ||
+          a.region === b.region;
+    if (sameZone || mode === "private")
+      return {
+        out: 0,
+        incoming: ingress,
+        classification: `${a.provider} · internal transfer`,
+      };
+    return {
+      out: egress,
+      incoming: ingress,
+      classification: `${a.provider} · cross-network-zone`,
+    };
+  }
   if (a.provider === "Azure" && a.region === b.region) {
     if (mode === "private" && a.network !== b.network)
       return {
@@ -137,6 +166,49 @@ export function networkEstimates(
   rates: Rates,
   factor = 1,
 ): RouteEstimate[] {
+  const remainingEgress = new Map<string, number>();
+  const viewerBuckets = project.nodes.filter(
+    (n) =>
+      services[n.data.kind].category === "Storage" &&
+      ["s3", "r2", "object"].includes(services[n.data.kind].billing) &&
+      profileOf(n).viewerDelivery,
+  );
+  const viewerGB =
+    (((project.workload.users *
+      project.workload.downloads *
+      project.workload.fileMB) /
+      1024) *
+      factor) /
+    Math.max(1, viewerBuckets.length);
+  const outgoing = (node: StackNode, gb: number, rate: number) => {
+    const p = profileOf(node),
+      r = unitRates(node, rates);
+    if (
+      !["Hetzner", "Contabo"].includes(p.provider) ||
+      !r.freeEgress ||
+      rate === 0
+    )
+      return { cost: gb * rate, included: 0 };
+    const capacity =
+      r.freeEgress *
+      (services[node.data.kind].billing === "host" ||
+      services[node.data.kind].billing === "network"
+        ? node.data.config.nodeCount
+        : 1);
+    const isBucket =
+      services[node.data.kind].billing === "object" &&
+      services[node.data.kind].category === "Storage";
+    const key = isBucket ? `bucket:${node.data.kind}:${p.provider}` : node.id;
+    const consumedByViewers = isBucket
+      ? viewerGB *
+        viewerBuckets.filter((b) => b.data.kind === node.data.kind).length
+      : 0;
+    const left =
+      remainingEgress.get(key) ?? Math.max(0, capacity - consumedByViewers);
+    const included = Math.min(gb, left);
+    remainingEgress.set(key, left - included);
+    return { cost: (gb - included) * rate, included };
+  };
   return project.edges.map((edge) => {
     const from = project.nodes.find((n) => n.id === edge.source)!;
     const to = project.nodes.find((n) => n.id === edge.target)!;
@@ -171,8 +243,46 @@ export function networkEstimates(
       ingressRate = c.ingressRate ?? f.incoming;
     const returnEgressRate = c.returnEgressRate ?? r.out,
       returnIngressRate = c.returnIngressRate ?? r.incoming;
-    const egress = forwardGB * egressRate + returnGB * returnEgressRate;
-    const ingress = forwardGB * ingressRate + returnGB * returnIngressRate;
+    const outForward =
+      c.egressRate !== undefined
+        ? { cost: forwardGB * egressRate, included: 0 }
+        : legs.reduce(
+            (sum, leg, index) => {
+              const usage = outgoing(
+                index === 0 ? from : gateway!,
+                forwardGB,
+                leg.out,
+              );
+              return {
+                cost: sum.cost + usage.cost,
+                included: sum.included + usage.included,
+              };
+            },
+            { cost: 0, included: 0 },
+          );
+    const outReturn =
+      c.returnEgressRate !== undefined
+        ? { cost: returnGB * returnEgressRate, included: 0 }
+        : back.reduce(
+            (sum, leg, index) => {
+              const usage = outgoing(
+                index === 0 ? to : gateway!,
+                returnGB,
+                leg.out,
+              );
+              return {
+                cost: sum.cost + usage.cost,
+                included: sum.included + usage.included,
+              };
+            },
+            { cost: 0, included: 0 },
+          );
+    const forwardEgress = outForward.cost,
+      returnEgress = outReturn.cost;
+    const forwardIngress = forwardGB * ingressRate,
+      returnIngress = returnGB * returnIngressRate;
+    const egress = forwardEgress + returnEgress;
+    const ingress = forwardIngress + returnIngress;
     // Endpoint processing is charged once when the selected gateway is also an endpoint.
     const processingNodes = [...new Set([from.id, to.id, c.via])]
       .map((id) => project.nodes.find((n) => n.id === id))
@@ -196,15 +306,52 @@ export function networkEstimates(
       egress,
       ingress,
       processing,
+      forwardEgress,
+      forwardIngress,
+      returnEgress,
+      returnIngress,
+      includedEgressGB: outForward.included + outReturn.included,
+      internet: gateway
+        ? isInternetRoute(from, gateway, c.mode) ||
+          isInternetRoute(gateway, to, c.mode)
+        : isInternetRoute(from, to, c.mode),
       total: egress + ingress + processing,
       egressRate,
       ingressRate,
       returnEgressRate,
       returnIngressRate,
       via: c.via,
-      note: "Editable marginal planning rates; no account-level transfer allowances. Both directions are billed independently. Gateway base fees are included once in the service total.",
+      note: "Both directions are billed independently. Hetzner/Contabo paid traffic inclusions are shared across this resource's routes; explicit egress-rate overrides use marginal pricing. Other backend routes have no account-level transfer allowances. Gateway base fees are included once in the service total.",
     };
   });
+}
+export function isInternetRoute(
+  from: StackNode,
+  to: StackNode,
+  mode: RouteConfig["mode"],
+): boolean {
+  if (from.data.kind === "users" || to.data.kind === "users") return true;
+  if (mode === "private") return false;
+  if (mode === "public") return true;
+  const a = profileOf(from),
+    b = profileOf(to);
+  if (
+    a.provider === b.provider &&
+    ["Hetzner", "Contabo"].includes(a.provider)
+  ) {
+    const zone = (region: string) =>
+      a.provider === "Hetzner" && ["fsn1", "nbg1", "hel1"].includes(region)
+        ? "eu"
+        : region;
+    if (zone(a.region) !== zone(b.region)) return true;
+  }
+  return (
+    a.provider !== b.provider ||
+    !a.network ||
+    a.network !== b.network ||
+    ["cloudfront", "frontdoor", "cloudcdn", "cfcdn"].includes(from.data.kind) ||
+    ["cloudfront", "frontdoor", "cloudcdn", "cfcdn"].includes(to.data.kind)
+  );
 }
 export function parseRoute(
   value: unknown,

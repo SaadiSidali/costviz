@@ -23,6 +23,8 @@ import {
 import type { Project, Rates, SavedComparison } from "./model";
 import { nodeLabel } from "./billing";
 import { ServiceIcon } from "./ServiceIcon";
+import ManagementBadge from "./ManagementBadge";
+import { managementLabels, services } from "./catalog";
 
 const COMPARISONS_KEY = "costviz:comparisons:v1";
 const categoryRows = [
@@ -109,6 +111,16 @@ export default function Comparison({
         id: "gcs",
         project: makeDeliveryProject("gcs"),
         description: "Storage & delivery · Google regional planning estimate",
+      },
+      {
+        id: "hetznerobject",
+        project: makeDeliveryProject("hetznerobject"),
+        description: "Managed storage · base + included usage planning budget",
+      },
+      {
+        id: "contaboobject",
+        project: makeDeliveryProject("contaboobject"),
+        description: "Managed storage · transfer-included planning budget",
       },
       {
         id: "aws",
@@ -217,6 +229,10 @@ export default function Comparison({
         JSON.stringify(
           first.project.nodes.map((n) => ({
             service: n.data.kind,
+            operatingModel:
+              n.data.kind === "users"
+                ? "Audience"
+                : managementLabels[services[n.data.kind].management],
             config: n.data.config,
             instance: n.id,
             deployment: n.data.profile,
@@ -225,6 +241,10 @@ export default function Comparison({
         JSON.stringify(
           second.project.nodes.map((n) => ({
             service: n.data.kind,
+            operatingModel:
+              n.data.kind === "users"
+                ? "Audience"
+                : managementLabels[services[n.data.kind].management],
             config: n.data.config,
             instance: n.id,
             deployment: n.data.profile,
@@ -349,14 +369,14 @@ export default function Comparison({
                   }
                 >
                   <optgroup label="Storage & delivery">
-                    {options.slice(0, 5).map((o) => (
+                    {options.slice(0, 7).map((o) => (
                       <option key={o.id} value={o.id}>
                         {o.project.name}
                       </option>
                     ))}
                   </optgroup>
                   <optgroup label="Full stacks">
-                    {options.slice(5, 8).map((o) => (
+                    {options.slice(7, 10).map((o) => (
                       <option key={o.id} value={o.id}>
                         {o.project.name}
                       </option>
@@ -429,7 +449,10 @@ export default function Comparison({
                   {ids.map((id) => (
                     <div key={id}>
                       <ServiceIcon kind={findNode(id).data.kind} small />
-                      <span>{nodeLabel(findNode(id))}</span>
+                      <span className="comparison-instance-info">
+                        {nodeLabel(findNode(id))}
+                        <ManagementBadge kind={findNode(id).data.kind} />
+                      </span>
                       <strong>
                         {item
                           ? money(
