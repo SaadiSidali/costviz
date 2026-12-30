@@ -51,7 +51,7 @@ The stack-name header, service search, command search and the existing reusable 
 
 ## Picker behavior
 
-- Render menus outside scrollable panels so they are not clipped. Bound them to the viewport and open above the trigger when that fits better.
+- Render menus outside scrollable panels so they are not clipped. Inside a native modal, portal the menu into its dialog so it remains in the accessible, interactive top layer; otherwise use the document body. Bound menus to the viewport and open above the trigger when that fits better.
 - Arrow keys and Home/End navigate, type-ahead jumps to a choice, Enter/Space commits, Escape cancels, and Tab closes and continues normal focus navigation. Pointer selection returns focus to the trigger.
 - Merely inspecting a menu, cancelling it, or confirming the current plan must preserve saved values and custom prices.
 - Custom text commits on blur or Enter. Escape restores the previous value. Required text cannot be saved empty; only private-network names intentionally permit empty values.
@@ -59,6 +59,8 @@ The stack-name header, service search, command search and the existing reusable 
 - Private network suggestions come from relevant network nodes in the same provider and region. An empty network means public routing; matching names alone never waive provider, zone, region, gateway or transfer charges.
 
 ## Decision support and pricing
+
+- System design starters reuse the template modal, shared problem/provider pickers and selectable cards. Show three deployment tiers with a provider choice for the managed tier, using the same initial workload for every alternative. Monthly previews use the existing estimator. Keep source links, a dated free-content review, problem-specific constraints and upgrade guidance visible; explain shared VPS billing and scale limits. Loading remains explicit and replaces the canvas/workload; keep the download and load actions reachable while scrolling. Include all variants in stack comparison without replacing older choices.
 
 - Explain when to use managed, self-hosted and managed-control-plane services, including what maintenance remains the user's responsibility. Filtering an operating model does not convert existing services.
 - Show plan capacities, base budgets and useful trade-offs in the picker. Keep full source/operating notes available in the inspector.

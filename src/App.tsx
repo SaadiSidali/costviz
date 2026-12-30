@@ -92,6 +92,7 @@ import type { BidirectionalPattern } from "./route-appearance";
 import { nodeLabel } from "./billing";
 import { ServiceIcon } from "./ServiceIcon";
 import Comparison from "./Comparison";
+import ProblemTemplates from "./ProblemTemplates";
 import FloatingPanel from "./FloatingPanel";
 import CommandMenu from "./CommandMenu";
 import type { WorkspaceCommand } from "./CommandMenu";
@@ -328,9 +329,7 @@ export default function App() {
   const cursor = useRef<Point | null>(null);
   const ghost = useRef<HTMLDivElement>(null);
   const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
-  const [pendingTemplate, setPendingTemplate] = useState<
-    "aws" | "edge" | "kubernetes" | "blank" | null
-  >(null);
+  const [pendingTemplate, setPendingTemplate] = useState<Project | null>(null);
   const [fitVersion, setFitVersion] = useState(0);
   const canvasRef = useRef<HTMLDivElement>(null);
   const flow = useReactFlow<StackNode>();
@@ -520,7 +519,7 @@ export default function App() {
   }
   function applyTemplate() {
     if (!pendingTemplate) return;
-    setProject(makeProject(pendingTemplate));
+    setProject(pendingTemplate);
     setPendingTemplate(null);
     setPanel(null);
     setSelected(null);
@@ -827,7 +826,7 @@ export default function App() {
     {
       id: "templates",
       label: "Use a starter template",
-      description: "AWS, Cloudflare edge, Kubernetes, or a blank stack",
+      description: "16 system design problems · VPS, hybrid and managed clouds; general starters",
       icon: <LayoutGrid size={19} />,
       run: () => setPanel("templates"),
     },
@@ -1765,10 +1764,13 @@ export default function App() {
           }}
           wide
         >
+          <div className="template-scroll">
           <p className="modal-description">
             Pick a starting point, then make it your own. Loading a template
             replaces your current canvas; download its JSON to keep a copy.
           </p>
+          <ProblemTemplates selected={pendingTemplate?.name} onChoose={setPendingTemplate} rates={pricing.data} />
+          <h3>General starters</h3>
           <div className="template-grid">
             {(
               [
@@ -1805,9 +1807,9 @@ export default function App() {
             ).map((t) => (
               <button
                 key={t.id}
-                className={`template-card ${pendingTemplate === t.id ? "chosen" : ""}`}
-                onClick={() => setPendingTemplate(t.id)}
-                aria-pressed={pendingTemplate === t.id}
+                className={`template-card ${pendingTemplate?.name === makeProject(t.id).name ? "chosen" : ""}`}
+                onClick={() => setPendingTemplate(makeProject(t.id))}
+                aria-pressed={pendingTemplate?.name === makeProject(t.id).name}
               >
                 <span className="template-icons">
                   {t.icons.map((id) => (
@@ -1818,8 +1820,8 @@ export default function App() {
                 <strong>{t.title}</strong>
                 <p>{t.description}</p>
                 <span className="template-select">
-                  {pendingTemplate === t.id ? "Selected" : "Choose template"}
-                  {pendingTemplate === t.id ? (
+                  {pendingTemplate?.name === makeProject(t.id).name ? "Selected" : "Choose template"}
+                  {pendingTemplate?.name === makeProject(t.id).name ? (
                     <Check size={15} />
                   ) : (
                     <ArrowUpRight size={15} />
@@ -1828,7 +1830,8 @@ export default function App() {
               </button>
             ))}
           </div>
-          <div className="modal-actions">
+          </div>
+          <div className="modal-actions template-actions">
             <button
               className="button secondary"
               onClick={() =>

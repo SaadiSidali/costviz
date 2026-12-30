@@ -1672,6 +1672,23 @@ input[type="range"]::-moz-range-thumb {
   grid-template-columns: 1fr 1fr;
   gap: 14px;
 }
+.problem-templates { margin-bottom: 28px; }
+.problem-template-filters { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin: 18px 0; }
+.problem-tier-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.problem-source, .problem-template-notes { font-size: 12px; line-height: 1.7; }
+.problem-source a { display: inline-flex; align-items: center; gap: 4px; }
+.problem-template-cost { font-weight: 650; margin-top: 10px; }
+.problem-tier-grid .template-card { padding: 16px; }
+.problem-tier-grid .template-icons { flex-wrap: wrap; margin-bottom: 16px; }
+.problem-tier-grid .template-select { margin-top: auto; }
+.problem-template-notes { margin-top: 18px; }
+.modal[open]:has(.template-scroll) { display: flex; flex-direction: column; }
+.modal:has(.template-scroll) .modal-header, .template-actions { flex-shrink: 0; }
+.template-scroll { overflow-y: auto; min-height: 0; padding: 10px 2px 2px; }
+.template-actions { background: white; }
+@media (max-width: 620px) {
+  .problem-template-filters, .problem-tier-grid { grid-template-columns: 1fr; }
+}
 .template-card {
   border: 1px solid #e7dfed;
   background: #fdfbff;

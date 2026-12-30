@@ -30,6 +30,7 @@ import { managementLabels, services } from "./catalog";
 import RichSelect from "./RichSelect";
 import { ToggleField } from "./SettingsField";
 import AITaskComparison from "./AITaskComparison";
+import { breakdownComparisons } from "./system-design-templates";
 
 const COMPARISONS_KEY = "costviz:comparisons:v1";
 const categoryRows = [
@@ -160,6 +161,7 @@ export default function Comparison({
         project: makeProject("kubernetes"),
         description: "EKS + PostgreSQL + S3",
       },
+      ...breakdownComparisons(),
       ...serviceIds
         .filter((kind) => services[kind].billing === "llm")
         .flatMap((kind) =>

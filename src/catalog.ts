@@ -1103,6 +1103,27 @@ export const catalog = {
     hostPlans(0.0208, 0.08),
     aws("ec2/on-demand"),
   ),
+  fargate: service(
+    "Amazon ECS on Fargate", "AWS", "Compute", "ec2", "host",
+    [{ ...plan("always-on", "1 vCPU / 2 GB · always-on budget", { hourly: 0.0493704 }, false,
+      "730 hours/month at US East Linux/x86 planning rates. Includes 20 GB ephemeral disk, not durable storage. Load balancing, public IPv4, logs and transfer are separate. Custom sizing is proportional, not SKU matching."),
+      resources: { vcpu: 1, ramGB: 2, diskGB: 20 } }],
+    aws("fargate"), false, "managed",
+  ),
+  containerapps: service(
+    "Azure Container Apps", "Azure", "Compute", "azure-functions", "host",
+    [{ ...plan("always-on", "1 vCPU / 2 GB · active capacity budget", { hourly: 0.108 }, false,
+      "Editable active-capacity budget for 730 hours/month; verify region and consumption rates. Excludes free/idle discounts, requests, logs and transfer. Ephemeral disk is not durable storage; custom sizing is proportional."),
+      resources: { vcpu: 1, ramGB: 2, diskGB: 20 } }],
+    azure("container-apps"), false, "managed",
+  ),
+  cloudruninstance: service(
+    "Google Cloud Run · always-on", "Google Cloud", "Compute", "gcp", "host",
+    [{ ...plan("always-on", "1 vCPU / 2 GB · instance capacity budget", { hourly: 0.0792 }, false,
+      "730 hours/month using Tier 1 instance CPU and memory rates, before free allowances. Ephemeral disk is not durable storage. Model WebSocket reconnections and task runtime limits in your application; custom sizing is proportional."),
+      resources: { vcpu: 1, ramGB: 2, diskGB: 20 } }],
+    gcp("run"), false, "managed",
+  ),
   azurevm: service(
     "Azure Virtual Machines",
     "Azure",
