@@ -2,6 +2,8 @@ import { services, serviceIds } from "./catalog";
 import type { ServiceId, Plan, ServiceProfile } from "./catalog";
 import { makeLLMProject, defaultWorkload, configLimits } from "./model";
 import { aiTasks } from "./llm";
+import { aiBreakdown } from "./llm";
+import type { Rates } from "./model";
 import imageReference from "../public/image-comparison.json";
 
 export type SharedAITask = {
@@ -164,6 +166,74 @@ export function sharedTaskProject(
   return p;
 }
 
+export type AIComparisonEntry = {
+  key: string;
+  modelId: string;
+  tokenOverride?: number;
+};
+export function defaultComparisonEntries(
+  task: SharedAITask["task"],
+): AIComparisonEntry[] {
+  const choices = taskModels(task);
+  const preferred = [
+    choices.find((m) => m.kind === "openai") ?? choices[0],
+    choices.find((m) => m.kind === "gemini") ?? choices[1],
+  ];
+  return preferred.map((m, i) => ({ key: `model-${i + 1}`, modelId: m.id }));
+}
+export function compatibleComparisonEntries(
+  entries: AIComparisonEntry[],
+  task: SharedAITask["task"],
+): AIComparisonEntry[] {
+  const choices = taskModels(task),
+    target = Math.min(entries.length, choices.length);
+  const retained: AIComparisonEntry[] = entries
+    .filter((e) => choices.some((m) => m.id === e.modelId))
+    .map((e) => ({ ...e, tokenOverride: undefined }));
+  const order = [
+    ...defaultComparisonEntries(task).map(
+      (e) => choices.find((m) => m.id === e.modelId)!,
+    ),
+    ...choices,
+  ];
+  for (const m of order) {
+    if (retained.length >= target) break;
+    if (retained.some((e) => e.modelId === m.id)) continue;
+    let key = `model-${retained.length + 1}`;
+    while (retained.some((e) => e.key === key)) key += "-new";
+    retained.push({ key, modelId: m.id });
+  }
+  return retained;
+}
+export function rankedTaskModels(
+  entries: AIComparisonEntry[],
+  spec: SharedAITask,
+  rates?: Rates,
+) {
+  const choices = taskModels(spec.task);
+  return entries
+    .map((entry, index) => {
+      const model = choices.find((m) => m.id === entry.modelId);
+      if (!model) throw Error("Unsupported comparison model.");
+      const project = sharedTaskProject(model, spec, entry.tokenOverride);
+      return {
+        entry,
+        model,
+        project,
+        index,
+        budget: rates
+          ? aiBreakdown(project.nodes[1], project.workload, rates)
+          : undefined,
+        mapping:
+          spec.task === "image" ? imageOutputBudget(model, spec) : undefined,
+      };
+    })
+    .sort(
+      (a, b) =>
+        (a.budget?.total ?? Infinity) - (b.budget?.total ?? Infinity) ||
+        a.index - b.index,
+    );
+}
 export function parseSavedAITaskComparison(value: unknown) {
   if (!value || typeof value !== "object")
     throw Error("Invalid AI comparison.");
@@ -172,30 +242,63 @@ export function parseSavedAITaskComparison(value: unknown) {
     left: string;
     right: string;
     overrides: [number | null, number | null];
+    models?: { key: string; modelId: string; tokenOverride?: number | null }[];
   };
   if (!d.spec || typeof d.spec !== "object")
     throw Error("Invalid AI comparison task.");
   validateSharedAITask(d.spec);
   const ids = taskModels(d.spec.task).map((m) => m.id);
-  if (
-    !ids.includes(d.left) ||
-    !ids.includes(d.right) ||
-    !Array.isArray(d.overrides) ||
-    d.overrides.length !== 2 ||
-    d.overrides.some(
-      (v) =>
-        v !== null &&
-        (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > 1000000),
+  const validOverride = (v: unknown) =>
+    v === undefined ||
+    v === null ||
+    (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 1000000);
+  let entries: AIComparisonEntry[];
+  if (d.models !== undefined) {
+    if (
+      !Array.isArray(d.models) ||
+      d.models.length < 2 ||
+      // Legacy comparisons may contain the same model twice with different overrides.
+      d.models.length > Math.max(2, ids.length + 1) ||
+      d.models.some(
+        (e) =>
+          !e ||
+          typeof e.key !== "string" ||
+          !/^[a-zA-Z0-9:_-]{1,100}$/.test(e.key) ||
+          !ids.includes(e.modelId) ||
+          !validOverride(e.tokenOverride),
+      ) ||
+      new Set(d.models.map((e) => e.key)).size !== d.models.length
     )
-  )
-    throw Error("Invalid AI comparison models or overrides.");
+      throw Error("Invalid AI comparison models.");
+    entries = d.models.map((e) => ({
+      key: e.key,
+      modelId: e.modelId,
+      tokenOverride: e.tokenOverride ?? undefined,
+    }));
+  } else {
+    if (
+      !ids.includes(d.left) ||
+      !ids.includes(d.right) ||
+      !Array.isArray(d.overrides) ||
+      d.overrides.length !== 2 ||
+      !d.overrides.every(validOverride)
+    )
+      throw Error("Invalid legacy AI comparison.");
+    entries = [
+      {
+        key: "model-1",
+        modelId: d.left,
+        tokenOverride: d.overrides[0] ?? undefined,
+      },
+      {
+        key: "model-2",
+        modelId: d.right,
+        tokenOverride: d.overrides[1] ?? undefined,
+      },
+    ];
+  }
   return {
     spec: { ...d.spec },
-    left: d.left,
-    right: d.right,
-    overrides: d.overrides.map((v) => (v === null ? undefined : v)) as [
-      number | undefined,
-      number | undefined,
-    ],
+    models: entries,
   };
 }

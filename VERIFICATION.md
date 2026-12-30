@@ -2,6 +2,14 @@
 
 Checked locally on December 30, 2026.
 
+## Multi-model AI ranking
+
+- `npm test`: 100 tests pass. Added coverage verifies four-way image ranking, full shared batches, stable ties and zero batches, override ownership after sorting, multi-model persistence, corrupt saved-state rejection, legacy pair/duplicate-slot migration, and compatible model selection after task changes.
+- Browser checks migrated a saved pair with a 500-token Sunburst override, added all four image models and ranked the custom $16.00 budget first. Editing that model to 3,000 tokens moved its $91.00 budget to last while preserving its model/key/override. The two Google plans shared the lowest displayed budget after that change.
+- Switching to chat and adding all compatible choices produced 30 models in ascending cost order. CSV contained 30 ranked model columns, matching model IDs and per-action rows. Reload retained all 30 selections and shared task settings.
+- At 375 × 812 with reduced motion, the ranking table kept its horizontal scroll within a 319px region with no page overflow or native select/datalist menus. Cards retain the existing single-column mobile layout. Browser emulation does not establish physical-device or screen-reader conformance.
+- Published rates and image mappings were reused unchanged. No inference or image-quality benchmark was run, and hosted-site verification remains omitted.
+
 ## Same-task AI comparison
 
 - `npm test`: 97 tests pass. New coverage verifies full identical batches, shared prompt/retry/media/search inputs, provider-specific size/quality mappings, 1K/2K image costs, separate custom token overrides, zero batches, text/document/coding/vision eligibility, saved comparison validation and unchanged builder projects.

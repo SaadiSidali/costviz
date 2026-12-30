@@ -3,15 +3,16 @@ import { NumberField, SelectField } from "./SettingsField";
 import { ServiceIcon } from "./ServiceIcon";
 import { planHighlights } from "./service-choices";
 import { services } from "./catalog";
-import { aiBreakdown, aiTasks } from "./llm";
+import { aiTasks } from "./llm";
 import {
   defaultSharedAITask,
   taskModels,
-  sharedTaskProject,
-  imageOutputBudget,
   parseSavedAITaskComparison,
+  defaultComparisonEntries,
+  compatibleComparisonEntries,
+  rankedTaskModels,
 } from "./ai-comparison";
-import type { SharedAITask } from "./ai-comparison";
+import type { SharedAITask, AIComparisonEntry } from "./ai-comparison";
 import { money, number } from "./model";
 import type { Rates } from "./model";
 
@@ -19,12 +20,7 @@ const storageKey = "costviz:ai-task-comparison:v1";
 function restoreTaskComparison() {
   const fallback = {
     spec: { ...defaultSharedAITask },
-    left: "openai|gpt-image-2.6-sunburst",
-    right: "gemini|gemini-nano-banana-3",
-    overrides: [undefined, undefined] as [
-      number | undefined,
-      number | undefined,
-    ],
+    models: defaultComparisonEntries(defaultSharedAITask.task),
   };
   try {
     const raw = localStorage.getItem(storageKey);
@@ -53,32 +49,19 @@ export default function AITaskComparison({
 }) {
   const [initial] = useState(restoreTaskComparison);
   const [spec, setSpec] = useState<SharedAITask>(initial.spec);
-  const [left, setLeft] = useState(initial.left),
-    [right, setRight] = useState(initial.right);
-  const [overrides, setOverrides] = useState<
-    [number | undefined, number | undefined]
-  >(initial.overrides);
+  const [entries, setEntries] = useState<AIComparisonEntry[]>(initial.models);
   const [storageWarning, setStorageWarning] = useState("");
   const choices = taskModels(spec.task);
-  const models = [
-    choices.find((m) => m.id === left) ??
-      choices.find((m) => m.kind === "openai") ??
-      choices[0],
-    choices.find((m) => m.id === right) ??
-      choices.find((m) => m.kind === "gemini") ??
-      choices[0],
-  ];
-  const resolvedLeft = models[0].id,
-    resolvedRight = models[1].id;
   useEffect(() => {
     try {
       localStorage.setItem(
         storageKey,
         JSON.stringify({
           spec,
-          left: resolvedLeft,
-          right: resolvedRight,
-          overrides: overrides.map((v) => v ?? null),
+          models: entries.map((e) => ({
+            ...e,
+            tokenOverride: e.tokenOverride ?? null,
+          })),
         }),
       );
     } catch {
@@ -86,29 +69,39 @@ export default function AITaskComparison({
         "This comparison is available for this session. Browser storage could not save it; export the CSV to retain its assumptions.",
       );
     }
-  }, [spec, resolvedLeft, resolvedRight, overrides]);
-  const results = models.map((m, i) => {
-    const project = sharedTaskProject(m, spec, overrides[i]);
-    return {
-      project,
-      budget: rates
-        ? aiBreakdown(project.nodes[1], project.workload, rates)
-        : undefined,
-      mapping: spec.task === "image" ? imageOutputBudget(m, spec) : undefined,
-    };
-  });
-  const totals = results.map((r) => r.budget?.total ?? 0),
-    savings = Math.abs(totals[0] - totals[1]);
-  const cheaper =
-    !rates || Math.round(totals[0] * 100) === Math.round(totals[1] * 100)
-      ? null
-      : totals[0] < totals[1]
-        ? 0
-        : 1;
+  }, [spec, entries]);
+  const results = rankedTaskModels(entries, spec, rates);
+  const minimum = results[0].budget?.total;
+  const lowest = results.filter(
+    (r) =>
+      r.budget &&
+      minimum !== undefined &&
+      Math.round(r.budget.total * 100) === Math.round(minimum * 100),
+  );
+  const remaining = choices.filter(
+    (c) => !entries.some((e) => e.modelId === c.id),
+  );
+  function addModels(all = false) {
+    const additions = all ? remaining : remaining.slice(0, 1);
+    setEntries((e) => [
+      ...e,
+      ...additions.map((m) => ({ key: crypto.randomUUID(), modelId: m.id })),
+    ]);
+  }
+  function updateEntry(key: string, patch: Partial<AIComparisonEntry>) {
+    setEntries((e) =>
+      e.map((row) => (row.key === key ? { ...row, ...patch } : row)),
+    );
+  }
   const patch = (key: keyof SharedAITask, value: SharedAITask[typeof key]) => {
+    if (spec[key] === value) return;
     setSpec((s) => ({ ...s, [key]: value }));
-    if (["task", "size", "quality"].includes(key))
-      setOverrides([undefined, undefined]);
+    if (key === "task")
+      setEntries((e) =>
+        compatibleComparisonEntries(e, value as SharedAITask["task"]),
+      );
+    else if (["size", "quality"].includes(key))
+      setEntries((e) => e.map((row) => ({ ...row, tokenOverride: undefined })));
   };
   const controls: [keyof SharedAITask, string, number, number][] = [
     ["inputTokens", "Prompt text tokens per attempt", 0, 1000000],
@@ -147,17 +140,27 @@ export default function AITaskComparison({
   function download() {
     if (!rates) return;
     const rows: (string | number)[][] = [
-      ["Metric", "Model A", "Model B"],
-      ["Model", models[0].plan.name, models[1].plan.name],
-      ["Shared task specification", JSON.stringify(spec), JSON.stringify(spec)],
-      ["Requested results", spec.count, spec.count],
-      ["Total USD", ...totals],
-      ["Model route", ...models.map((m) => services[m.kind].provider)],
+      ["Metric", ...results.map((_, i) => `Rank ${i + 1}`)],
+      ["Model", ...results.map((r) => r.model.plan.name)],
+      ["Model ID", ...results.map((r) => r.model.id)],
+      ["Shared task specification", ...results.map(() => JSON.stringify(spec))],
+      ["Requested results", ...results.map(() => spec.count)],
+      ["Total USD", ...results.map((r) => r.budget!.total)],
+      [
+        "More than lowest USD",
+        ...results.map((r) => r.budget!.total - minimum!),
+      ],
+      ["Model route", ...results.map((r) => services[r.model.kind].provider)],
       [
         "Price source",
-        ...models.map((m) => m.plan.llm?.source ?? services[m.kind].source),
+        ...results.map(
+          ({ model: m }) => m.plan.llm?.source ?? services[m.kind].source,
+        ),
       ],
-      ["Price review date", ...models.map((m) => m.plan.llm?.checkedAt ?? "")],
+      [
+        "Price review date",
+        ...results.map(({ model: m }) => m.plan.llm?.checkedAt ?? ""),
+      ],
       [
         "Output mapping",
         ...results.map(
@@ -166,7 +169,9 @@ export default function AITaskComparison({
       ],
       [
         "Image output tokens per image",
-        ...results.map((r, i) => overrides[i] ?? r.mapping?.tokens ?? "N/A"),
+        ...results.map(
+          (r) => r.entry.tokenOverride ?? r.mapping?.tokens ?? "N/A",
+        ),
       ],
       [
         "Image mapping source",
@@ -174,15 +179,21 @@ export default function AITaskComparison({
       ],
       [
         "Image token overrides",
-        ...overrides.map((v) => (v === undefined ? "None" : String(v))),
+        ...results.map((r) =>
+          r.entry.tokenOverride === undefined
+            ? "None"
+            : String(r.entry.tokenOverride),
+        ),
       ],
       [
         "Caveat",
-        "Quality labels differ across providers; equal visual quality is not established.",
-        "Every side receives the full requested batch. No free account allowance or subscription benefit assumed.",
+        ...results.map(
+          () =>
+            "Quality labels differ across providers; equal visual quality is not established. Every model receives the full batch; account allowances and subscriptions excluded.",
+        ),
       ],
       [
-        "Side",
+        "Model ID",
         "Action",
         "Quantity for batch",
         "Unit",
@@ -190,12 +201,12 @@ export default function AITaskComparison({
         "USD subtotal",
       ],
     ];
-    results.forEach((r, i) =>
+    results.forEach((r) =>
       r.budget?.rows
         .filter((row) => row.quantity > 0)
         .forEach((row) =>
           rows.push([
-            i === 0 ? "A" : "B",
+            r.model.id,
             row.action,
             row.quantity,
             row.unit,
@@ -221,11 +232,12 @@ export default function AITaskComparison({
     >
       <header className="comparison-heading">
         <div>
-          <span className="eyebrow">ONE TASK · TWO MODELS</span>
+          <span className="eyebrow">ONE TASK · MULTIPLE MODELS</span>
           <h2 id="ai-compare-title">Compare the same AI task</h2>
           <p>
-            Both models receive the full batch with the same inputs.
-            Provider-specific billing units stay visible.
+            Every model receives the full batch with the same inputs.
+            Automatically sorted cheapest first. Provider-specific billing units
+            stay visible.
           </p>
         </div>
       </header>
@@ -235,6 +247,7 @@ export default function AITaskComparison({
           value={spec.task}
           options={aiTasks}
           onChange={(v) => {
+            if (v === spec.task) return;
             patch("task", v as SharedAITask["task"]);
             setSpec((s) => ({
               ...s,
@@ -266,7 +279,7 @@ export default function AITaskComparison({
                   value: "1024",
                   label: "1K square · 1024 × 1024",
                   description:
-                    "Exact shared dimensions for both image generators.",
+                    "Exact shared dimensions for every image generator.",
                 },
                 {
                   value: "2048",
@@ -314,7 +327,7 @@ export default function AITaskComparison({
         </div>
         <p className="config-caption">
           One requested image per attempt. Additional attempts are billed on
-          both sides. Include history/tool results in prompt text and billed
+          every model. Include history/tool results in prompt text and billed
           reasoning in text output. The batch is independent of your stack's
           user sliders. Media token estimates are planning assumptions.
         </p>
@@ -337,37 +350,117 @@ export default function AITaskComparison({
           </button>
         </div>
       )}
+      <div className="comparison-actions">
+        <strong>{entries.length} models · cheapest to most expensive</strong>
+        <button
+          className="button secondary"
+          disabled={!remaining.length}
+          onClick={() => addModels()}
+        >
+          Add model
+        </button>
+        <button
+          className="button secondary"
+          disabled={!remaining.length}
+          onClick={() => addModels(true)}
+        >
+          Add all compatible models
+        </button>
+      </div>
+      <div
+        className="ai-ranking"
+        role="region"
+        aria-label="AI model cost ranking"
+        tabIndex={0}
+      >
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">Model</th>
+              <th scope="col">Batch cost</th>
+              <th scope="col">Above lowest</th>
+            </tr>
+          </thead>
+          <tbody>
+            {results.map((r, i) => (
+              <tr key={r.entry.key}>
+                <td>{rates ? i + 1 : "—"}</td>
+                <th scope="row">
+                  <ServiceIcon kind={r.model.kind} small />
+                  {r.model.plan.name}
+                  <small>
+                    {services[r.model.kind].provider}
+                    {r.entry.tokenOverride !== undefined
+                      ? " · custom token budget"
+                      : ""}
+                  </small>
+                </th>
+                <td>{r.budget ? money(r.budget.total) : "Unavailable"}</td>
+                <td>
+                  {r.budget && minimum !== undefined
+                    ? money(r.budget.total - minimum)
+                    : "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <div className="comparison-grid">
-        {models.map((m, i) => {
-          const r = results[i];
+        {results.map((r, i) => {
+          const m = r.model,
+            override = r.entry.tokenOverride,
+            isLowest = lowest.some((row) => row.entry.key === r.entry.key);
           return (
             <article
-              key={i}
-              className={`comparison-card ${cheaper === i ? "lower-estimate" : ""}`}
-              aria-label={`AI model ${i === 0 ? "A" : "B"}`}
+              key={r.entry.key}
+              className={`comparison-card ${isLowest ? "lower-estimate" : ""}`}
+              aria-label={`Comparison model: ${m.plan.name}`}
             >
               <div className="comparison-card-top">
-                <span>MODEL {i === 0 ? "A" : "B"}</span>
-                {cheaper === i && (
-                  <span className="cheaper-badge">Lower planning budget</span>
+                <span>{rates ? `RANK ${i + 1}` : "UNRANKED"}</span>
+                {isLowest && (
+                  <span className="cheaper-badge">
+                    {lowest.length > 1
+                      ? "Joint lowest budget"
+                      : "Lowest planning budget"}
+                  </span>
                 )}
+                <button
+                  className="text-button"
+                  aria-label={`Remove ${m.plan.name}`}
+                  disabled={entries.length <= 2}
+                  onClick={() =>
+                    setEntries((e) =>
+                      e.filter((row) => row.key !== r.entry.key),
+                    )
+                  }
+                >
+                  Remove
+                </button>
               </div>
               <SelectField
-                label={`AI model ${i === 0 ? "A" : "B"}`}
+                label={`Model at rank ${i + 1}`}
                 value={m.id}
-                options={choices.map((c) => ({
-                  value: c.id,
-                  label: c.plan.name,
-                  meta: planHighlights(c.plan),
-                  description: c.plan.note,
-                  group: services[c.kind].provider,
-                  icon: <ServiceIcon kind={c.kind} small />,
-                }))}
+                options={choices
+                  .filter(
+                    (c) =>
+                      c.id === m.id || !entries.some((e) => e.modelId === c.id),
+                  )
+                  .map((c) => ({
+                    value: c.id,
+                    label: c.plan.name,
+                    meta: planHighlights(c.plan),
+                    description: c.plan.note,
+                    group: services[c.kind].provider,
+                    icon: <ServiceIcon kind={c.kind} small />,
+                  }))}
                 onChange={(v) => {
-                  (i === 0 ? setLeft : setRight)(v);
-                  setOverrides((o) =>
-                    i === 0 ? [undefined, o[1]] : [o[0], undefined],
-                  );
+                  updateEntry(r.entry.key, {
+                    modelId: v,
+                    tokenOverride: undefined,
+                  });
                 }}
               />
               <p className="config-caption">
@@ -397,9 +490,9 @@ export default function AITaskComparison({
                   <p className="config-caption">
                     <strong>{r.mapping.mapping}</strong>
                     <br />
-                    {number(overrides[i] ?? r.mapping.tokens)} output image
-                    tokens / image ·{" "}
-                    {overrides[i] === undefined
+                    {number(override ?? r.mapping.tokens)} output image tokens /
+                    image ·{" "}
+                    {override === undefined
                       ? "Published calculator / resolution mapping"
                       : "Custom planning override"}
                     <br />
@@ -410,21 +503,19 @@ export default function AITaskComparison({
                   <details>
                     <summary>Override this model's output token budget</summary>
                     <NumberField
-                      label={`Model ${i === 0 ? "A" : "B"} output tokens per image`}
-                      value={overrides[i] ?? r.mapping.tokens}
+                      label={`${m.plan.name} output tokens per image`}
+                      value={override ?? r.mapping.tokens}
                       min={0}
                       max={1000000}
                       step={1}
                       onChange={(v) =>
-                        setOverrides((o) => (i === 0 ? [v, o[1]] : [o[0], v]))
+                        updateEntry(r.entry.key, { tokenOverride: v })
                       }
                     />
                     <button
                       className="text-button"
                       onClick={() =>
-                        setOverrides((o) =>
-                          i === 0 ? [undefined, o[1]] : [o[0], undefined],
-                        )
+                        updateEntry(r.entry.key, { tokenOverride: undefined })
                       }
                     >
                       Restore published mapping
@@ -464,11 +555,11 @@ export default function AITaskComparison({
       </div>
       <div className="comparison-actions">
         <strong aria-live="polite">
-          {rates
-            ? cheaper === null
-              ? "Same displayed total."
-              : `${models[cheaper].plan.name} costs ${money(savings)} less for this batch.`
-            : "Pricing unavailable."}
+          {minimum === undefined
+            ? "Pricing unavailable."
+            : lowest.length > 1
+              ? `${lowest.length} models share the lowest displayed budget of ${money(minimum)}.`
+              : `${results[0].model.plan.name} has the lowest batch budget: ${money(minimum)}.`}
         </strong>
         <button
           className="button secondary"

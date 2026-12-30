@@ -6,6 +6,9 @@ import {
   imageOutputBudget,
   validateSharedAITask,
   parseSavedAITaskComparison,
+  rankedTaskModels,
+  defaultComparisonEntries,
+  compatibleComparisonEntries,
 } from "./ai-comparison";
 import { estimate, parseRates, parseProject, makeProject } from "./model";
 import { aiBreakdown } from "./llm";
@@ -24,10 +27,9 @@ it("restores the complete task comparison and rejects corrupted saved assumption
     right: google.id,
     overrides: [1234, null],
   };
-  expect(parseSavedAITaskComparison(saved).overrides).toEqual([
-    1234,
-    undefined,
-  ]);
+  expect(
+    parseSavedAITaskComparison(saved).models.map((e) => e.tokenOverride),
+  ).toEqual([1234, undefined]);
   expect(parseSavedAITaskComparison(saved).spec.size).toBe("2048");
   for (const bad of [
     { ...saved, left: "missing-model" },
@@ -37,6 +39,90 @@ it("restores the complete task comparison and rejects corrupted saved assumption
     null,
   ])
     expect(() => parseSavedAITaskComparison(bad)).toThrow();
+});
+it("ranks more than two models by full batch cost, retaining overrides with their model and stable exact ties", () => {
+  const entries = taskModels("image").map((m, i) => ({
+    key: `entry-${i}`,
+    modelId: m.id,
+    tokenOverride: i === 0 ? 100 : undefined,
+  }));
+  const before = JSON.stringify(entries),
+    ranked = rankedTaskModels(entries, defaultSharedAITask, rates);
+  expect(ranked).toHaveLength(4);
+  expect(ranked[0].entry.key).toBe("entry-0");
+  expect(ranked[0].budget!.total).toBeCloseTo(4);
+  expect(ranked.map((r) => r.budget!.total)).toEqual(
+    [...ranked.map((r) => r.budget!.total)].sort((a, b) => a - b),
+  );
+  for (const r of ranked)
+    expect(r.project.workload.users * r.project.workload.llmCalls).toBe(1000);
+  const tied = ranked.filter((r) => r.budget!.total === 33.9);
+  expect(tied.map((r) => r.index)).toEqual([2, 3]);
+  expect(
+    rankedTaskModels(entries, { ...defaultSharedAITask, count: 0 }, rates).map(
+      (r) => r.entry.key,
+    ),
+  ).toEqual(entries.map((e) => e.key));
+  expect(
+    rankedTaskModels(entries, defaultSharedAITask).every(
+      (r) => r.budget === undefined,
+    ),
+  ).toBe(true);
+  expect(JSON.stringify(entries)).toBe(before);
+});
+it("persists multiple models and migrates both legacy slots even when they use the same model", () => {
+  const models = taskModels("image").map((m, i) => ({
+    key: `entry-${i}`,
+    modelId: m.id,
+    tokenOverride: i === 3 ? 999 : null,
+  }));
+  expect(
+    parseSavedAITaskComparison({
+      spec: defaultSharedAITask,
+      models,
+    }).models.map((m) => m.tokenOverride),
+  ).toEqual([undefined, undefined, undefined, 999]);
+  const old = parseSavedAITaskComparison({
+    spec: defaultSharedAITask,
+    left: open.id,
+    right: open.id,
+    overrides: [111, 222],
+  });
+  expect(old.models.map((m) => m.tokenOverride)).toEqual([111, 222]);
+  const expanded = [
+    ...old.models,
+    ...taskModels("image")
+      .filter((m) => m.id !== open.id)
+      .map((m, i) => ({ key: `extra-${i}`, modelId: m.id })),
+  ];
+  expect(
+    parseSavedAITaskComparison({ spec: defaultSharedAITask, models: expanded })
+      .models,
+  ).toHaveLength(5);
+  for (const bad of [
+    [models[0]],
+    models.map((m) => ({ ...m, key: "same" })),
+    [...models, models[0]],
+    models.map((m) => ({ ...m, tokenOverride: Infinity })),
+  ])
+    expect(() =>
+      parseSavedAITaskComparison({ spec: defaultSharedAITask, models: bad }),
+    ).toThrow();
+});
+it("keeps valid model identities on task changes and fills remaining slots with compatible choices", () => {
+  const all = taskModels("chat").map((m, i) => ({
+    key: `entry-${i}`,
+    modelId: m.id,
+    tokenOverride: 123,
+  }));
+  const image = compatibleComparisonEntries(all, "image");
+  expect(image).toHaveLength(4);
+  expect(new Set(image.map((e) => e.modelId)).size).toBe(4);
+  expect(new Set(image.map((e) => e.key)).size).toBe(4);
+  const selected = defaultComparisonEntries("chat");
+  const changed = compatibleComparisonEntries(selected, "vision");
+  expect(changed.map((e) => e.modelId)).toEqual(selected.map((e) => e.modelId));
+  expect(changed.every((e) => e.tokenOverride === undefined)).toBe(true);
 });
 it("gives both image models the entire 1,000-image batch and shared prompt, with provider-specific output tokens", () => {
   const spec = { ...defaultSharedAITask };

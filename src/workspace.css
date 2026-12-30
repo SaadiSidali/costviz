@@ -1815,3 +1815,47 @@
     padding: 12px;
   }
 }
+.ai-ranking {
+  overflow-x: auto;
+  margin-block: 18px;
+  border: 1px solid #e2ddec;
+  border-radius: 10px;
+}
+.ai-ranking table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+.ai-ranking th,
+.ai-ranking td {
+  padding: 12px;
+  border-bottom: 1px solid #eee9f3;
+  vertical-align: middle;
+}
+.ai-ranking thead {
+  background: #f6f3fc;
+}
+.ai-ranking tbody th {
+  min-width: 180px;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.ai-ranking tbody td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ai-ranking small {
+  display: block;
+  color: #796f83;
+  margin-top: 4px;
+}
+.ai-ranking .service-icon {
+  vertical-align: middle;
+  margin-right: 7px;
+}
+.ai-task-comparison .comparison-card-top {
+  height: auto;
+  min-height: 28px;
+  flex-wrap: wrap;
+}
