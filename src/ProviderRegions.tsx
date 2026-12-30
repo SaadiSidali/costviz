@@ -1,5 +1,5 @@
 import { ViewportPortal } from "@xyflow/react";
-import { providerGroups } from "./provider-groups";
+import { providerGroups, flattenGroups } from "./provider-groups";
 import type { StackNode } from "./model";
 
 export default function ProviderRegions({ nodes }: { nodes: StackNode[] }) {
@@ -7,7 +7,7 @@ export default function ProviderRegions({ nodes }: { nodes: StackNode[] }) {
     <ViewportPortal>
       <svg
         className="provider-regions"
-        aria-label="Provider boundaries"
+        aria-label="Provider, region, VPC and availability-zone boundaries"
         width="1"
         height="1"
       >
@@ -15,22 +15,28 @@ export default function ProviderRegions({ nodes }: { nodes: StackNode[] }) {
           Provider groups are visual boundaries; route settings determine
           transfer charges.
         </title>
-        {providerGroups(nodes).map((g) => (
-          <g key={g.provider} data-provider={g.provider}>
+        {flattenGroups(providerGroups(nodes)).map((g) => (
+          <g key={g.id} data-provider={g.provider} data-level={g.level}>
             <rect
               x={g.x}
               y={g.y}
               width={g.width}
               height={g.height}
-              rx={22}
+              rx={g.level === "provider" ? 22 : 12}
               fill={g.tint}
-              fillOpacity={0.55}
+              fillOpacity={g.level === "provider" ? 0.4 : 0.15}
               stroke={g.color}
-              strokeWidth={1.5}
-              strokeDasharray="8 5"
+              strokeWidth={g.level === "provider" ? 1.5 : 1}
+              strokeDasharray={
+                g.level === "zone"
+                  ? "2 4"
+                  : g.level === "network"
+                    ? undefined
+                    : "8 5"
+              }
             />
             <text x={g.x + 18} y={g.y + 27} fill={g.color}>
-              {g.provider} · {g.members.length}{" "}
+              {g.label} · {g.members.length}{" "}
               {g.members.length === 1 ? "service" : "services"}
             </text>
           </g>

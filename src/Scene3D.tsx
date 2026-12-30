@@ -17,7 +17,8 @@ import {
   activitySegments,
 } from "./route-appearance";
 import type { ActivityPattern, BidirectionalPattern } from "./route-appearance";
-import { providerGroups } from "./provider-groups";
+import { providerGroups, flattenGroups } from "./provider-groups";
+import type { providerBoundary } from "./provider-groups";
 import { profileOf } from "./catalog";
 import { sceneConnectionCurve } from "./scene-geometry";
 
@@ -51,7 +52,7 @@ export default function Scene3D({
   animateRef.current = animateTraffic;
   const groupLabels = useRef(new Map<string, HTMLDivElement>());
   const routeLabels = useRef(new Map<string, HTMLDivElement>());
-  const groups = providerGroups(nodes);
+  const groups = flattenGroups(providerGroups(nodes));
   useEffect(
     () => () => {
       sceneCleanup.current?.();
@@ -68,7 +69,12 @@ export default function Scene3D({
       kind: n.data.kind,
       x: n.position.x,
       y: n.position.y,
+      measured: n.measured,
       provider: n.data.kind === "users" ? null : profileOf(n).provider,
+      placement:
+        n.data.kind === "users"
+          ? null
+          : [profileOf(n).region, profileOf(n).network, profileOf(n).zone],
     })),
     edges: edges.map((e) => {
       const traffic = e.data?.traffic as RouteEstimate | undefined;
@@ -81,7 +87,7 @@ export default function Scene3D({
         status: connectionAppearance(traffic).status,
         pattern: activityPattern(traffic, twoWayPattern),
         boundary: e.data?.providerBoundary as
-          | { path: string; crosses: boolean }
+          | ReturnType<typeof providerBoundary>
           | undefined,
       };
     }),
@@ -120,7 +126,7 @@ export default function Scene3D({
         ready: boolean;
         status: keyof typeof ingressColors;
         pattern: ActivityPattern;
-        boundary?: { path: string; crosses: boolean };
+        boundary?: ReturnType<typeof providerBoundary>;
       }[];
     };
     const scene = new THREE.Scene();
@@ -233,7 +239,7 @@ export default function Scene3D({
       marker.position.copy(position).add(new THREE.Vector3(-0.85, 0.89, -0.42));
       scene.add(marker);
       anchors.set(n.id, position);
-      labelAnchors.push(position.clone().add(new THREE.Vector3(0, 1.45, 0)));
+      labelAnchors.push(position.clone().add(new THREE.Vector3(0, 0.8, 0)));
     }
     const packets: {
       mesh: THREE.Mesh;
@@ -245,10 +251,18 @@ export default function Scene3D({
     const providerAnchors = new Map<string, THREE.Vector3>();
     const routeAnchors = new Map<string, THREE.Vector3>();
     for (const group of groups) {
-      const box = new THREE.Box3().setFromPoints(
-        group.members.map((n) => anchors.get(n.id)!).filter(Boolean),
+      const box = new THREE.Box3(
+        new THREE.Vector3(
+          (group.x - xMid - 111) / 65,
+          0,
+          (group.y - yMid - 85) / 65,
+        ),
+        new THREE.Vector3(
+          (group.x + group.width - xMid - 111) / 65,
+          0,
+          (group.y + group.height - yMid - 85) / 65,
+        ),
       );
-      box.expandByVector(new THREE.Vector3(2, 0, 1.8));
       const size = box.getSize(new THREE.Vector3()),
         center = box.getCenter(new THREE.Vector3());
       const floor = new THREE.Mesh(
@@ -256,12 +270,15 @@ export default function Scene3D({
         new THREE.MeshBasicMaterial({
           color: group.tint,
           transparent: true,
-          opacity: 0.6,
+          opacity: group.level === "provider" ? 0.4 : 0.16,
           depthWrite: false,
         }),
       );
       floor.rotation.x = -Math.PI / 2;
-      floor.position.set(center.x, 0.015, center.z);
+      const layer = ["provider", "region", "network", "zone"].indexOf(
+        group.level,
+      );
+      floor.position.set(center.x, 0.004 + layer * 0.004, center.z);
       scene.add(floor);
       const outline = [
         new THREE.Vector3(box.min.x, 0.025, box.min.z),
@@ -270,19 +287,26 @@ export default function Scene3D({
         new THREE.Vector3(box.min.x, 0.025, box.max.z),
         new THREE.Vector3(box.min.x, 0.025, box.min.z),
       ];
-      scene.add(
-        new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints(outline),
-          new THREE.LineBasicMaterial({
-            color: group.color,
-            transparent: true,
-            opacity: 0.7,
-          }),
-        ),
+      const boundaryLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(outline),
+        new THREE.LineDashedMaterial({
+          color: group.color,
+          transparent: true,
+          opacity: 0.7,
+          dashSize:
+            group.level === "network"
+              ? 10000
+              : group.level === "zone"
+                ? 0.04
+                : 0.18,
+          gapSize: group.level === "network" ? 0 : 0.08,
+        }),
       );
+      boundaryLine.computeLineDistances();
+      scene.add(boundaryLine);
       providerAnchors.set(
-        group.provider,
-        new THREE.Vector3(box.min.x, 0.3, box.min.z - 1),
+        group.id,
+        new THREE.Vector3(box.min.x + 0.25, 0.25, box.min.z + 0.3),
       );
     }
     for (const edge of architecture.edges) {
@@ -293,7 +317,7 @@ export default function Scene3D({
       const end = to.clone().add(new THREE.Vector3(-1.35, 0.17, 0));
       const curve = sceneConnectionCurve(start, end),
         color = ingressColors[edge.status];
-      if (edge.boundary?.crosses)
+      if (edge.boundary)
         routeAnchors.set(
           edge.id,
           curve.getPointAt(0.5).add(new THREE.Vector3(0, 0.7, 0)),
@@ -532,25 +556,25 @@ export default function Scene3D({
         <>
           {groups.map((g) => (
             <div
-              className="scene-provider-label"
-              key={g.provider}
+              className={`scene-provider-label level-${g.level}`}
+              data-level={g.level}
+              key={g.id}
               ref={(el) => {
-                if (el) groupLabels.current.set(g.provider, el);
-                else groupLabels.current.delete(g.provider);
+                if (el) groupLabels.current.set(g.id, el);
+                else groupLabels.current.delete(g.id);
               }}
               style={{ borderColor: g.color, color: g.color }}
             >
-              {g.provider} · {g.members.length}{" "}
+              {g.label} · {g.members.length}{" "}
               {g.members.length === 1 ? "service" : "services"}
             </div>
           ))}
-          {edges
-            .filter(
-              (e) =>
-                (e.data?.providerBoundary as { crosses: boolean } | undefined)
-                  ?.crosses,
-            )
-            .map((e) => (
+          {edges.map((e) => {
+            const boundary = e.data?.providerBoundary as
+              | ReturnType<typeof providerBoundary>
+              | undefined;
+            if (!boundary) return null;
+            return (
               <div
                 className="scene-route-label"
                 key={e.id}
@@ -559,9 +583,15 @@ export default function Scene3D({
                   else routeLabels.current.delete(e.id);
                 }}
               >
-                ↗ {(e.data!.providerBoundary as { path: string }).path}
+                <strong
+                  className={`route-scope ${boundary.internet ? "scope-internet" : "scope-private"}`}
+                >
+                  {boundary.trafficLabel}
+                </strong>
+                {boundary.crosses && <span>↗ {boundary.path}</span>}
               </div>
-            ))}
+            );
+          })}
           {nodes.map((n, i) => (
             <div
               className="scene-label"

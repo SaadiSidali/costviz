@@ -43,6 +43,15 @@ export default function TrafficLegend({
         Illustration, not live traffic. Free ingress can still have egress or
         processing charges. Respects reduced motion.
       </small>
+      <p>
+        Boxes: provider → region → VPC / network → AZ. Dotted inner boxes mark
+        zones; solid inner boxes mark networks.
+      </p>
+      <small>
+        Route labels show Internet or Private and any cross-AZ, cross-region or
+        cross-network hops, including gateways. Private mode assumes provisioned
+        connectivity; a matching box never makes traffic free.
+      </small>
       <div className="traffic-pattern">
         <SelectField
           label="Two-way activity"

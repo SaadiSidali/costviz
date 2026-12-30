@@ -427,7 +427,7 @@ export default function App() {
         return {
           ...e,
           type: "traffic",
-          ariaLabel: `${boundary.crosses ? "Cross-provider: " : ""}${boundary.path}. ${nodeLabel(project.nodes.find((n) => n.id === e.source)!)} to ${nodeLabel(project.nodes.find((n) => n.id === e.target)!)}. ${ingressLane(traffic, "forward").description} ${ingressLane(traffic, "return").description}`,
+          ariaLabel: `${boundary.description} ${nodeLabel(project.nodes.find((n) => n.id === e.source)!)} to ${nodeLabel(project.nodes.find((n) => n.id === e.target)!)}. ${ingressLane(traffic, "forward").description} ${ingressLane(traffic, "return").description}`,
           data: {
             ...e.data,
             connectionName: `${nodeLabel(project.nodes.find((n) => n.id === e.source)!)} → ${nodeLabel(project.nodes.find((n) => n.id === e.target)!)}`,
@@ -449,7 +449,7 @@ export default function App() {
     setProject((p) => ({ ...p, nodes: arrangeProviders(p.nodes) }));
     setFitVersion((v) => v + 1);
     setNotice(
-      "Arranged services by provider. Provider groups are visual boundaries, not a guarantee of shared private networking.",
+      "Arranged by provider, region, VPC / network and zone. These are configured placements; private connectivity must be provisioned separately.",
     );
   }
   const selectedNode = project.nodes.find((n) => n.id === selected);
@@ -763,7 +763,7 @@ export default function App() {
       id: "arrange-providers",
       label: "Arrange by provider",
       description:
-        "Separate provider groups and make cross-provider routes visible",
+        "Separate providers, regions, VPCs and zones to see network boundaries",
       icon: <LayoutGrid size={19} />,
       keywords: "AWS Google Azure group layout network boundary",
       run: arrangeByProvider,

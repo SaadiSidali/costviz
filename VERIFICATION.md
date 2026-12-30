@@ -2,6 +2,14 @@
 
 Checked locally on December 30, 2026.
 
+## Regions, VPCs and availability-zone visualization
+
+- `npm test`: 113 tests pass. Five new cases cover nested region/network/AZ identities and containment, canonical zone aliases, same-AZ/private/cross-AZ/public/private-peering classifications, gateway excursions, managed/CDN/no-AZ placement and non-overlapping nested arrangement. Existing pricing, project round-trip and 3D geometry tests continue to pass.
+- A mixed seven-node local stack displayed two providers, three regions, four networks and five AZ/placement boxes in both views. Routes showed Private · same AZ, Private · cross-AZ, Internet · cross-AZ · cross-network, Private · cross-region and Internet · cross-provider. The cross-region inspector included both complete placements and the explicit peering/VPN/private-endpoint assumption.
+- Editing the reader's AZ from us-east-1b to us-east-1a through the existing rich picker merged it into the writer's AZ box and changed the route label from Private · cross-AZ to Private · same AZ. The mounted 3D canvas was retained, and autosave stored the canonical zone. A custom test fixture was used in an isolated browser context; the user's stored draft was not modified.
+- At 375 × 812 with reduced motion, both views kept the toolbar inside the viewport without horizontal page overflow; region/network/zone labels had finite positions, icons loaded and no native select/datalist menus or console warnings/errors were observed. These are browser-emulated checks, not physical-device or screen-reader verification.
+- TypeScript and the production `/costviz/` build pass; Vite retains its existing large-chunk warning. Provider prices, routing charges, schema version and workflow configuration are unchanged. Existing freehand positions remain unchanged until Arrange by provider is used. Grouping and private routing reflect configured planning assumptions, not discovered or verified infrastructure. Hosted-site verification and deployment polling remain omitted.
+
 ## 3D recovery and provider segmentation
 
 - `npm test`: 108 tests pass. New tests cover configured deployment/billing provider grouping, audience exclusion, hosted Llama ownership, cross-provider gateway excursions, non-overlapping arranged bounds, unchanged cost/settings/IDs, and finite tube/arrow/packet geometry for collapsed, straight and reversed connections.

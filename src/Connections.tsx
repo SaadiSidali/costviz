@@ -148,6 +148,12 @@ export default function Connections({
               {r?.classification ?? "Planning estimate"}
             </span>
             <p className="provider-route-note">
+              <strong
+                className={`route-scope ${boundary.internet ? "scope-internet" : "scope-private"}`}
+              >
+                {boundary.trafficLabel}
+              </strong>
+              <br />
               {boundary.crosses
                 ? "Cross-provider request: "
                 : boundary.external
@@ -156,6 +162,7 @@ export default function Connections({
               {boundary.path}. Provider grouping does not imply a shared VPC or
               free transfer; the configured route determines charges.
             </p>
+            <p className="route-placement-detail">{boundary.description}</p>
             {c.purpose === "replication" && (
               <p className="database-note">
                 Database replication path. Enter WAL/binlog GB per month,

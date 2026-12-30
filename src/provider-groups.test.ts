@@ -3,6 +3,7 @@ import {
   providerGroups,
   providerBoundary,
   arrangeProviders,
+  flattenGroups,
 } from "./provider-groups";
 import {
   makeProject,
@@ -11,8 +12,20 @@ import {
   estimate,
   parseProject,
 } from "./model";
-import { defaultProfile } from "./catalog";
+import { defaultProfile, profileOf } from "./catalog";
+import type { StackNode } from "./model";
 import snapshot from "../public/pricing.json";
+
+function placed(
+  id: string,
+  region = "us-east-1",
+  network = "production",
+  zone = "a",
+) {
+  const n = makeNode("ec2", { x: 0, y: 0 }, id);
+  n.data.profile = { ...defaultProfile("ec2"), region, network, zone };
+  return n;
+}
 
 it("groups by the configured deployment provider, excluding the audience and model creator", () => {
   const p = makeProject("blank"),
@@ -34,6 +47,165 @@ it("groups by the configured deployment provider, excluding the audience and mod
       expect(n.position.y).toBeGreaterThan(g.y);
       expect(n.position.x + 222).toBeLessThan(g.x + g.width);
     }
+});
+
+it("nests regions, region-scoped VPCs and canonical AZs with stable collision-free identities", () => {
+  const nodes = [
+    placed("writer"),
+    placed("reader", "us-east-1", "production", "us-east-1a"),
+    placed("reader-b", "us-east-1", "production", "b"),
+    placed("other-vpc", "us-east-1", "analytics"),
+    placed("west", "us-west-2", "production"),
+  ];
+  const groups = providerGroups(nodes),
+    aws = groups[0];
+  expect(aws.children.map((g) => g.label)).toEqual([
+    "Region · us-east-1",
+    "Region · us-west-2",
+  ]);
+  const networks = aws.children[0].children;
+  expect(networks.map((g) => g.label)).toEqual([
+    "VPC · production",
+    "VPC · analytics",
+  ]);
+  expect(networks[0].children.map((g) => g.label)).toEqual([
+    "AZ · us-east-1a",
+    "AZ · us-east-1b",
+  ]);
+  expect(networks[0].children[0].members.map((n) => n.id)).toEqual([
+    "writer",
+    "reader",
+  ]);
+  const all = flattenGroups(groups);
+  expect(new Set(all.map((g) => g.id)).size).toBe(all.length);
+  for (const g of all)
+    for (const child of g.children) {
+      expect(child.x).toBeGreaterThan(g.x);
+      expect(child.y).toBeGreaterThan(g.y);
+      expect(child.x + child.width).toBeLessThan(g.x + g.width);
+      expect(child.y + child.height).toBeLessThan(g.y + g.height);
+    }
+});
+
+it("distinguishes same-AZ, cross-AZ, public and assumed private peering independently of prices", () => {
+  const a = placed("a"),
+    b = placed("b");
+  const route = (mode: "auto" | "private" | "public" = "auto") =>
+    providerBoundary([a, b], {
+      id: "route",
+      source: a.id,
+      target: b.id,
+      data: { route: { mode } },
+    });
+  expect(route()).toMatchObject({
+    internet: false,
+    crossZone: false,
+    trafficLabel: "Private · same AZ",
+  });
+  b.data.profile!.zone = "b";
+  expect(route()).toMatchObject({
+    internet: false,
+    crossZone: true,
+    trafficLabel: "Private · cross-AZ",
+  });
+  expect(route("public")).toMatchObject({
+    internet: true,
+    crossZone: true,
+    trafficLabel: "Internet · cross-AZ",
+  });
+  b.data.profile!.network = "analytics";
+  expect(route()).toMatchObject({ internet: true, crossNetwork: true });
+  expect(route("private")).toMatchObject({
+    internet: false,
+    crossNetwork: true,
+  });
+  expect(route("private").description).toContain(
+    "Private connectivity is explicitly assumed",
+  );
+  b.data.profile!.region = "us-west-2";
+  expect(route("private")).toMatchObject({
+    crossRegion: true,
+    crossZone: false,
+  });
+  expect(route("private").description).toContain("us-west-2");
+});
+
+it("checks every gateway leg for internet, AZ and region crossings", () => {
+  const a = placed("a"),
+    b = placed("b"),
+    gateway = placed("gateway", "us-east-1", "production", "b");
+  gateway.data.kind = "nat";
+  const edge = {
+    id: "route",
+    source: a.id,
+    target: b.id,
+    data: { route: { via: gateway.id } },
+  };
+  expect(providerBoundary([a, b, gateway], edge)).toMatchObject({
+    internet: false,
+    crossZone: true,
+  });
+  gateway.data.profile!.network = "public-edge";
+  expect(providerBoundary([a, b, gateway], edge)).toMatchObject({
+    internet: true,
+    crossNetwork: true,
+  });
+  const project = makeProject("blank");
+  project.nodes.push(a, b, gateway);
+  project.edges.push(edge);
+  expect(providerBoundary(project.nodes, edge).internet).toBe(
+    estimate(project, parseRates(snapshot)).routes[0].internet,
+  );
+});
+
+it("keeps managed placement and no-AZ locations distinct from customer AZs and VPCs", () => {
+  const nodes = [
+    makeNode("gemini", { x: 0, y: 0 }),
+    makeNode("cloudfront", { x: 300, y: 0 }),
+    makeNode("hetznercloud", { x: 600, y: 0 }),
+  ];
+  const all = flattenGroups(providerGroups(nodes));
+  expect(all.filter((g) => g.level === "zone").map((g) => g.label)).toEqual([
+    "Provider-managed placement",
+    "Provider-managed placement",
+    "No AZ selected",
+  ]);
+  expect(
+    all.find((g) => g.provider === "AWS" && g.level === "network")?.label,
+  ).toBe("Public / managed / unassigned");
+});
+
+it("arranges every hierarchy level without overlapping siblings or changing configuration", () => {
+  const nodes: StackNode[] = [
+    placed("a"),
+    placed("b", "us-east-1", "production", "b"),
+    placed("c", "us-east-1", "analytics"),
+    placed("west", "us-west-2"),
+    makeNode("gemini", { x: 0, y: 0 }),
+  ];
+  nodes[0].measured = { width: 310, height: 240 };
+  const arranged = arrangeProviders(nodes),
+    groups = providerGroups(arranged);
+  for (const siblings of [
+    groups,
+    ...flattenGroups(groups).map((g) => g.children),
+  ]) {
+    for (let i = 0; i < siblings.length; i++)
+      for (let j = i + 1; j < siblings.length; j++) {
+        const a = siblings[i],
+          b = siblings[j];
+        expect(
+          a.x + a.width <= b.x ||
+            b.x + b.width <= a.x ||
+            a.y + a.height <= b.y ||
+            b.y + b.height <= a.y,
+        ).toBe(true);
+      }
+  }
+  expect(arrangeProviders(arranged).map((n) => n.position)).toEqual(
+    arranged.map((n) => n.position),
+  );
+  expect(arranged.map(profileOf)).toEqual(nodes.map(profileOf));
 });
 it("identifies cross-provider and gateway excursions independently of transfer prices", () => {
   const p = makeProject("blank");
