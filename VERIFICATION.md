@@ -2,6 +2,15 @@
 
 Checked locally on December 30, 2026.
 
+## Rich pickers and operating-model guidance
+
+- `npm test`: 65 tests pass, including four new checks for provider/model guidance and plan metadata. Base hourly prices use 730 hours/month; separate disk/transfer rates remain separate, and missing prices are not described as free.
+- TypeScript and the production `/costviz/` build pass. The production preview loads the rich plan options, local icons and saved custom rates. Vite's existing large-chunk warning remains. RDS/Cloud SQL engine options include brief compatibility/use-case guidance alongside their budget assumptions.
+- All nine native dropdowns were replaced across the service library, node plan/provider settings, comparisons, connection endpoints/routes/gateways and traffic animation controls. Editable region/network text suggestions remain available. Operating-model filtering changes only the library; it does not change existing nodes or claim to turn a self-hosted database into a managed product.
+- Browser checks exercised managed/self-hosted filtering, type-ahead, arrow navigation, End, Enter and Escape cancellation with focus retained. Contabo plan selection reset capacity and changed the cost from $7 to $10; confirming the current plan retained a $15 custom monthly override. Outside dismissal closed the menu. Rich options expose their labels/descriptions through combobox/listbox semantics following the [W3C pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
+- Connection form values retained their instance IDs, created the intended VPS → Azure route, and prevented duplicates. Selecting a private route and a NAT gateway persisted on that route. Comparison options retain Storage & delivery / Full stacks / Your architectures groups; selecting R2 in both columns showed the same $9.07 estimate without altering builder nodes.
+- Desktop, 375 × 812 portrait and 812 × 375 landscape emulation showed menus outside panel clipping, within the viewport, with no horizontal overflow or browser warnings/errors. Reduced motion removed the menu animation. A native click selected VPS 8 in mobile emulation and changed the cost to $18; Tab closed the menu and moved to the CPU input. The route illustration picker selected center → endpoints. These checks do not establish physical-device or screen-reader conformance. Pages deployment remains manual.
+
 ## Node resource cards and arrow layering
 
 - `npm test`: all 61 tests pass. Six new capacity tests cover CPU/RAM/included-disk scaling, plan minimums, replicas, rate overrides, separately billed disks, legacy draft migration, comparison snapshots and malformed sizing inputs. Existing pricing examples and all selectable-plan round-trips still pass.

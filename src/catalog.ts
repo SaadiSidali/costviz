@@ -99,6 +99,31 @@ export const managementDescriptions: Record<Management, string> = {
   research:
     "An architecture budget for a research system, not a purchasable managed service.",
 };
+export const managementGuidance: Record<
+  Management,
+  { use: string; tradeoff: string }
+> = {
+  managed: {
+    use: "Choose when you want to ship quickly and spend less time operating infrastructure.",
+    tradeoff:
+      "Less platform maintenance; service limits, provider coupling and usage fees still matter.",
+  },
+  "self-hosted": {
+    use: "Choose when you need OS-level control, custom software or want to use capacity you already operate.",
+    tradeoff:
+      "More control over capacity; you own patches, backups, monitoring and recovery. Budget your time too.",
+  },
+  hybrid: {
+    use: "Choose when you need Kubernetes flexibility with a provider-operated control plane.",
+    tradeoff:
+      "The control plane is managed; workers, workloads, upgrades and their capacity still need attention.",
+  },
+  research: {
+    use: "Choose to sketch a system-design idea and reserve an architecture budget.",
+    tradeoff:
+      "This is a conceptual building block, not a ready-to-buy hosted product.",
+  },
+};
 const plan = (
   id: string,
   name: string,
@@ -1089,22 +1114,46 @@ export const catalog = {
     "rds",
     "host",
     [
-      plan("postgres", "PostgreSQL · small instance budget", {
-        hourly: 0.032,
-        storage: 0.115,
-      }),
-      plan("mysql", "MySQL · small instance budget", {
-        hourly: 0.032,
-        storage: 0.115,
-      }),
-      plan("oracle", "Oracle · license included budget", {
-        hourly: 0.22,
-        storage: 0.115,
-      }),
-      plan("sqlserver", "SQL Server · license included budget", {
-        hourly: 0.3,
-        storage: 0.115,
-      }),
+      plan(
+        "postgres",
+        "PostgreSQL · small instance budget",
+        {
+          hourly: 0.032,
+          storage: 0.115,
+        },
+        false,
+        "Choose for PostgreSQL-specific SQL, data types or extensions. Check supported extensions and engine versions; this is an editable managed-instance budget.",
+      ),
+      plan(
+        "mysql",
+        "MySQL · small instance budget",
+        {
+          hourly: 0.032,
+          storage: 0.115,
+        },
+        false,
+        "Choose for existing MySQL applications and ecosystem compatibility. Check engine versions and connection limits; this is an editable managed-instance budget.",
+      ),
+      plan(
+        "oracle",
+        "Oracle · license included budget",
+        {
+          hourly: 0.22,
+          storage: 0.115,
+        },
+        false,
+        "Choose for applications that depend on Oracle features. Licensing and supported editions can dominate cost; confirm the terms behind this license-included planning budget.",
+      ),
+      plan(
+        "sqlserver",
+        "SQL Server · license included budget",
+        {
+          hourly: 0.3,
+          storage: 0.115,
+        },
+        false,
+        "Choose for SQL Server, T-SQL and Microsoft-oriented applications. Match the edition and license terms to your workload; this license-included budget needs a provider quote.",
+      ),
     ],
     aws("rds"),
   ),
@@ -1142,8 +1191,20 @@ export const catalog = {
     "gcp",
     "host",
     [
-      plan("postgres", "PostgreSQL budget", { hourly: 0.05, storage: 0.17 }),
-      plan("mysql", "MySQL budget", { hourly: 0.05, storage: 0.17 }),
+      plan(
+        "postgres",
+        "PostgreSQL budget",
+        { hourly: 0.05, storage: 0.17 },
+        false,
+        "Choose for PostgreSQL-specific SQL, data types or extensions. Check supported extensions and engine versions; this is an editable managed-instance budget.",
+      ),
+      plan(
+        "mysql",
+        "MySQL budget",
+        { hourly: 0.05, storage: 0.17 },
+        false,
+        "Choose for existing MySQL applications and ecosystem compatibility. Check engine versions and connection limits; this is an editable managed-instance budget.",
+      ),
       plan("sqlserver", "SQL Server budget", { hourly: 0.25, storage: 0.17 }),
     ],
     gcp("sql"),

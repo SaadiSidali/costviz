@@ -68,7 +68,14 @@ import {
 } from "./model";
 import ServiceInspector from "./ServiceInspector";
 import Connections from "./Connections";
-import { defaultProfile, providers, managementLabels } from "./catalog";
+import {
+  defaultProfile,
+  managementLabels,
+  managementGuidance,
+} from "./catalog";
+import type { Management } from "./catalog";
+import RichSelect from "./RichSelect";
+import { providerChoices } from "./service-choices";
 import ManagementBadge from "./ManagementBadge";
 import TrafficEdge from "./TrafficEdge";
 import TrafficLegend from "./TrafficLegend";
@@ -282,6 +289,9 @@ export default function App() {
   const [saveError, setSaveError] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All services");
+  const [managementFilter, setManagementFilter] = useState<Management | "all">(
+    "all",
+  );
   const [view, setView] = useState<"2d" | "3d">("2d");
   const [comparing, setComparing] = useState(false);
   const [panel, setPanel] = useState<
@@ -569,7 +579,9 @@ export default function App() {
       `${services[id].name} ${services[id].provider} ${services[id].category} ${managementLabels[services[id].management]}`
         .toLowerCase()
         .includes(search.toLowerCase()) &&
-      (filter === "All services" || services[id].provider.includes(filter)),
+      (filter === "All services" || services[id].provider.includes(filter)) &&
+      (managementFilter === "all" ||
+        services[id].management === managementFilter),
   );
   const costCategories = result
     ? [
@@ -1087,18 +1099,56 @@ export default function App() {
             />
             <span>⌕</span>
           </div>
-          <div className="provider-filter">
-            <Globe2 size={14} aria-hidden="true" />
-            <select
-              aria-label="Filter service provider"
+          <div className="library-pickers">
+            <RichSelect
+              label="Filter service provider"
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            >
-              <option>All services</option>
-              {providers.map((provider) => (
-                <option key={provider}>{provider}</option>
-              ))}
-            </select>
+              onChange={setFilter}
+              options={[
+                {
+                  value: "All services",
+                  label: "All providers",
+                  icon: <Globe2 size={19} />,
+                  description:
+                    "Explore all providers, then compare their plans with the same usage.",
+                },
+                ...providerChoices,
+              ]}
+            />
+            <RichSelect
+              label="Filter operating model"
+              value={managementFilter}
+              onChange={(value) =>
+                setManagementFilter(value as Management | "all")
+              }
+              options={[
+                {
+                  value: "all",
+                  label: "Managed & self-hosted",
+                  icon: <Layers3 size={19} />,
+                  description:
+                    "Explore both approaches. Managed services reduce platform maintenance; self-hosting gives you more operational control.",
+                },
+                ...(
+                  ["managed", "self-hosted", "hybrid", "research"] as const
+                ).map((mode) => ({
+                  value: mode,
+                  label: managementLabels[mode],
+                  icon:
+                    mode === "managed" ? (
+                      <CheckCheck size={19} />
+                    ) : (
+                      <Settings2 size={19} />
+                    ),
+                  description: `${managementGuidance[mode].use} ${managementGuidance[mode].tradeoff}`,
+                })),
+              ]}
+            />
+            {managementFilter !== "all" && (
+              <p className="management-guidance">
+                {managementGuidance[managementFilter].tradeoff}
+              </p>
+            )}
           </div>
           <div className="service-library">
             {categories.map((category) => {
@@ -1149,6 +1199,7 @@ export default function App() {
                   onClick={() => {
                     setSearch("");
                     setFilter("All services");
+                    setManagementFilter("all");
                   }}
                 >
                   Clear filters

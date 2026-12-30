@@ -25,6 +25,7 @@ import { nodeLabel } from "./billing";
 import { ServiceIcon } from "./ServiceIcon";
 import ManagementBadge from "./ManagementBadge";
 import { managementLabels, services } from "./catalog";
+import RichSelect from "./RichSelect";
 
 const COMPARISONS_KEY = "costviz:comparisons:v1";
 const categoryRows = [
@@ -358,42 +359,47 @@ export default function Comparison({
                   </span>
                 )}
               </div>
-              <label className="comparison-select">
-                <span className="sr-only">
-                  Stack {index === 0 ? "A" : "B"} architecture
-                </span>
-                <select
+              <div className="comparison-select">
+                <RichSelect
+                  label={`Stack ${index === 0 ? "A" : "B"} architecture`}
                   value={option.id}
-                  onChange={(e) =>
-                    (index === 0 ? setLeft : setRight)(e.target.value)
+                  onChange={(value) =>
+                    (index === 0 ? setLeft : setRight)(value)
                   }
-                >
-                  <optgroup label="Storage & delivery">
-                    {options.slice(0, 7).map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.project.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Full stacks">
-                    {options.slice(7, 10).map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.project.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Your architectures">
-                    <option value="current">
-                      Current builder: {current.name || "Untitled stack"}
-                    </option>
-                    {snapshots.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.project.name || "Untitled stack"} (saved)
-                      </option>
-                    ))}
-                  </optgroup>
-                </select>
-              </label>
+                  options={options.map((o, i) => ({
+                    value: o.id,
+                    label: `${o.id === "current" ? "Current builder: " : ""}${o.project.name || "Untitled stack"}${i > 10 ? " (saved)" : ""}`,
+                    description: o.description,
+                    group:
+                      i < 7
+                        ? "Storage & delivery"
+                        : i < 10
+                          ? "Full stacks"
+                          : "Your architectures",
+                    icon: (
+                      <ServiceIcon
+                        kind={
+                          o.project.nodes.find((n) => n.data.kind !== "users")
+                            ?.data.kind ?? "users"
+                        }
+                        small
+                      />
+                    ),
+                    meta: [
+                      ...new Set(
+                        o.project.nodes
+                          .filter((n) => n.data.kind !== "users")
+                          .map(
+                            (n) =>
+                              managementLabels[
+                                services[n.data.kind].management
+                              ],
+                          ),
+                      ),
+                    ].join(" · "),
+                  }))}
+                />
+              </div>
               <p className="comparison-description">{option.description}</p>
               <div className="comparison-service-icons">
                 {ids.map((id) => (

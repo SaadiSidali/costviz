@@ -1,4 +1,5 @@
 import type { BidirectionalPattern } from "./route-appearance";
+import RichSelect from "./RichSelect";
 
 export default function TrafficLegend({
   active,
@@ -42,18 +43,28 @@ export default function TrafficLegend({
         Illustration, not live traffic. Free ingress can still have egress or
         processing charges. Respects reduced motion.
       </small>
-      <label className="traffic-pattern">
-        Two-way activity
-        <select
+      <div className="traffic-pattern">
+        <span>Two-way activity</span>
+        <RichSelect
+          label="Two-way activity"
           value={pattern}
-          onChange={(e) =>
-            onPatternChange(e.target.value as BidirectionalPattern)
-          }
-        >
-          <option value="meet">Endpoints → center</option>
-          <option value="split">Center → endpoints</option>
-        </select>
-      </label>
+          onChange={(value) => onPatternChange(value as BidirectionalPattern)}
+          options={[
+            {
+              value: "meet",
+              label: "Endpoints → center",
+              description:
+                "Opposing dots travel from both services and meet in the middle. Use to emphasize traffic arriving from each side.",
+            },
+            {
+              value: "split",
+              label: "Center → endpoints",
+              description:
+                "Dots spread from the middle toward both services. Use to emphasize delivery to both ends. This only changes the illustration, not the cost.",
+            },
+          ]}
+        />
+      </div>
       <small>Direction follows forward/return GB in Connections.</small>
       <button type="button" onClick={onToggle}>
         {active ? "Pause connection activity" : "Resume connection activity"}

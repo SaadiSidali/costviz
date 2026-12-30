@@ -4,15 +4,18 @@ import type { CostItem, Rates, ServiceConfig, StackNode } from "./model";
 import {
   planOf,
   profileOf,
-  providers,
   rateLabels,
   regions,
   managementDescriptions,
+  managementGuidance,
   defaultHostResources,
 } from "./catalog";
 import ManagementBadge from "./ManagementBadge";
 import type { ServiceProfile, UnitRates } from "./catalog";
 import { hostSizing, isPlanning, unitRates } from "./billing";
+import RichSelect from "./RichSelect";
+import { ServiceIcon } from "./ServiceIcon";
+import { planHighlights, providerChoices } from "./service-choices";
 
 export function NumberField({
   label,
@@ -145,12 +148,13 @@ export default function ServiceInspector({
           }}
         />
       </label>
-      <label className="config-field">
+      <div className="config-field">
         <span>Plan / database engine</span>
-        <select
+        <RichSelect
+          label="Plan / database engine"
           value={p.plan}
-          onChange={(e) => {
-            const next = s.plans.find((plan) => plan.id === e.target.value)!;
+          onChange={(value) => {
+            const next = s.plans.find((plan) => plan.id === value)!;
             onChange({
               ...node,
               data: {
@@ -166,14 +170,31 @@ export default function ServiceInspector({
               },
             });
           }}
-        >
-          {s.plans.map((plan) => (
-            <option key={plan.id} value={plan.id}>
-              {plan.name}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={s.plans.map((plan, index) => ({
+            value: plan.id,
+            label: plan.name,
+            icon: <ServiceIcon kind={node.data.kind} small />,
+            meta: planHighlights(
+              plan,
+              rates
+                ? unitRates(
+                    {
+                      ...node,
+                      data: {
+                        ...node.data,
+                        profile: { ...p, plan: plan.id, rates: {} },
+                      },
+                    },
+                    rates,
+                  )
+                : plan.rates,
+            ),
+            description: plan.resources
+              ? `${index === 0 ? "Lower fixed budget; less CPU and memory headroom." : "More CPU, memory and disk headroom; a higher fixed budget."} You manage the OS, patches and backups. Prices are editable planning budgets.`
+              : plan.note,
+          }))}
+        />
+      </div>
       <div className="config-fields">
         {fields.map((key) => (
           <NumberField
@@ -186,6 +207,18 @@ export default function ServiceInspector({
             onChange={(v) => config(key, v)}
           />
         ))}
+      </div>
+      <div className="management-guidance">
+        <strong>
+          When to choose{" "}
+          {s.management === "self-hosted"
+            ? "self-hosted"
+            : s.management === "managed"
+              ? "managed"
+              : "this approach"}
+        </strong>
+        <p>{managementGuidance[s.management].use}</p>
+        <p>{managementGuidance[s.management].tradeoff}</p>
       </div>
       {s.billing === "host" && (
         <p className="sizing-note">
@@ -241,21 +274,19 @@ export default function ServiceInspector({
           </p>
         )}
         <div className="deployment-fields">
-          <label className="config-field">
+          <div className="config-field">
             <span>Provider</span>
-            <select
+            <RichSelect
+              label="Deployment provider"
               disabled={!s.movable}
               value={p.provider}
-              onChange={(e) => {
-                const provider = e.target.value as ServiceProfile["provider"];
+              options={providerChoices}
+              onChange={(value) => {
+                const provider = value as ServiceProfile["provider"];
                 patch({ provider, region: regions[provider][0] });
               }}
-            >
-              {providers.map((provider) => (
-                <option key={provider}>{provider}</option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
           <label className="config-field">
             <span>Region</span>
             <input
