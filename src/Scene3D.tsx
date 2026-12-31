@@ -3,7 +3,7 @@ import type { Edge } from "@xyflow/react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Box } from "lucide-react";
-import { money, services } from "./model";
+import { money } from "./model";
 import { nodeLabel } from "./billing";
 import type { Kind, StackNode } from "./model";
 import { ServiceIcon } from "./ServiceIcon";
@@ -19,8 +19,9 @@ import {
 import type { ActivityPattern, BidirectionalPattern } from "./route-appearance";
 import { providerGroups, flattenGroups } from "./provider-groups";
 import type { providerBoundary } from "./provider-groups";
-import { profileOf } from "./catalog";
+import { profileOf, providerColors } from "./catalog";
 import { sceneConnectionCurve } from "./scene-geometry";
+import { createServiceModel } from "./scene-models";
 import type { ViewSettings } from "./view-settings";
 
 export default function Scene3D({
@@ -76,6 +77,7 @@ export default function Scene3D({
       y: n.position.y,
       measured: n.measured,
       provider: n.data.kind === "users" ? null : profileOf(n).provider,
+      role: n.data.database?.role,
       placement:
         n.data.kind === "users"
           ? null
@@ -122,6 +124,7 @@ export default function Scene3D({
         x: number;
         y: number;
         provider: string | null;
+        role?: string;
       }[];
       edges: {
         id: string;
@@ -145,16 +148,20 @@ export default function Scene3D({
       cancelAnimationFrame(frame);
       activityRef.current = null;
       removals.reverse().forEach((remove) => remove());
+      const geometries = new Set<THREE.BufferGeometry>();
+      const materials = new Set<THREE.Material>();
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh || object instanceof THREE.Line) {
-          object.geometry.dispose();
-          const materials = Array.isArray(object.material)
+          geometries.add(object.geometry);
+          const assigned = Array.isArray(object.material)
             ? object.material
             : [object.material];
-          materials.forEach((m) => m.dispose());
+          assigned.forEach((m) => materials.add(m));
         }
         if (object instanceof THREE.DirectionalLight) object.shadow.dispose();
       });
+      geometries.forEach((g) => g.dispose());
+      materials.forEach((m) => m.dispose());
       renderer.renderLists.dispose();
       renderer.domElement.remove();
     }
@@ -204,47 +211,14 @@ export default function Scene3D({
         0,
         (n.y - yMid) / 65,
       );
-      const s = services[n.kind];
-      const base = new THREE.Mesh(
-        new THREE.BoxGeometry(2.75, 0.22, 1.9),
-        new THREE.MeshStandardMaterial({ color: "#e4dced", roughness: 0.7 }),
-      );
-      base.position.copy(position).add(new THREE.Vector3(0, 0.12, 0));
-      base.castShadow = true;
-      base.receiveShadow = true;
-      scene.add(base);
-      const cube = new THREE.Mesh(
-        new THREE.BoxGeometry(2.4, 0.65, 1.55),
-        new THREE.MeshStandardMaterial({
-          color: s.tint,
-          roughness: 0.4,
-          metalness: 0.04,
-        }),
-      );
-      cube.position.copy(position).add(new THREE.Vector3(0, 0.55, 0));
-      cube.castShadow = true;
-      cube.receiveShadow = true;
-      cube.userData.id = n.id;
-      scene.add(cube);
-      meshes.push(cube);
-      const border = new THREE.LineSegments(
-        new THREE.EdgesGeometry(cube.geometry),
-        new THREE.LineBasicMaterial({
-          color: s.color,
-          transparent: true,
-          opacity: 0.3,
-        }),
-      );
-      border.position.copy(cube.position);
-      scene.add(border);
-      const marker = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.12, 0.12, 0.025, 24),
-        new THREE.MeshStandardMaterial({ color: s.color }),
-      );
-      marker.position.copy(position).add(new THREE.Vector3(-0.85, 0.89, -0.42));
-      scene.add(marker);
+      const palette = n.provider ? providerColors[n.provider as keyof typeof providerColors] : providerColors["Custom host"];
+      const model = createServiceModel(n.kind, n.id, palette[0], palette[1], n.role);
+      model.position.copy(position);
+      scene.add(model);
+      meshes.push(...model.children as THREE.Mesh[]);
       anchors.set(n.id, position);
-      labelAnchors.push(position.clone().add(new THREE.Vector3(0, 0.8, 0)));
+      const height = new THREE.Box3().setFromObject(model).max.y;
+      labelAnchors.push(position.clone().add(new THREE.Vector3(0, height + 0.18, 0)));
     }
     const packets: {
       mesh: THREE.Mesh;

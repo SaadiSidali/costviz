@@ -1935,7 +1935,7 @@
   line-height: 11px;
 }
 .scene-label {
-  transform: translate(-50%, 0);
+  transform: translate(-50%, -100%);
 }
 .route-scope {
   display: block;
