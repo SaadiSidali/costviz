@@ -83,6 +83,12 @@
   min-width: 8px;
   min-height: 8px;
 }
+.workspace-canvas .unused-handle { opacity: 0; }
+.workspace-canvas .stack-node:hover .unused-handle,
+.workspace-canvas .react-flow__node:focus-within .unused-handle { opacity: 1; }
+.comparison-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 10px; }
+.comparison-price > small { display: block; font-size: 12px; line-height: 1.5; color: #865317; margin-top: 8px; }
+@media (max-width: 620px) { .comparison-filters { grid-template-columns: 1fr; } }
 .workspace-brandbar {
   position: fixed;
   top: 20px;

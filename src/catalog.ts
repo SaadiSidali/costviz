@@ -114,6 +114,7 @@ type Billing =
   | "cluster"
   | "object"
   | "requests"
+  | "cfqueues"
   | "network"
   | "serverless"
   | "warehouse"
@@ -1564,6 +1565,12 @@ export const catalog = {
       plan("fifo", "FIFO queue budget", { request: 0.5, freeRequests: 1e6 }),
     ],
     aws("sqs"),
+  ),
+  cfqueues: service(
+    "Cloudflare Queues", "Cloudflare", "Messaging", "cloudflare", "cfqueues",
+    [plan("paid", "Workers Paid · queue operation budget", { monthly: 5, request: 0.4, freeRequests: 1e6, ingress: 0, egress: 0 }, true,
+      "Workers Paid account floor: $5/month, shared with modeled Workers. Includes 1M queue operations/month, then $0.40/M. Shared API requests represent billable queue operations, not messages: count writes, reads, deletes, retries and each 64 KB chunk (including metadata). Consumer CPU, account usage elsewhere and retention limits need review. Workers Free daily quotas are not modeled. Reviewed 2026-12-31.")],
+    "https://developers.cloudflare.com/queues/platform/pricing/",
   ),
   servicebus: service(
     "Azure Service Bus",

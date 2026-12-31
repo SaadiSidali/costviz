@@ -33,6 +33,7 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
   const allowanceRemaining = new Map<string, number>();
   const roundedUsage = new Map<string, number>();
   const subscriptions = new Map<string, number>();
+  const workersBase = Math.max(0, ...nodes.filter((n) => n.data.kind === "workers").map((n) => unitRates(n, rates).monthly ?? 0));
   // Account allowances are shared by repeated products within a provider; separate comparisons each get their own allowance.
   const allowances = (
     kind: string,
@@ -85,6 +86,13 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
         bandwidth = 0;
       const legacy = plan.legacy && p.rates.egress === undefined;
       switch (s.billing) {
+        case "cfqueues": {
+          const base = Math.max(0, (r.monthly ?? 0) - workersBase);
+          compute = Math.max(0, base - (subscriptions.get("cfqueues-base") ?? 0));
+          subscriptions.set("cfqueues-base", Math.max(base, subscriptions.get("cfqueues-base") ?? 0));
+          requests = over(apiRequests, allowances("cfqueues-operations", p.provider, r.freeRequests, apiRequests, true)) / 1e6 * (r.request ?? 0);
+          break;
+        }
         case "llm": {
           ai = aiBreakdown(n, w, rates, factor).total;
           break;

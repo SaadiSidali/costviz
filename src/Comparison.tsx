@@ -13,10 +13,7 @@ import {
   compareStacks,
   compact,
   dataSize,
-  makeDeliveryProject,
-  makeProject,
-  makeLLMProject,
-  serviceIds,
+  estimate,
   money,
   number,
   parseComparisons,
@@ -28,9 +25,10 @@ import { ServiceIcon } from "./ServiceIcon";
 import ManagementBadge from "./ManagementBadge";
 import { managementLabels, services } from "./catalog";
 import RichSelect from "./RichSelect";
-import { ToggleField } from "./SettingsField";
+import { SelectField, ToggleField } from "./SettingsField";
 import AITaskComparison from "./AITaskComparison";
-import { breakdownComparisons } from "./system-design-templates";
+import { needsPubSubUsage, replacementKinds, stackAlternatives } from "./stack-alternatives";
+import type { ReplacementHosting, StackAlternative } from "./stack-alternatives";
 
 const COMPARISONS_KEY = "costviz:comparisons:v1";
 const categoryRows = [
@@ -75,6 +73,7 @@ export default function Comparison({
   onBuild,
   onFreeTierChange,
   onAdjustUsage,
+  resetKey,
 }: {
   current: Project;
   rates?: Rates;
@@ -87,15 +86,10 @@ export default function Comparison({
   onBuild: () => void;
   onFreeTierChange: (value: boolean) => void;
   onAdjustUsage: () => void;
+  resetKey: number;
 }) {
   const [initial] = useState(restoreComparisons);
-  const [sameTask, setSameTask] = useState(() => {
-    try {
-      return localStorage.getItem("costviz:comparison-mode") === "task";
-    } catch {
-      return false;
-    }
-  });
+  const [sameTask, setSameTask] = useState(false);
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -107,90 +101,26 @@ export default function Comparison({
     }
   }, [sameTask]);
   const [snapshots, setSnapshots] = useState(initial.items);
-  const [left, setLeft] = useState("s3-cdn");
-  const [right, setRight] = useState("r2");
-  const presets = useMemo(
-    () => [
-      {
-        id: "s3-cdn",
-        project: makeDeliveryProject("s3-cdn"),
-        description: "Storage & delivery · cached AWS origin",
-      },
-      {
-        id: "r2",
-        project: makeDeliveryProject("r2"),
-        description: "Storage & delivery · zero egress fees",
-      },
-      {
-        id: "s3-direct",
-        project: makeDeliveryProject("s3-direct"),
-        description: "Storage & delivery · direct internet downloads",
-      },
-      {
-        id: "azureblob",
-        project: makeDeliveryProject("azureblob"),
-        description: "Storage & delivery · Azure hot LRS planning estimate",
-      },
-      {
-        id: "gcs",
-        project: makeDeliveryProject("gcs"),
-        description: "Storage & delivery · Google regional planning estimate",
-      },
-      {
-        id: "hetznerobject",
-        project: makeDeliveryProject("hetznerobject"),
-        description: "Managed storage · base + included usage planning budget",
-      },
-      {
-        id: "contaboobject",
-        project: makeDeliveryProject("contaboobject"),
-        description: "Managed storage · transfer-included planning budget",
-      },
-      {
-        id: "aws",
-        project: { ...makeProject("aws"), name: "AWS starter" },
-        description: "CloudFront + S3 + Lambda + PostgreSQL",
-      },
-      {
-        id: "edge",
-        project: { ...makeProject("edge"), name: "Cloudflare edge" },
-        description: "Workers Paid + R2",
-      },
-      {
-        id: "kubernetes",
-        project: makeProject("kubernetes"),
-        description: "EKS + PostgreSQL + S3",
-      },
-      ...breakdownComparisons(),
-      ...serviceIds
-        .filter((kind) => services[kind].billing === "llm")
-        .flatMap((kind) =>
-          services[kind].plans.map((plan) => ({
-            id: `llm:${kind}:${plan.id}`,
-            project: makeLLMProject(kind, plan.id),
-            description: `LLM token budget · ${plan.note}`,
-          })),
-        ),
-    ],
-    [],
-  );
-  const options = [
-    ...presets,
-    {
-      id: "current",
-      project: current,
-      description: "Live from your stack builder",
-    },
-    ...snapshots.map((snapshot) => ({
-      ...snapshot,
-      description: "Saved architecture · shared usage applied",
-    })),
+  const [left, setLeft] = useState("current");
+  const [right, setRight] = useState("");
+  const [sourceId, setSourceId] = useState("all");
+  const [hosting, setHosting] = useState<ReplacementHosting>("all");
+  useEffect(() => {
+    setLeft("current"); setRight(""); setSourceId("all"); setHosting("all"); setSameTask(false);
+  }, [resetKey]);
+  const activeSource = current.nodes.some((n) => n.id === sourceId) ? sourceId : "all";
+  const alternatives = useMemo(() => stackAlternatives(current, rates, activeSource, hosting), [current, rates, activeSource, hosting]);
+  const options: StackAlternative[] = [
+    { id: "current", project: current, description: "Your current canvas, with its actual service plans and settings.", incomplete: needsPubSubUsage(current) },
+    ...alternatives,
+    ...snapshots.map((snapshot) => ({ ...snapshot, incomplete: needsPubSubUsage({ ...snapshot.project, workload: current.workload }), description: "Saved architecture · selected explicitly · shared usage applied" })),
   ];
-  const a = options.find((option) => option.id === left) ?? options[0];
-  const b = options.find((option) => option.id === right) ?? options[1];
-  const comparison = rates
-    ? compareStacks(a.project, b.project, current.workload, rates)
-    : null;
+  const a = options.find((o) => o.id === left) ?? options[0];
+  const b = options.find((o) => o.id === right) ?? alternatives[0] ?? options[0];
+  const incomplete = !!a.incomplete || !!b.incomplete;
+  const comparison = rates ? compareStacks(a.project, b.project, current.workload, rates) : null;
+  const baseline = rates ? estimate(current, rates).total : undefined;
+  const cheaperCount = alternatives.filter((o) => !o.incomplete && o.total !== undefined && baseline !== undefined && Math.round(o.total * 100) < Math.round(baseline * 100)).length;
   const multiplier = period === "yearly" ? 12 : 1;
   const unit = period === "yearly" ? "year" : "month";
   const w = current.workload;
@@ -223,6 +153,8 @@ export default function Comparison({
     const [first, second] = comparison.results;
     const rows: (string | number)[][] = [
       ["Metric", `Stack A: ${a.project.name}`, `Stack B: ${b.project.name}`],
+      ["Estimate status", a.incomplete ? "Partial · usage data missing" : "Modeled inputs", b.incomplete ? "Partial · usage data missing" : "Modeled inputs"],
+      ["Alternative notes", a.description, b.description],
       ["Billing period", period, period],
       ...categoryRows.map((row) => [
         row.label + " USD / " + unit,
@@ -364,8 +296,7 @@ export default function Comparison({
           </span>
           <h2 id="comparison-title">Same usage. Different possibilities.</h2>
           <p>
-            One workload for both stacks. Change the usage controls and watch
-            the difference.
+            Detected your current services. Suggestions replace one service or database family while keeping the rest of your stack.
           </p>
         </div>
         <div
@@ -420,10 +351,28 @@ export default function Comparison({
           </button>
         </div>
       )}
+      <div className="comparison-filters">
+        <SelectField label="Service to compare" value={activeSource}
+          options={[
+            { value: "all", label: "All detected services" },
+            ...current.nodes.filter((n) => replacementKinds(n).length > 1).map((n) => ({ value: n.id, label: nodeLabel(n), description: services[n.data.kind].name })),
+          ]}
+          onChange={(value) => { setSourceId(value); setRight(""); }} />
+        <SelectField label="Replacement hosting" value={hosting}
+          options={[
+            { value: "all", label: "Managed and self-hosted" },
+            { value: "managed", label: "Managed services" },
+            { value: "self-hosted", label: "Self-hosted services" },
+          ]}
+          onChange={(value) => { setHosting(value as ReplacementHosting); setRight(""); }} />
+      </div>
+      <p className="settings-hint" role="status">
+        {alternatives.length ? `${alternatives.length} relevant alternatives · ${cheaperCount} lower-cost estimate${cheaperCount === 1 ? "" : "s"} at this usage. ${alternatives.some((o) => !o.incomplete) ? "Lowest complete estimate selected automatically." : "Usage data is needed to rank savings."}` : "No matched alternatives for these services and this hosting choice. Unsupported roles are omitted."}
+      </p>
       <div className="comparison-grid">
-        {[a, b].map((option, index) => {
+        {(alternatives.length || snapshots.length ? [a, b] : [a]).map((option, index) => {
           const item = comparison?.results[index];
-          const cheaper = comparison?.cheaper === index;
+          const cheaper = !incomplete && comparison?.cheaper === index;
           const ids = option.project.nodes
             .filter((n) => n.data.kind !== "users")
             .map((n) => n.id);
@@ -451,17 +400,11 @@ export default function Comparison({
                   onChange={(value) =>
                     (index === 0 ? setLeft : setRight)(value)
                   }
-                  options={options.map((o, i) => ({
+                  options={options.map((o) => ({
                     value: o.id,
                     label: `${o.id === "current" ? "Current builder: " : ""}${o.project.name || "Untitled stack"}${o.id.startsWith("saved:") ? " (saved)" : ""}`,
-                    description: o.description,
-                    group: o.id.startsWith("llm:")
-                      ? "AI & LLM"
-                      : i < 7
-                        ? "Storage & delivery"
-                        : i < 10
-                          ? "Full stacks"
-                          : "Your architectures",
+                    description: o.sourceId ? `For ${nodeLabel(current.nodes.find((n) => n.id === o.sourceId)!)} · ${o.incomplete ? "needs usage inputs" : "full-stack estimate; migration notes below"}` : o.description,
+                    group: o.id === "current" ? "Your current stack" : o.id.startsWith("saved:") ? "Saved architectures" : "Detected alternatives · lowest estimate first",
                     icon: (
                       <ServiceIcon
                         kind={
@@ -471,7 +414,7 @@ export default function Comparison({
                         small
                       />
                     ),
-                    meta: [
+                    meta: (o.incomplete ? "Needs usage data · " : o.total !== undefined ? `${money(o.total * multiplier)} / ${unit} · ` : "") + [
                       ...new Set(
                         o.project.nodes
                           .filter((n) => n.data.kind !== "users")
@@ -504,6 +447,7 @@ export default function Comparison({
                     ? "Unavailable"
                     : "Loading…"}
                 <span>USD / {unit}</span>
+                {option.incomplete && <small>Partial estimate · usage data missing</small>}
               </div>
               <div className="comparison-range">
                 <span>Expected range</span>
@@ -562,12 +506,14 @@ export default function Comparison({
           );
         })}
       </div>
-      <div className="comparison-result" aria-live="polite">
+      {(alternatives.length > 0 || snapshots.length > 0) && <div className="comparison-result" aria-live="polite">
         <span className="comparison-result-icon">
           <GitCompareArrows size={21} />
         </span>
         <div>
-          {comparison ? (
+          {incomplete ? (
+            <><strong>Complete the missing usage before judging savings.</strong><p>A partial estimate is not ranked as a cheaper replacement.</p></>
+          ) : comparison ? (
             comparison.cheaper === null ? (
               <>
                 <strong>Same estimated cost at this usage.</strong>
@@ -608,7 +554,7 @@ export default function Comparison({
             </>
           )}
         </div>
-      </div>
+      </div>}
       <div className="comparison-actions">
         <ToggleField
           label="Include eligible free allowances"
@@ -622,7 +568,7 @@ export default function Comparison({
         <button
           className="button secondary"
           onClick={exportComparison}
-          disabled={!comparison}
+          disabled={!comparison || (!alternatives.length && !snapshots.length)}
         >
           <Download size={15} />
           Export comparison
@@ -643,8 +589,8 @@ export default function Comparison({
                     updateSnapshots(
                       snapshots.filter((item) => item.id !== snapshot.id),
                     );
-                    if (left === snapshot.id) setLeft("s3-cdn");
-                    if (right === snapshot.id) setRight("r2");
+                    if (left === snapshot.id) setLeft("current");
+                    if (right === snapshot.id) setRight("");
                   }}
                 >
                   <Trash2 size={13} />
@@ -658,10 +604,8 @@ export default function Comparison({
         <p>
           <strong>Alternatives, not combined deployments.</strong> Each stack
           receives the full workload and its own eligible free allowances.
-          Storage-only presets exclude compute and databases. Saved
-          architectures keep their service settings but always use the current
-          sliders. The lower estimate is not a performance comparison or a
-          guarantee.
+          Suggestions are built only from services on your canvas. Other plans, identities and usage are retained; a dedicated S3/CloudFront path may become direct delivery.
+          Saved architectures remain available for explicit selection. Compatibility, sizing, operational work and network access require review; a lower estimate does not establish equivalent features or performance.
         </p>
         <button className="text-button" onClick={onBuild}>
           Edit your stack
