@@ -1675,6 +1675,15 @@ export default function App() {
           onNotice={setNotice}
           onDownload={downloadFile}
           onBuild={() => setComparing(false)}
+          onConnections={openConnections}
+          onApply={(alternative) => {
+            const next = parseProject(alternative);
+            setProject({ ...next, nodes: avoidServiceOverlaps(next.nodes, new Set(), project.nodes, viewSettings.stackReplicas) });
+            setSelected(null);
+            setSelectedEdge(null);
+            setComparing(false);
+            setFitVersion((v) => v + 1);
+          }}
           onFreeTierChange={(value) => changeUsage("freeTier", value)}
           onAdjustUsage={() => showTool("usage")}
         />

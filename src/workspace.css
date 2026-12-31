@@ -87,6 +87,18 @@
 .workspace-canvas .stack-node:hover .unused-handle,
 .workspace-canvas .react-flow__node:focus-within .unused-handle { opacity: 1; }
 .comparison-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 10px; }
+.comparison-swaps { display: grid; gap: 10px; margin: 14px 0; }
+.comparison-swap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 14px; align-items: center; padding: 12px; border: 1px solid #e3ddeb; border-radius: 10px; }
+.comparison-swap-service { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.comparison-swap-service span { display: grid; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+.comparison-swap-service small, .comparison-network small { color: var(--muted); }
+.comparison-swap .settings-field { margin: 0; min-width: 0; }
+.comparison-usage-warning { padding: 12px; border: 1px solid #dfbd84; border-radius: 10px; margin: 12px 0; font-size: 12px; }
+.comparison-network { font-size: 11px; padding: 12px 0; border-top: 1px solid #e3ddeb; }
+.comparison-network summary { cursor: pointer; }
+.comparison-network > div { display: grid; gap: 4px; margin: 12px 0; overflow-wrap: anywhere; }
+.comparison-apply { margin-top: 16px; width: 100%; }
+@media (max-width: 620px) { .comparison-swap { grid-template-columns: 1fr; } }
 .comparison-price > small { display: block; font-size: 12px; line-height: 1.5; color: #865317; margin-top: 8px; }
 @media (max-width: 620px) { .comparison-filters { grid-template-columns: 1fr; } }
 .workspace-brandbar {

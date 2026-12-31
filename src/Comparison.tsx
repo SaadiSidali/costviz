@@ -13,7 +13,6 @@ import {
   compareStacks,
   compact,
   dataSize,
-  estimate,
   money,
   number,
   parseComparisons,
@@ -27,7 +26,7 @@ import { managementLabels, services } from "./catalog";
 import RichSelect from "./RichSelect";
 import { SelectField, ToggleField } from "./SettingsField";
 import AITaskComparison from "./AITaskComparison";
-import { needsPubSubUsage, replacementKinds, stackAlternatives } from "./stack-alternatives";
+import { combineAlternatives, comparisonUsageIssues, needsPubSubUsage, stackAlternatives } from "./stack-alternatives";
 import type { ReplacementHosting, StackAlternative } from "./stack-alternatives";
 
 const COMPARISONS_KEY = "costviz:comparisons:v1";
@@ -71,6 +70,8 @@ export default function Comparison({
   onNotice,
   onDownload,
   onBuild,
+  onApply,
+  onConnections,
   onFreeTierChange,
   onAdjustUsage,
   resetKey,
@@ -84,6 +85,8 @@ export default function Comparison({
   onNotice: (message: string) => void;
   onDownload: (name: string, content: string, type: string) => void;
   onBuild: () => void;
+  onApply: (project: Project) => void;
+  onConnections: () => void;
   onFreeTierChange: (value: boolean) => void;
   onAdjustUsage: () => void;
   resetKey: number;
@@ -102,25 +105,40 @@ export default function Comparison({
   }, [sameTask]);
   const [snapshots, setSnapshots] = useState(initial.items);
   const [left, setLeft] = useState("current");
-  const [right, setRight] = useState("");
+  const [right, setRight] = useState("custom");
+  const [selections, setSelections] = useState<Record<string, string>>({});
   const [sourceId, setSourceId] = useState("all");
   const [hosting, setHosting] = useState<ReplacementHosting>("all");
   useEffect(() => {
-    setLeft("current"); setRight(""); setSourceId("all"); setHosting("all"); setSameTask(false);
+    setLeft("current"); setRight("custom"); setSelections({}); setSourceId("all"); setHosting("all"); setSameTask(false);
   }, [resetKey]);
   const activeSource = current.nodes.some((n) => n.id === sourceId) ? sourceId : "all";
-  const alternatives = useMemo(() => stackAlternatives(current, rates, activeSource, hosting), [current, rates, activeSource, hosting]);
+  const alternatives = useMemo(() => stackAlternatives(current, rates), [current, rates]);
+  const billable = current.nodes.filter((n) => n.data.kind !== "users");
+  const selected = Object.values(selections).filter(Boolean);
+  const proposal = useMemo(() => {
+    try {
+      const choices = Object.values(selections).filter(Boolean).map((id) => {
+        const choice = alternatives.find((a) => a.id === id);
+        if (!choice) throw Error("A selected replacement is no longer available. Reset your choices and select it again.");
+        return choice;
+      });
+      return { alternative: combineAlternatives(current, choices), error: "" };
+    } catch (error) {
+      return { alternative: combineAlternatives(current, []), error: error instanceof Error ? error.message : "These replacements cannot be combined." };
+    }
+  }, [current, alternatives, selections]);
+  const custom = { ...proposal.alternative, incomplete: proposal.alternative.incomplete || !!proposal.error };
   const options: StackAlternative[] = [
     { id: "current", project: current, description: "Your current canvas, with its actual service plans and settings.", incomplete: needsPubSubUsage(current) },
-    ...alternatives,
-    ...snapshots.map((snapshot) => ({ ...snapshot, incomplete: needsPubSubUsage({ ...snapshot.project, workload: current.workload }), description: "Saved architecture · selected explicitly · shared usage applied" })),
+    ...(alternatives.length ? [custom] : []),
+    ...snapshots.map((snapshot) => ({ ...snapshot, incomplete: comparisonUsageIssues(current, { ...snapshot.project, workload: current.workload }).length > 0, description: "Saved architecture · selected explicitly · shared usage applied" })),
   ];
   const a = options.find((o) => o.id === left) ?? options[0];
-  const b = options.find((o) => o.id === right) ?? alternatives[0] ?? options[0];
-  const incomplete = !!a.incomplete || !!b.incomplete;
+  const b = options.find((o) => o.id === right) ?? custom;
+  const usageIssues = comparisonUsageIssues(current, b.project);
+  const incomplete = !!a.incomplete || !!b.incomplete || usageIssues.length > 0;
   const comparison = rates ? compareStacks(a.project, b.project, current.workload, rates) : null;
-  const baseline = rates ? estimate(current, rates).total : undefined;
-  const cheaperCount = alternatives.filter((o) => !o.incomplete && o.total !== undefined && baseline !== undefined && Math.round(o.total * 100) < Math.round(baseline * 100)).length;
   const multiplier = period === "yearly" ? 12 : 1;
   const unit = period === "yearly" ? "year" : "month";
   const w = current.workload;
@@ -147,6 +165,18 @@ export default function Comparison({
       onNotice(
         `Saved “${snapshot.project.name || "Untitled stack"}” for comparison. Keep editing the builder to try another version.`,
       );
+  }
+  function applyAlternative() {
+    try {
+      const next = parseProject({ ...b.project, name: current.name, workload: current.workload });
+      const backup = { id: `saved:${crypto.randomUUID()}`, project: parseProject({ ...current, name: `Before apply · ${current.name}`.slice(0, 80) }) };
+      const saved = updateSnapshots([...snapshots, backup]);
+      onApply(next);
+      setSelections({}); setRight("custom");
+      onNotice(`Applied the alternative to your stack. Previous stack saved in comparisons${saved ? "." : " for this session; browser storage is unavailable."}`);
+    } catch (error) {
+      onNotice(error instanceof Error ? error.message : "Could not apply the alternative.");
+    }
   }
   function exportComparison() {
     if (!comparison || !rates) return;
@@ -296,7 +326,7 @@ export default function Comparison({
           </span>
           <h2 id="comparison-title">Same usage. Different possibilities.</h2>
           <p>
-            Detected your current services. Suggestions replace one service or database family while keeping the rest of your stack.
+            Keep the services you want. Swap one or several, then compare the complete stack before applying your choices.
           </p>
         </div>
         <div
@@ -352,23 +382,41 @@ export default function Comparison({
         </div>
       )}
       <div className="comparison-filters">
-        <SelectField label="Service to compare" value={activeSource}
+        <SelectField label="Show service choices" value={activeSource}
           options={[
-            { value: "all", label: "All detected services" },
-            ...current.nodes.filter((n) => replacementKinds(n).length > 1).map((n) => ({ value: n.id, label: nodeLabel(n), description: services[n.data.kind].name })),
+            { value: "all", label: "All current services" },
+            ...billable.map((n) => ({ value: n.id, label: nodeLabel(n), description: services[n.data.kind].name })),
           ]}
-          onChange={(value) => { setSourceId(value); setRight(""); }} />
+          onChange={setSourceId} />
         <SelectField label="Replacement hosting" value={hosting}
           options={[
             { value: "all", label: "Managed and self-hosted" },
             { value: "managed", label: "Managed services" },
             { value: "self-hosted", label: "Self-hosted services" },
           ]}
-          onChange={(value) => { setHosting(value as ReplacementHosting); setRight(""); }} />
+          onChange={(value) => setHosting(value as ReplacementHosting)} />
       </div>
       <p className="settings-hint" role="status">
-        {alternatives.length ? `${alternatives.length} relevant alternatives · ${cheaperCount} lower-cost estimate${cheaperCount === 1 ? "" : "s"} at this usage. ${alternatives.some((o) => !o.incomplete) ? "Lowest complete estimate selected automatically." : "Usage data is needed to rank savings."}` : "No matched alternatives for these services and this hosting choice. Unsupported roles are omitted."}
+        {billable.length} current services · {selected.length} selected swap{selected.length === 1 ? "" : "s"}. Filters only change the visible choices; they keep your selections.
+        {!alternatives.length && " No matched alternatives. All services are kept."}
       </p>
+      <div className="comparison-swaps">
+        {billable.filter((n) => activeSource === "all" || n.id === activeSource).map((node) => {
+          const choices = alternatives.filter((a) => a.sourceId === node.id);
+          const visible = choices.filter((a) => a.id === selections[node.id] || hosting === "all" || (hosting === "self-hosted") === (services[a.targetKind!].management === "self-hosted"));
+          const primary = current.nodes.find((n) => n.id === node.data.database?.primaryId);
+          return <div className="comparison-swap" key={node.id}>
+            <div className="comparison-swap-service"><ServiceIcon kind={node.data.kind} small /><span><strong>{nodeLabel(node)}</strong><small>{services[node.data.kind].name} · {node.data.profile?.provider ?? services[node.data.kind].provider}</small></span></div>
+            {visible.length ? <SelectField label={`Replacement for ${nodeLabel(node)}`} value={selections[node.id] ?? ""}
+              options={[{ value: "", label: "Keep current service" }, ...visible.map((a) => ({ value: a.id, label: a.label!, description: a.incomplete ? "Needs transfer or usage inputs" : a.targetHost ? "Dedicated host budget" : managementLabels[services[a.targetKind!].management] }))]}
+              onChange={(value) => { setSelections((s) => ({ ...s, [node.id]: value })); setRight("custom"); }} /> :
+              <p className="settings-hint">{primary && node.data.database?.role !== "writer" ? `Follows ${nodeLabel(primary)} when its database family is swapped.` : choices.length ? "Keep current · no replacements match this hosting filter." : "Keep current · no supported equivalent. Provider-specific resources are not removed automatically."}</p>}
+          </div>;
+        })}
+      </div>
+      {selected.length > 0 && <button className="text-button" onClick={() => { setSelections({}); setRight("custom"); }}>Keep all current services</button>}
+      {proposal.error && <p className="pricing-error" role="alert">{proposal.error}</p>}
+      {usageIssues.length > 0 && <div className="comparison-usage-warning" role="status">{usageIssues.map((issue) => <p key={issue}>{issue}</p>)}<button className="text-button" onClick={onConnections}>Edit transfer GB in Connections</button></div>}
       <div className="comparison-grid">
         {(alternatives.length || snapshots.length ? [a, b] : [a]).map((option, index) => {
           const item = comparison?.results[index];
@@ -402,9 +450,9 @@ export default function Comparison({
                   }
                   options={options.map((o) => ({
                     value: o.id,
-                    label: `${o.id === "current" ? "Current builder: " : ""}${o.project.name || "Untitled stack"}${o.id.startsWith("saved:") ? " (saved)" : ""}`,
-                    description: o.sourceId ? `For ${nodeLabel(current.nodes.find((n) => n.id === o.sourceId)!)} · ${o.incomplete ? "needs usage inputs" : "full-stack estimate; migration notes below"}` : o.description,
-                    group: o.id === "current" ? "Your current stack" : o.id.startsWith("saved:") ? "Saved architectures" : "Detected alternatives · lowest estimate first",
+                    label: o.id === "custom" ? `Your selected alternative · ${selected.length} swap${selected.length === 1 ? "" : "s"}` : `${o.id === "current" ? "Current builder: " : ""}${o.project.name || "Untitled stack"}${o.id.startsWith("saved:") ? " (saved)" : ""}`,
+                    description: o.description,
+                    group: o.id === "current" ? "Your current stack" : o.id.startsWith("saved:") ? "Saved architectures" : "Your selected replacements",
                     icon: (
                       <ServiceIcon
                         kind={
@@ -414,7 +462,7 @@ export default function Comparison({
                         small
                       />
                     ),
-                    meta: (o.incomplete ? "Needs usage data · " : o.total !== undefined ? `${money(o.total * multiplier)} / ${unit} · ` : "") + [
+                    meta: (o.incomplete ? "Needs usage data · " : "") + [
                       ...new Set(
                         o.project.nodes
                           .filter((n) => n.data.kind !== "users")
@@ -429,7 +477,7 @@ export default function Comparison({
                   }))}
                 />
               </div>
-              <p className="comparison-description">{option.description}</p>
+              {option.id === "custom" && selected.length > 0 ? <details className="comparison-description"><summary>Review {selected.length} replacement changes</summary><p>{option.description}</p></details> : <p className="comparison-description">{option.description}</p>}
               <div className="comparison-service-icons">
                 {ids.map((id) => (
                   <span key={id} title={nodeLabel(findNode(id))}>
@@ -447,7 +495,7 @@ export default function Comparison({
                     ? "Unavailable"
                     : "Loading…"}
                 <span>USD / {unit}</span>
-                {option.incomplete && <small>Partial estimate · usage data missing</small>}
+                {(option.incomplete || (index === 1 && usageIssues.length > 0)) && <small>Partial estimate · usage data missing</small>}
               </div>
               <div className="comparison-range">
                 <span>Expected range</span>
@@ -477,6 +525,15 @@ export default function Comparison({
                   </div>
                 ))}
               </div>
+              {item && <details className="comparison-network">
+                <summary>Connection transfer costs · {money(item.estimate.routes.reduce((sum, r) => sum + r.total, 0) * multiplier)} / {unit}</summary>
+                <p>Already included in Bandwidth. Each direction includes source egress, destination ingress and gateway processing. Viewer delivery is budgeted separately.</p>
+                {item.estimate.routes.filter((r) => r.total > 0 || r.classification.includes("Cross-provider")).map((route) => <div key={route.id}>
+                  <strong>{nodeLabel(findNode(route.source))} → {nodeLabel(findNode(route.target))}</strong>
+                  <small>{route.classification} · forward {dataSize(route.forwardGB)} · return {dataSize(route.returnGB)}</small>
+                  <span>Egress {money(route.egress * multiplier)} · Ingress {money(route.ingress * multiplier)} · Processing {money(route.processing * multiplier)}</span>
+                </div>)}
+              </details>}
               <details className="comparison-services">
                 <summary>
                   Services included <span>{ids.length}</span>
@@ -487,6 +544,7 @@ export default function Comparison({
                       <ServiceIcon kind={findNode(id).data.kind} small />
                       <span className="comparison-instance-info">
                         {nodeLabel(findNode(id))}
+                        <small>{services[findNode(id).data.kind].name} · {findNode(id).data.profile?.provider ?? services[findNode(id).data.kind].provider}</small>
                         <ManagementBadge kind={findNode(id).data.kind} />
                       </span>
                       <strong>
@@ -502,6 +560,10 @@ export default function Comparison({
                   ))}
                 </div>
               </details>
+              {index === 1 && <button className="button primary comparison-apply" onClick={applyAlternative}
+                disabled={(b.id === "custom" && (!selected.length || !!proposal.error)) || b.id === "current"}>
+                <Check size={15} />Apply alternative to current stack
+              </button>}
             </article>
           );
         })}
@@ -556,6 +618,7 @@ export default function Comparison({
         </div>
       </div>}
       <div className="comparison-actions">
+        <button className="button secondary" onClick={onConnections}>Edit connection traffic & rates</button>
         <ToggleField
           label="Include eligible free allowances"
           checked={w.freeTier}
@@ -590,7 +653,7 @@ export default function Comparison({
                       snapshots.filter((item) => item.id !== snapshot.id),
                     );
                     if (left === snapshot.id) setLeft("current");
-                    if (right === snapshot.id) setRight("");
+                    if (right === snapshot.id) setRight("custom");
                   }}
                 >
                   <Trash2 size={13} />
@@ -604,7 +667,7 @@ export default function Comparison({
         <p>
           <strong>Alternatives, not combined deployments.</strong> Each stack
           receives the full workload and its own eligible free allowances.
-          Suggestions are built only from services on your canvas. Other plans, identities and usage are retained; a dedicated S3/CloudFront path may become direct delivery.
+          Your alternative combines only the replacements you select. Other plans, identities, connections and traffic volumes are retained; a dedicated S3/CloudFront path may become direct delivery. Apply saves the previous stack in comparisons before updating your canvas.
           Saved architectures remain available for explicit selection. Compatibility, sizing, operational work and network access require review; a lower estimate does not establish equivalent features or performance.
         </p>
         <button className="text-button" onClick={onBuild}>
