@@ -51,6 +51,8 @@ export type StackNode = Node<
     database?: DatabaseTopology;
     cost?: number;
     detail?: string;
+    replicaOf?: string;
+    replicaCount?: number;
   },
   "service"
 >;

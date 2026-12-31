@@ -98,6 +98,9 @@ import CommandMenu from "./CommandMenu";
 import type { WorkspaceCommand } from "./CommandMenu";
 import type { Point } from "./panel-position";
 import type { Project, Rates, ServiceId, StackNode, Workload } from "./model";
+import { avoidServiceOverlaps, replicaPrimary } from "./canvas-layout";
+import { defaultViewSettings, parseViewSettings, viewSettingsKey } from "./view-settings";
+import type { ViewSettings } from "./view-settings";
 
 const Scene3D = lazy(() => import("./Scene3D"));
 const ConfigureContext = createContext<(id: string) => void>(() => {});
@@ -136,9 +139,12 @@ function restore(): { project: Project; notice: string } {
 function ServiceNode({ id, data, selected }: NodeProps<StackNode>) {
   const configure = useContext(ConfigureContext);
   const s = services[data.kind];
+  const label = data.profile?.label || s.name;
+  const replicaPrefix = data.replicaOf ? `${data.replicaOf} · ` : "";
+  const displayLabel = replicaPrefix && label.startsWith(replicaPrefix) ? label.slice(replicaPrefix.length) : label;
   return (
     <div
-      className={`stack-node ${selected ? "selected" : ""} ${data.kind === "users" ? "audience-node" : ""}`}
+      className={`stack-node ${selected ? "selected" : ""} ${data.kind === "users" ? "audience-node" : ""} ${data.replicaOf ? "replica-stack-member" : ""}`}
     >
       {data.kind !== "users" && (
         <Handle type="target" position={Position.Left} />
@@ -151,7 +157,7 @@ function ServiceNode({ id, data, selected }: NodeProps<StackNode>) {
               ? "Audience"
               : data.profile?.provider || s.provider}
           </span>
-          <strong>{data.profile?.label || s.name}</strong>
+          <strong title={label}>{displayLabel}</strong>
         </div>
         {data.kind !== "users" && (
           <button
@@ -167,6 +173,8 @@ function ServiceNode({ id, data, selected }: NodeProps<StackNode>) {
           </button>
         )}
       </div>
+      {data.replicaOf && <div className="replica-parent">Replica of {data.replicaOf}</div>}
+      {!!data.replicaCount && <div className="replica-parent">{data.replicaCount} linked {data.replicaCount === 1 ? "replica" : "replicas"} below</div>}
       <div className="node-detail">{data.detail}</div>
       <ManagementBadge kind={data.kind} />
       <DatabaseBadge node={{ data }} />
@@ -303,9 +311,13 @@ export default function App() {
     "all",
   );
   const [view, setView] = useState<"2d" | "3d">("2d");
+  const [viewSettings, setViewSettings] = useState<ViewSettings>(() => {
+    try { return parseViewSettings(JSON.parse(localStorage.getItem(viewSettingsKey) ?? "null")); }
+    catch { return { ...defaultViewSettings }; }
+  });
   const [comparing, setComparing] = useState(false);
   const [panel, setPanel] = useState<
-    "templates" | "pricing" | "help" | "connections" | null
+    "templates" | "pricing" | "help" | "connections" | "view" | null
   >(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
@@ -331,6 +343,14 @@ export default function App() {
   const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
   const [pendingTemplate, setPendingTemplate] = useState<Project | null>(null);
   const [fitVersion, setFitVersion] = useState(0);
+  function changeViewSetting(key: keyof ViewSettings, checked: boolean) {
+    const next = { ...viewSettings, [key]: checked };
+    setViewSettings(next);
+    try { localStorage.setItem(viewSettingsKey, JSON.stringify(next)); }
+    catch { setNotice("View settings apply for this session; browser storage is unavailable."); }
+    if (key === "stackReplicas")
+      setProject((p) => ({ ...p, nodes: avoidServiceOverlaps(p.nodes, new Set(), p.nodes, checked) }));
+  }
   const canvasRef = useRef<HTMLDivElement>(null);
   const flow = useReactFlow<StackNode>();
   const pricing = useQuery<Rates>({
@@ -403,20 +423,27 @@ export default function App() {
     [project, pricing.data],
   );
   const nodes = useMemo(
-    () =>
-      project.nodes.map((n) => ({
+    () => {
+      const primaries = new Map(project.nodes.map((n) => [n.id, replicaPrimary(n, project.nodes)]));
+      const counts = new Map<string, number>();
+      for (const primary of primaries.values())
+        if (primary) counts.set(primary.id, (counts.get(primary.id) ?? 0) + 1);
+      return project.nodes.map((n) => ({
         ...n,
         data: {
           ...n.data,
           cost: result?.items.find((i) => i.id === n.id)?.total,
+          replicaOf: viewSettings.stackReplicas && primaries.get(n.id) ? nodeLabel(primaries.get(n.id)!) : undefined,
+          replicaCount: viewSettings.stackReplicas ? counts.get(n.id) : 0,
           detail:
             n.data.kind === "users"
               ? `${number(project.workload.users)} people, endless possibilities`
               : (result?.items.find((i) => i.id === n.id)?.detail ??
                 "Loading pricing…"),
         },
-      })),
-    [project.nodes, project.workload.users, result],
+      }));
+    },
+    [project.nodes, project.workload.users, result, viewSettings.stackReplicas],
   );
   const edges = useMemo(
     () =>
@@ -434,6 +461,7 @@ export default function App() {
             providerBoundary: boundary,
             animateTraffic,
             twoWayPattern,
+            showLabel: viewSettings.connectionLabels,
             onInspect: () => {
               setSelectedEdge(e.id);
               openConnections();
@@ -441,14 +469,14 @@ export default function App() {
           },
         };
       }),
-    [project.edges, project.nodes, result, animateTraffic, twoWayPattern],
+    [project.edges, project.nodes, result, animateTraffic, twoWayPattern, viewSettings.connectionLabels],
   );
   const w = project.workload;
   function arrangeByProvider() {
-    setProject((p) => ({ ...p, nodes: arrangeProviders(p.nodes) }));
+    setProject((p) => ({ ...p, nodes: avoidServiceOverlaps(arrangeProviders(p.nodes, viewSettings), new Set(), p.nodes, viewSettings.stackReplicas) }));
     setFitVersion((v) => v + 1);
     setNotice(
-      "Arranged by provider, region, VPC / network and zone. These are configured placements; private connectivity must be provisioned separately.",
+      "Arranged visible groups with readable service spacing. Configured placement and network charges are unchanged.",
     );
   }
   const selectedNode = project.nodes.find((n) => n.id === selected);
@@ -464,7 +492,7 @@ export default function App() {
     const count = project.nodes.filter((n) => n.data.kind === kind).length;
     setProject((p) => ({
       ...p,
-      nodes: [
+      nodes: avoidServiceOverlaps([
         ...p.nodes,
         {
           ...makeNode(
@@ -484,7 +512,7 @@ export default function App() {
             },
           },
         },
-      ],
+      ], new Set([instanceId]), p.nodes, viewSettings.stackReplicas),
     }));
     setNotice(`${services[kind].name} added to your stack.`);
     if (!position) setFitVersion((v) => v + 1);
@@ -519,7 +547,7 @@ export default function App() {
   }
   function applyTemplate() {
     if (!pendingTemplate) return;
-    setProject(pendingTemplate);
+    setProject({ ...pendingTemplate, nodes: avoidServiceOverlaps(pendingTemplate.nodes, new Set(), pendingTemplate.nodes, viewSettings.stackReplicas) });
     setPendingTemplate(null);
     setPanel(null);
     setSelected(null);
@@ -759,6 +787,14 @@ export default function App() {
   }, [pendingService]);
   const commands: WorkspaceCommand[] = [
     {
+      id: "view-settings",
+      label: "View settings",
+      description: "Show or hide provider boxes, regions, networks, zones and labels",
+      keywords: "configuration visibility clutter boundaries replicas",
+      icon: <Settings2 size={19} />,
+      run: () => setPanel("view"),
+    },
+    {
       id: "arrange-providers",
       label: "Arrange by provider",
       description:
@@ -855,7 +891,7 @@ export default function App() {
   ];
 
   return (
-    <div className="canvas-workspace">
+    <div className={`canvas-workspace ${viewSettings.details ? "" : "hide-service-details"}`}>
       <h1 className="sr-only">Cost Viz stack workspace</h1>
       <div
         ref={canvasRef}
@@ -904,7 +940,11 @@ export default function App() {
               edgeTypes={edgeTypes}
               onNodesChange={(changes) =>
                 setProject((p) => {
-                  const nextNodes = applyNodeChanges(changes, p.nodes);
+                  const updated = applyNodeChanges(changes, p.nodes);
+                  const movedIds = new Set(changes.filter((c) => c.type === "position").map((c) => c.id));
+                  const nextNodes = changes.some((c) => c.type === "position" || c.type === "dimensions" || c.type === "add" || c.type === "remove")
+                    ? avoidServiceOverlaps(detachMissingPrimaries(updated), movedIds, p.nodes, viewSettings.stackReplicas)
+                    : updated;
                   const ids = new Set(nextNodes.map((n) => n.id));
                   return {
                     ...p,
@@ -969,7 +1009,7 @@ export default function App() {
               colorMode="light"
               proOptions={{ hideAttribution: true }}
             >
-              <ProviderRegions nodes={nodes} />
+              <ProviderRegions nodes={nodes} visible={viewSettings} />
               <Background
                 variant={BackgroundVariant.Dots}
                 gap={24}
@@ -1008,6 +1048,7 @@ export default function App() {
                   twoWayPattern={twoWayPattern}
                   resetKey={fitVersion}
                   onSelect={configure}
+                  viewSettings={viewSettings}
                 />
               </Suspense>
             </SceneErrorBoundary>
@@ -1138,6 +1179,9 @@ export default function App() {
           onClick={arrangeByProvider}
         >
           <LayoutGrid size={18} />
+        </button>
+        <button aria-label="View settings" title="View settings" onClick={() => setPanel("view")}>
+          <Settings2 size={18} />
         </button>
       </nav>
       <TrafficLegend
@@ -1662,7 +1706,7 @@ export default function App() {
                     () => `db-${crypto.randomUUID()}`,
                   ),
                 );
-                setProject(next);
+                setProject({ ...next, nodes: avoidServiceOverlaps(next.nodes, new Set(), project.nodes, viewSettings.stackReplicas) });
                 setFitVersion((v) => v + 1);
                 setNotice(
                   `${count} ${role === "standby" ? "standby" : "read replica(s)"} added. Set replication GB in Connections.`,
@@ -1753,6 +1797,26 @@ export default function App() {
             <X size={15} />
           </button>
         </div>
+      )}
+      {panel === "view" && (
+        <Modal title="View settings" eyebrow="DIAGRAM VISIBILITY" onClose={() => setPanel(null)}>
+          <p className="modal-description">Show only the detail you need. These switches affect both canvas views and stay saved in this browser.</p>
+          <div className="view-settings-controls">
+            {([
+              ["provider", "Provider boundaries"],
+              ["region", "Region boundaries"],
+              ["network", "VPC / network boundaries"],
+              ["zone", "Availability-zone boundaries"],
+              ["details", "Service plan and management details"],
+              ["connectionLabels", "Connection labels"],
+              ["stackReplicas", "Stack database replicas with their primary"],
+            ] as const).map(([key, label]) => (
+              <ToggleField key={key} label={label} checked={viewSettings[key]} onChange={(checked) => changeViewSetting(key, checked)} />
+            ))}
+          </div>
+          <p className="settings-hint">Services dodge other services vertically when moved or added. Replica stacks move together and retain separate costs and settings. Hiding boundaries does not change deployment locations or network charges.</p>
+          <button className="button secondary" onClick={() => { arrangeByProvider(); setPanel(null); }}>Arrange visible groups</button>
+        </Modal>
       )}
       {panel === "templates" && (
         <Modal

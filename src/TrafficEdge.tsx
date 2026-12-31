@@ -19,6 +19,7 @@ export type TrafficData = {
   connectionName?: string;
   twoWayPattern?: BidirectionalPattern;
   providerBoundary?: ReturnType<typeof providerBoundary>;
+  showLabel?: boolean;
 } & Record<string, unknown>;
 export type TrafficFlowEdge = Edge<TrafficData, "traffic">;
 export default function TrafficEdge({
@@ -119,7 +120,7 @@ export default function TrafficEdge({
           markerEnd={pattern !== "return" ? `url(#${marker})` : undefined}
         />
       </g>
-      <EdgeLabelRenderer>
+      {data?.showLabel !== false && <EdgeLabelRenderer>
         <button
           type="button"
           className="traffic-edge-label nodrag nopan"
@@ -170,7 +171,7 @@ export default function TrafficEdge({
             </small>
           )}
         </button>
-      </EdgeLabelRenderer>
+      </EdgeLabelRenderer>}
     </>
   );
 }

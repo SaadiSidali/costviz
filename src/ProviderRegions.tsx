@@ -1,8 +1,9 @@
 import { ViewportPortal } from "@xyflow/react";
 import { providerGroups, flattenGroups } from "./provider-groups";
 import type { StackNode } from "./model";
+import type { GroupVisibility } from "./provider-groups";
 
-export default function ProviderRegions({ nodes }: { nodes: StackNode[] }) {
+export default function ProviderRegions({ nodes, visible }: { nodes: StackNode[]; visible: GroupVisibility }) {
   return (
     <ViewportPortal>
       <svg
@@ -15,7 +16,7 @@ export default function ProviderRegions({ nodes }: { nodes: StackNode[] }) {
           Provider groups are visual boundaries; route settings determine
           transfer charges.
         </title>
-        {flattenGroups(providerGroups(nodes)).map((g) => (
+        {flattenGroups(providerGroups(nodes, visible)).filter((g) => visible[g.level]).map((g) => (
           <g key={g.id} data-provider={g.provider} data-level={g.level}>
             <rect
               x={g.x}

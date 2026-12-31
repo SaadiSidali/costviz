@@ -105,7 +105,7 @@ describe("free system design starters", () => {
     expect(html).toContain("$7.70");
     expect(html).toContain("not capacity or availability guarantees");
     const app = readFileSync("src/App.tsx", "utf8");
-    expect(app).toContain("setProject(pendingTemplate)");
+    expect(app).toContain("nodes: avoidServiceOverlaps(pendingTemplate.nodes");
     expect(readFileSync("src/Comparison.tsx", "utf8")).toContain("...breakdownComparisons()");
     expect(readFileSync("src/RichSelect.tsx", "utf8")).toContain('trigger.current?.closest("dialog") ?? document.body');
   });

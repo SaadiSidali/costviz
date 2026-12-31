@@ -20,6 +20,8 @@ export type InfrastructureGroup = {
   height: number;
 };
 const levels = ["provider", "region", "network", "zone"] as const;
+export type GroupVisibility = Record<(typeof levels)[number], boolean>;
+export const allGroupLevels: GroupVisibility = { provider: true, region: true, network: true, zone: true };
 const globalServices = ["cloudfront", "frontdoor", "cloudcdn", "cfcdn"];
 function placement(n: StackNode) {
   const p = profileOf(n);
@@ -29,7 +31,9 @@ function placement(n: StackNode) {
     ? "provider-managed"
     : canonicalZone(p) || "unspecified";
 }
-export function providerGroups(nodes: StackNode[]): InfrastructureGroup[] {
+export function providerGroups(nodes: StackNode[], visible: GroupVisibility = allGroupLevels): InfrastructureGroup[] {
+  const visibleChildren = (groups: InfrastructureGroup[]): InfrastructureGroup[] =>
+    groups.flatMap((g) => visible[g.level] ? [g] : visibleChildren(g.children));
   function group(
     members: StackNode[],
     depth: number,
@@ -46,8 +50,9 @@ export function providerGroups(nodes: StackNode[]): InfrastructureGroup[] {
       const p = profileOf(members[0]),
         level = levels[depth],
         children = depth < 3 ? group(members, depth + 1, [...path, key]) : [];
-      const boxes = children.length
-        ? children
+      const shown = visibleChildren(children);
+      const boxes = shown.length
+        ? shown
         : members.map((n) => ({
             x: n.position.x,
             y: n.position.y,
@@ -195,7 +200,7 @@ export function providerBoundary(nodes: StackNode[], edge: Edge) {
   };
 }
 
-export function arrangeProviders(nodes: StackNode[]): StackNode[] {
+export function arrangeProviders(nodes: StackNode[], visible: GroupVisibility = allGroupLevels): StackNode[] {
   type Layout = {
     width: number;
     height: number;
@@ -236,6 +241,7 @@ export function arrangeProviders(nodes: StackNode[]): StackNode[] {
       55,
       g.level === "provider" || g.level === "network" ? 1 : undefined,
     );
+    if (!visible[g.level]) return content;
     return {
       width: content.width + 48,
       height: content.height + 72,

@@ -21,6 +21,7 @@ import { providerGroups, flattenGroups } from "./provider-groups";
 import type { providerBoundary } from "./provider-groups";
 import { profileOf } from "./catalog";
 import { sceneConnectionCurve } from "./scene-geometry";
+import type { ViewSettings } from "./view-settings";
 
 export default function Scene3D({
   nodes,
@@ -30,6 +31,7 @@ export default function Scene3D({
   animateTraffic,
   twoWayPattern,
   on2D,
+  viewSettings,
 }: {
   nodes: StackNode[];
   edges: Edge[];
@@ -38,6 +40,7 @@ export default function Scene3D({
   animateTraffic: boolean;
   twoWayPattern: BidirectionalPattern;
   on2D: () => void;
+  viewSettings: ViewSettings;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const labels = useRef<(HTMLDivElement | null)[]>([]);
@@ -52,7 +55,8 @@ export default function Scene3D({
   animateRef.current = animateTraffic;
   const groupLabels = useRef(new Map<string, HTMLDivElement>());
   const routeLabels = useRef(new Map<string, HTMLDivElement>());
-  const groups = flattenGroups(providerGroups(nodes));
+  const groupNodes = nodes.map((n) => ({ ...n, measured: { ...n.measured, height: Math.max(150, n.measured?.height ?? 170) } }));
+  const groups = flattenGroups(providerGroups(groupNodes, viewSettings)).filter((g) => viewSettings[g.level]);
   useEffect(
     () => () => {
       sceneCleanup.current?.();
@@ -64,6 +68,7 @@ export default function Scene3D({
   );
   // Cost changes only update HTML labels; rebuild geometry when the architecture changes.
   const structure = JSON.stringify({
+    boundaries: [viewSettings.provider, viewSettings.region, viewSettings.network, viewSettings.zone],
     nodes: nodes.map((n) => ({
       id: n.id,
       kind: n.data.kind,
@@ -573,7 +578,7 @@ export default function Scene3D({
             const boundary = e.data?.providerBoundary as
               | ReturnType<typeof providerBoundary>
               | undefined;
-            if (!boundary) return null;
+            if (!boundary || !viewSettings.connectionLabels) return null;
             return (
               <div
                 className="scene-route-label"
@@ -602,8 +607,10 @@ export default function Scene3D({
             >
               <ServiceIcon kind={n.data.kind} small />
               <strong>{nodeLabel(n)}</strong>
-              <ManagementBadge kind={n.data.kind} />
+              {viewSettings.details && <ManagementBadge kind={n.data.kind} />}
               <DatabaseBadge node={n} />
+              {n.data.replicaOf && <small>Replica of {n.data.replicaOf}</small>}
+              {!!n.data.replicaCount && <small>{n.data.replicaCount} linked replicas</small>}
               <span>
                 {n.data.kind === "users"
                   ? n.data.detail?.split(" people")[0] + " people"

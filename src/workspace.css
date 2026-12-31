@@ -47,6 +47,14 @@
   box-shadow: 0 3px 12px #45315d06;
   border-color: #ded5e8;
 }
+.view-settings-controls { display: grid; gap: 6px; margin-bottom: 18px; }
+.hide-service-details .stack-node .node-detail,
+.hide-service-details .stack-node > .management-badge:not(.database-role),
+.replica-stack-member .node-detail,
+.replica-stack-member > .management-badge:not(.database-role) { display: none; }
+.replica-parent { font-size: 10px; line-height: 1.5; color: #665078; margin: 0 15px 8px; }
+.replica-stack-member { border-left: 4px solid #a78ac8; }
+.replica-stack-member .node-heading { padding-top: 10px; padding-bottom: 8px; }
 .workspace-canvas .stack-node:hover,
 .workspace-canvas .stack-node.selected {
   border-color: #ad92d3;
