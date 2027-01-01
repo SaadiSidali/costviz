@@ -31,6 +31,7 @@ import {
 import type { Project, Rates, SavedComparison } from "../../models/model";
 import {
   compareStacks,
+  estimate,
   parseComparisons,
   parseProject,
 } from "../../models/model";
@@ -221,8 +222,13 @@ function ComparisonBody({
       return false;
     }
   }
+  function captureQuote() {
+    if (rates && !needsPubSubUsage(current))
+      return { date: new Date().toISOString().slice(0, 10), monthly: estimate(current, rates).total };
+  }
   function saveCurrent() {
     const snapshot = {
+      quote: captureQuote(),
       id: `${ComparisonId.savedPrefix}${crypto.randomUUID()}`,
       project: parseProject(current),
     };
@@ -241,6 +247,7 @@ function ComparisonBody({
         workload: current.workload,
       });
       const backup = {
+        quote: captureQuote(),
         id: `${ComparisonId.savedPrefix}${crypto.randomUUID()}`,
         project: parseProject({
           ...current,
@@ -876,6 +883,21 @@ function ComparisonBody({
       {snapshots.length > 0 && (
         <div className="saved-comparisons">
           <span>YOUR SAVED ARCHITECTURES</span>
+          {rates && snapshots.some((s) => s.quote) && (
+            <details className="cost-plan">
+              <summary>Historical monthly estimates</summary>
+              <p>Saved usage and rate overrides stay fixed. Changes can reflect catalogue prices or calculation updates.</p>
+              {snapshots.map(({ id, project, quote }) => {
+                if (!quote) return null;
+                const now = estimate(project, rates).total;
+                return (
+                  <p key={id}><strong>{project.name || "Untitled stack"}</strong><br />
+                    {quote.date} · {money(quote.monthly)} → now {money(now)} ({money(now - quote.monthly)} change)
+                  </p>
+                );
+              })}
+            </details>
+          )}
           <div>
             {snapshots.map((snapshot) => (
               <div className="saved-comparison" key={snapshot.id}>

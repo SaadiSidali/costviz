@@ -45,7 +45,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [ ] Environment budgets and allocation by project, team and feature
 - [ ] Engineering, maintenance and migration costs
 - [x] SaaS profitability and gross margin
-- [ ] Historical prices and actual vs. estimated spending
+- [x] Record historical monthly estimates for new comparison snapshots and reprice the original workload against current rates.
+- [ ] Historical unit prices and actual vs. estimated spending
 
 ### 2. Intelligent optimization
 

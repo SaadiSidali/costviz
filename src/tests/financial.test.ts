@@ -4,7 +4,14 @@ import rates from "../../public/pricing.json";
 import { estimate, parseRates } from "../models/model";
 import { expect, it } from "vitest";
 import { profitability, unitCost } from "../components/billing/UnitCosts";
-import { makeProject, parseProject } from "../models/model";
+import { makeProject, parseProject, parseComparisons } from "../models/model";
+
+it("preserves original monthly estimates without losing stacks to corrupt quote data", () => {
+  const saved = { id: "saved:quote", project: makeProject("edge") };
+  const quote = { date: "2026-12-01", monthly: 90 };
+  expect(parseComparisons([{ ...saved, quote }])[0].quote).toEqual(quote);
+  expect(parseComparisons([{ ...saved, quote: { ...quote, monthly: -1 } }])[0]).toEqual(saved);
+});
 
 it("brackets changes in the cheaper architecture across ties", () => {
   expect(crossover((users) => users - 100, 400)).toEqual([90, 110]);

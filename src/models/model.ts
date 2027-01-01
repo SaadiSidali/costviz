@@ -344,7 +344,11 @@ export function compareStacks(
     percent: Math.max(a, b) > 0 ? (savings / Math.max(a, b)) * 100 : 0,
   };
 }
-export type SavedComparison = { id: string; project: Project };
+export type SavedComparison = {
+  id: string;
+  project: Project;
+  quote?: { date: string; monthly: number };
+};
 export function parseComparisons(value: unknown): SavedComparison[] {
   if (!Array.isArray(value)) throw new Error("Saved comparisons are invalid.");
   const ids = new Set<string>();
@@ -358,7 +362,12 @@ export function parseComparisons(value: unknown): SavedComparison[] {
     )
       throw new Error("Saved comparisons are invalid.");
     ids.add(item.id);
-    return { id: item.id, project: parseProject(item.project) };
+    const saved: SavedComparison = { id: item.id, project: parseProject(item.project) };
+    const quote = item.quote;
+    if (quote && typeof quote.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(quote.date) &&
+        Number.isFinite(quote.monthly) && quote.monthly >= 0)
+      saved.quote = { date: quote.date, monthly: quote.monthly };
+    return saved;
   });
 }
 export function parseRates(value: unknown): Rates {
