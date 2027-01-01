@@ -197,6 +197,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 20. Engineering
 
+- [x] Separate fixed AI billing examples and tie checks from live provider price changes.
+
 - Benchmark dense graphs and 500+ services. Evaluate workers, incremental calculations, caching, geometry and material reuse and adaptive quality.
 - Visual, browser, pricing, catalogue, migration and simulation tests. Improve error recovery, backups, corruption handling and dependency and bundle monitoring.
 - Calculation API, embeddable calculator and provider plugins.

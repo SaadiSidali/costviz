@@ -39,6 +39,7 @@ it("shows the same action costs billed by the monthly estimate, including retrie
   p.workload.users = 1;
   p.workload.llmCalls = 1;
   const n = p.nodes[1];
+  n.data.profile!.rates = { inputToken: 2, outputToken: 10 };
   n.data.config.aiSteps = 3;
   n.data.config.aiSearches = 2;
   n.data.config.aiOverheadPercent = 10;
@@ -80,6 +81,7 @@ it("separates generated image tokens from text and references at their published
   p.workload.users = 1;
   p.workload.llmCalls = 1;
   const n = p.nodes[1];
+  n.data.profile!.rates = { inputToken: 1.5, outputToken: 7.5, imageOutputToken: 30 };
   n.data.config.aiInputImages = 0;
   n.data.config.aiOutputImages = 2;
   n.data.config.aiImageOutputTokens = 1120;

@@ -17,6 +17,7 @@ import models from "../../public/llm-pricing.json";
 const rates = parseRates(snapshot);
 it("calculates separate input/output and cache-write charges without double counting input", () => {
   const p = makeLLMProject("openai");
+  p.nodes[1].data.profile!.rates = { inputToken: 2, outputToken: 10, cacheReadToken: 0.1, cacheWriteToken: 2.5 };
   p.workload.users = 1000;
   expect(estimate(p, rates).items[0].ai).toBe(90);
   p.workload.cacheReadPercent = 50;
@@ -34,18 +35,20 @@ it("uses inclusive provider-specific long-context boundaries and retains overrid
   const o = makeLLMProject("openai").nodes[1],
     g = makeLLMProject("grok").nodes[1],
     h = makeLLMProject("anthropic", "claude-haiku-5-5").nodes[1];
-  expect(unitRates(o, rates, 272000).outputToken).toBe(10);
-  expect(unitRates(o, rates, 272001).outputToken).toBe(15);
-  expect(unitRates(g, rates, 199999).inputToken).toBe(2);
-  expect(unitRates(g, rates, 200000).inputToken).toBe(4);
-  expect(unitRates(h, rates, 100000).inputToken).toBe(0.1);
-  expect(unitRates(h, rates, 100001).inputToken).toBe(0.5);
+  expect(unitRates(o, rates, 272000).outputToken).toBe(models.models.find(m => m.id === "gpt-6.2-sol")!.rates.outputToken);
+  expect(unitRates(o, rates, 272001).outputToken).toBe(models.models.find(m => m.id === "gpt-6.2-sol")!.longContext!.rates.outputToken);
+  expect(unitRates(g, rates, 199999).inputToken).toBe(models.models.find(m => m.id === "grok-4.7")!.rates.inputToken);
+  expect(unitRates(g, rates, 200000).inputToken).toBe(models.models.find(m => m.id === "grok-4.7")!.longContext!.rates.inputToken);
+  expect(unitRates(h, rates, 100000).inputToken).toBe(models.models.find(m => m.id === "claude-haiku-5-5")!.rates.inputToken);
+  expect(unitRates(h, rates, 100001).inputToken).toBe(models.models.find(m => m.id === "claude-haiku-5-5")!.longContext!.rates.inputToken);
   o.data.profile!.rates.outputToken = 3;
   expect(unitRates(o, rates, 300000).outputToken).toBe(3);
 });
 it("compares identical shared token workloads without splitting them or applying infrastructure free tiers", () => {
   const a = makeLLMProject("openai"),
     b = makeLLMProject("deepseek");
+  a.nodes[1].data.profile!.rates = { inputToken: 2, outputToken: 10 };
+  b.nodes[1].data.profile!.rates = { inputToken: 0.3, outputToken: 1.2 };
   a.workload.users = 1000;
   const r = compareStacks(a, b, a.workload, rates);
   expect(r.results[0].estimate.total).toBe(90);

@@ -49,15 +49,15 @@ it("ranks more than two models by full batch cost, retaining overrides with thei
   const before = JSON.stringify(entries),
     ranked = rankedTaskModels(entries, defaultSharedAITask, rates);
   expect(ranked).toHaveLength(4);
-  expect(ranked[0].entry.key).toBe("entry-0");
-  expect(ranked[0].budget!.total).toBeCloseTo(4);
+  const custom = ranked.find(r => r.entry.key === "entry-0")!;
+  expect(custom.project.nodes[1].data.config.aiImageOutputTokens).toBe(100);
   expect(ranked.map((r) => r.budget!.total)).toEqual(
     [...ranked.map((r) => r.budget!.total)].sort((a, b) => a - b),
   );
   for (const r of ranked)
     expect(r.project.workload.users * r.project.workload.llmCalls).toBe(1000);
-  const tied = ranked.filter((r) => r.budget!.total === 33.9);
-  expect(tied.map((r) => r.index)).toEqual([2, 3]);
+  const tied = rankedTaskModels([entries[1], { ...entries[1], key: "copy" }], defaultSharedAITask, rates);
+  expect(tied.map((r) => r.index)).toEqual([0, 1]);
   expect(
     rankedTaskModels(entries, { ...defaultSharedAITask, count: 0 }, rates).map(
       (r) => r.entry.key,
@@ -136,6 +136,8 @@ it("gives both image models the entire 1,000-image batch and shared prompt, with
   }
   expect(a.nodes[1].data.config.aiImageOutputTokens).toBe(1449);
   expect(b.nodes[1].data.config.aiImageOutputTokens).toBe(1120);
+  a.nodes[1].data.profile!.rates = { inputToken: 5, imageOutputToken: 30 };
+  b.nodes[1].data.profile!.rates = { inputToken: 1.5, imageOutputToken: 30 };
   expect(estimate(a, rates).total).toBeCloseTo(44.47);
   expect(estimate(b, rates).total).toBeCloseTo(33.9);
   expect(estimate(a, rates).total - estimate(b, rates).total).toBeCloseTo(
