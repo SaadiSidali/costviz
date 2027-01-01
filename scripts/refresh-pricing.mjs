@@ -1,3 +1,4 @@
+import { getText, contaboPrices } from "./provider-tables.mjs";
 import { validateRefresh } from "./validate-pricing.mjs";
 import fs from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -250,25 +251,24 @@ for (const engine of ["postgres", "mysql"])
       },
     );
 const c = reviewed.contabo;
+const monthlyPrices = contaboPrices(await getText(c.source));
 for (const [family, service, prefix] of [
   ["vps", "contabovps", "Cloud VPS"],
   ["plus", "contaboperformance", "Cloud VPS Plus"],
   ["vds", "contabovds", "Cloud VDS"],
 ])
-  for (const [sku, monthly, vcpu, ramGB, diskGB] of c[family])
+  for (const [sku, , vcpu, ramGB, diskGB] of c[family])
     add(
       service,
       `official-${String(sku).toLowerCase()}`,
       `${prefix} ${sku} · USD monthly contract`,
       "EU",
-      { monthly, hourly: 0, storage: 0, egress: 0, ingress: 0 },
+      { monthly: monthlyPrices.get(`${prefix} ${sku}`), hourly: 0, storage: 0, egress: 0, ingress: 0 },
       c.source,
       `${prefix} ${sku}`,
       {
         ...(vcpu ? { resources: { vcpu, ramGB, diskGB } } : {}),
         note: c.note,
-        checkedAt: reviewed.checkedAt,
-        effective: reviewed.checkedAt,
       },
     );
 const cf = reviewed.cloudflare;
