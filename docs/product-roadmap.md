@@ -132,6 +132,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 13. Pricing engine
 
+- [x] Compare downloaded prices with existing coverage and reject missing, duplicate, stale or malformed regional rates before writing snapshots.
+
 - [x] Use each regional reference’s own verification date when deciding whether an announced rate is active.
 
 - [x] Inspect current stack pricing sources, reference age, planning assumptions and custom rates. Flag missing dates and references at least 90 days old. Editable PostgreSQL host rates have no catalogue verification date.

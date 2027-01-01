@@ -1,3 +1,4 @@
+import { validateRefresh } from "./validate-pricing.mjs";
 import fs from "node:fs/promises";
 import assert from "node:assert/strict";
 const root = new URL("../", import.meta.url);
@@ -7,6 +8,7 @@ const reviewed = JSON.parse(
 const checkedAt = new Date().toISOString().slice(0, 10);
 const entries = [];
 async function json(url) {
+  console.log("Fetching", url);
   const r = await fetch(url, { signal: AbortSignal.timeout(120000) });
   if (!r.ok) throw Error(`${r.status}: ${url}`);
   return r.json();
@@ -121,6 +123,7 @@ async function azure(region, engine) {
   let url = source,
     items = [];
   while (url) {
+    assert.equal(new URL(url).origin, "https://prices.azure.com");
     const data = await json(url);
     items.push(...data.Items);
     url = data.NextPageLink;
@@ -128,6 +131,7 @@ async function azure(region, engine) {
   const compute = one(
     items,
     (p) =>
+      p.currencyCode === "USD" && p.effectiveStartDate.slice(0, 10) <= checkedAt &&
       p.productName ===
         `${service} Flexible Server General Purpose Ddsv5 Series Compute` &&
       p.unitOfMeasure === "1 Hour" &&
@@ -139,6 +143,7 @@ async function azure(region, engine) {
   const storage = one(
     items,
     (p) =>
+      p.currencyCode === "USD" && p.effectiveStartDate.slice(0, 10) <= checkedAt &&
       p.productName ===
         `${service} ${engine === "PostgreSQL" ? "Flex" : "Flexible"} Server Storage` &&
       p.skuName === "Storage" &&
@@ -299,8 +304,10 @@ const output = {
 };
 const target = new URL("public/provider-pricing.json", root),
   temporary = new URL("public/provider-pricing.json.tmp", root);
-await fs.writeFile(temporary, JSON.stringify(output, null, 2) + "\n");
-await fs.rename(temporary, target);
+const previous = JSON.parse(await fs.readFile(target, "utf8"));
+const changes = validateRefresh(previous, output);
+console.log(`${entries.length} references checked for coverage; ${changes.length} changed rate fields.`);
+for (const change of changes) console.log(change);
 const primary = JSON.parse(
   await fs.readFile(new URL("public/pricing.json", root), "utf8"),
 );
@@ -312,10 +319,17 @@ primary.r2 = {
   freeReads: cf.freeReads,
   freeWrites: cf.freeWrites,
 };
-await fs.writeFile(
-  new URL("public/pricing.json", root),
-  JSON.stringify(primary, null, 2) + "\n",
-);
+for (const value of Object.values(primary.r2)) assert(Number.isFinite(value) && value >= 0);
+if (process.argv.includes("--check")) {
+  console.log("Validation only. No snapshots written.");
+} else {
+  const primaryTarget = new URL("public/pricing.json", root);
+  const primaryTemp = new URL("public/pricing.json.tmp", root);
+  await fs.writeFile(temporary, JSON.stringify(output, null, 2) + "\n");
+  await fs.writeFile(primaryTemp, JSON.stringify(primary, null, 2) + "\n");
+  await fs.rename(primaryTemp, primaryTarget);
+  await fs.rename(temporary, target);
+}
 console.log(
-  `Saved ${entries.length} region/SKU references from AWS, Azure, Google Cloud, Hetzner, Contabo and Cloudflare. Custom hosts require user prices.`,
+  `Processed ${entries.length} region/SKU references from AWS, Azure, Google Cloud, Hetzner, Contabo and Cloudflare. Custom hosts require user prices.`,
 );
