@@ -1,7 +1,7 @@
 {
-  "checkedAt": "2026-12-30",
+  "checkedAt": "2027-01-01",
   "currency": "USD",
-  "note": "Manually reviewed direct-provider Standard/global text API rates per million tokens. Cache writes use the documented short TTL. No batch, regional premium, tool, media, cache storage, tax, credit or subscription discounts. Verify model availability and rates before spend.",
+  "note": "Direct API planning estimates via LiteLLM, USD per million tokens. Provider terms and cache eligibility require confirmation.",
   "models": [
     {
       "provider": "OpenAI",
@@ -214,10 +214,10 @@
       "rates": {
         "inputToken": 0.15,
         "outputToken": 0.6,
-        "cacheReadToken": 0.15,
+        "cacheReadToken": 0.015,
         "cacheWriteToken": 0.15
       },
-      "note": "Lower-cost hosted tier. No discounted cache rate listed: cached tokens conservatively use the full input rate. Regional inference and tools are additional."
+      "note": "Standard global tier. Cached reads use the catalogue cache rate. Regional inference and tools are additional."
     },
     {
       "provider": "xAI",

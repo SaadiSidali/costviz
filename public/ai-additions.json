@@ -9,11 +9,11 @@
       "rates": {
         "inputToken": 8,
         "outputToken": 40,
-        "cacheReadToken": 0.39999999999999997,
+        "cacheReadToken": 0.4,
         "cacheWriteToken": 10,
         "aiSearch": 0.01
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://openrouter.ai/openai/gpt-6.3-astra",
       "creator": "openai",
       "vision": true,
@@ -23,7 +23,7 @@
         "rates": {
           "inputToken": 16,
           "outputToken": 60,
-          "cacheReadToken": 0.7999999999999999,
+          "cacheReadToken": 0.8,
           "cacheWriteToken": 20
         }
       },
@@ -36,11 +36,11 @@
       "rates": {
         "inputToken": 2,
         "outputToken": 10,
-        "cacheReadToken": 0.09999999999999999,
+        "cacheReadToken": 0.1,
         "cacheWriteToken": 2.5,
         "aiSearch": 0.01
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://openrouter.ai/openai/gpt-6.2-sol",
       "creator": "openai",
       "vision": true,
@@ -50,7 +50,7 @@
         "rates": {
           "inputToken": 4,
           "outputToken": 15,
-          "cacheReadToken": 0.19999999999999998,
+          "cacheReadToken": 0.2,
           "cacheWriteToken": 5
         }
       },
@@ -63,11 +63,11 @@
       "rates": {
         "inputToken": 8,
         "outputToken": 40,
-        "cacheReadToken": 0.19999999999999998,
+        "cacheReadToken": 0.2,
         "cacheWriteToken": 10,
         "aiSearch": 0.01
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://openrouter.ai/anthropic/claude-fable-5.2",
       "creator": "anthropic",
       "vision": true,
@@ -81,11 +81,11 @@
       "rates": {
         "inputToken": 4,
         "outputToken": 20,
-        "cacheReadToken": 0.19999999999999998,
+        "cacheReadToken": 0.2,
         "cacheWriteToken": 5,
         "aiSearch": 0.01
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://openrouter.ai/anthropic/claude-opus-5.6",
       "creator": "anthropic",
       "vision": true,
@@ -99,11 +99,11 @@
       "rates": {
         "inputToken": 2,
         "outputToken": 10,
-        "cacheReadToken": 0.09999999999999999,
+        "cacheReadToken": 0.1,
         "cacheWriteToken": 2.5,
         "aiSearch": 0.01
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://openrouter.ai/anthropic/claude-sonnet-5.6",
       "creator": "anthropic",
       "vision": true,
@@ -117,10 +117,10 @@
       "rates": {
         "inputToken": 4,
         "outputToken": 20,
-        "cacheReadToken": 0.19999999999999998,
+        "cacheReadToken": 0.2,
         "aiSearch": 0.014
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://openrouter.ai/google/gemini-4-carbon",
       "creator": "google",
       "vision": true,
@@ -137,7 +137,7 @@
         "cacheReadToken": 0.15,
         "aiSearch": 0.014
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://openrouter.ai/google/gemini-4-neon",
       "creator": "google",
       "vision": true,
@@ -154,7 +154,7 @@
         "cacheReadToken": 0.075,
         "aiSearch": 0.014
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://openrouter.ai/google/gemini-4-hydrogen",
       "creator": "google",
       "vision": true,
@@ -168,9 +168,9 @@
       "rates": {
         "inputToken": 0.35,
         "outputToken": 1,
-        "cacheReadToken": 0.16999999999999998
+        "cacheReadToken": 0.17
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://openrouter.ai/meta-llama/llama-4-maverick",
       "creator": "meta-llama",
       "vision": true,
@@ -182,10 +182,10 @@
       "id": "meta-llama/llama-4-scout",
       "name": "Meta: Llama 4 Scout · OpenRouter",
       "rates": {
-        "inputToken": 0.09999999999999999,
+        "inputToken": 0.1,
         "outputToken": 0.3
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://openrouter.ai/meta-llama/llama-4-scout",
       "creator": "meta-llama",
       "vision": true,
@@ -198,10 +198,10 @@
       "name": "Meta: Llama 3.3 70B Instruct · OpenRouter",
       "rates": {
         "inputToken": 0.59,
-        "outputToken": 0.7899999999999999,
+        "outputToken": 0.79,
         "cacheReadToken": 0.295
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://openrouter.ai/meta-llama/llama-3.3-70b-instruct",
       "creator": "meta-llama",
       "vision": false,
@@ -218,7 +218,7 @@
         "cacheReadToken": 0.05,
         "cacheWriteToken": 1.25
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://developers.openai.com/api/docs/pricing",
       "creator": "OpenAI",
       "vision": true,
@@ -243,7 +243,7 @@
         "cacheReadToken": 0.2,
         "cacheWriteToken": 10
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://platform.claude.com/docs/en/about-claude/pricing",
       "creator": "Anthropic",
       "vision": true,
@@ -261,7 +261,7 @@
         "imageInputToken": 8,
         "imageOutputToken": 30
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://developers.openai.com/api/docs/pricing",
       "creator": "OpenAI",
       "vision": true,
@@ -278,7 +278,7 @@
         "imageInputToken": 8,
         "imageOutputToken": 30
       },
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://developers.openai.com/api/docs/pricing",
       "creator": "OpenAI",
       "vision": true,
@@ -312,7 +312,7 @@
           "tokens": 11340
         }
       ],
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://aistudio.google.com/docs/pricing",
       "creator": "Google",
       "vision": true,
@@ -342,7 +342,7 @@
           "tokens": 3780
         }
       ],
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "source": "https://aistudio.google.com/docs/pricing",
       "creator": "Google",
       "vision": true,

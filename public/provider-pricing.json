@@ -1,7 +1,7 @@
 {
   "checkedAt": "2027-01-01",
   "currency": "USD",
-  "note": "Scoped published base references, not an exhaustive live catalogue or invoice. Unknown SKUs/regions remain editable planning budgets. Manual web-reviewed entries retain their review date on refresh.",
+  "note": "Scoped published base references, not an exhaustive live catalogue or invoice. Unknown SKUs/regions remain editable planning budgets.",
   "entries": [
     {
       "service": "azuremysql",
@@ -280,8 +280,8 @@
       },
       "source": "https://cloud.google.com/sql/pricing",
       "sku": "N2 custom 2 vCPU / 8 GiB",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "resources": {
         "vcpu": 2,
         "ramGB": 8
@@ -303,8 +303,8 @@
       },
       "source": "https://cloud.google.com/sql/pricing",
       "sku": "N2 custom 2 vCPU / 8 GiB",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "resources": {
         "vcpu": 2,
         "ramGB": 8
@@ -326,8 +326,8 @@
       },
       "source": "https://cloud.google.com/sql/pricing",
       "sku": "N2 custom 2 vCPU / 8 GiB",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "resources": {
         "vcpu": 2,
         "ramGB": 8
@@ -349,8 +349,8 @@
       },
       "source": "https://cloud.google.com/sql/pricing",
       "sku": "N2 custom 2 vCPU / 8 GiB",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "resources": {
         "vcpu": 2,
         "ramGB": 8
@@ -373,8 +373,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VPS Plus 12",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
     },
     {
@@ -391,8 +391,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VPS Plus 16",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
     },
     {
@@ -409,8 +409,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VPS Plus 18",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
     },
     {
@@ -427,8 +427,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VPS Plus 4",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
     },
     {
@@ -445,8 +445,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VPS Plus 6",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
     },
     {
@@ -463,8 +463,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VPS Plus 8",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
     },
     {
@@ -481,8 +481,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VDS L",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "resources": {
         "vcpu": 12,
         "ramGB": 48,
@@ -504,8 +504,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VDS M",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "resources": {
         "vcpu": 8,
         "ramGB": 32,
@@ -527,8 +527,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VDS S",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "resources": {
         "vcpu": 6,
         "ramGB": 24,
@@ -550,8 +550,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VDS XL",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
     },
     {
@@ -568,8 +568,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VDS XXL",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "note": "Official USD monthly-contract reference, net of VAT. No term/promotion discount assumed. Location, setup, licenses, IPv4, backups and checkout can change the final price. Transfer is subject to port-speed/fair-use terms; verify the order quote."
     },
     {
@@ -586,8 +586,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VPS 12",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "resources": {
         "vcpu": 12,
         "ramGB": 48,
@@ -609,8 +609,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VPS 16",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "resources": {
         "vcpu": 16,
         "ramGB": 64,
@@ -632,8 +632,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VPS 18",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "resources": {
         "vcpu": 18,
         "ramGB": 96,
@@ -655,8 +655,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VPS 4",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "resources": {
         "vcpu": 4,
         "ramGB": 8,
@@ -678,8 +678,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VPS 6",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "resources": {
         "vcpu": 6,
         "ramGB": 12,
@@ -701,8 +701,8 @@
       },
       "source": "https://help.contabo.com/en/support/solutions/articles/103000428079-contabo-cloud-server-pricing-overview",
       "sku": "Cloud VPS 8",
-      "checkedAt": "2026-12-30",
-      "effective": "2026-12-30",
+      "checkedAt": "2027-01-01",
+      "effective": "2027-01-01",
       "resources": {
         "vcpu": 8,
         "ramGB": 24,
@@ -1302,9 +1302,9 @@
       },
       "source": "https://developers.cloudflare.com/r2/pricing/",
       "sku": "R2 Standard 2027 new subscription",
-      "checkedAt": "2026-12-30",
+      "checkedAt": "2027-01-01",
       "effective": "2027-01-01",
-      "note": "Announced future new-subscription rate. Existing subscriptions retain $0.015/GB-month until 2027-03-15; contracts can differ. Egress remains free."
+      "note": "Standard new-subscription rate. Check account terms. Egress remains free."
     },
     {
       "service": "rds",
