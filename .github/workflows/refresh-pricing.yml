@@ -36,12 +36,12 @@ jobs:
         run: npm run pricing:refresh
       - name: Review snapshot changes
         run: |
-          git diff -- public/pricing.json public/provider-pricing.json
+          git diff -- public/pricing.json public/provider-pricing.json public/ai-additions.json
           {
             echo '### Pricing refresh'
             echo 'Live feeds: AWS RDS, Azure databases, Hetzner, Cloud SQL, Contabo and Cloudflare R2.'
             echo '~~~'
-            git diff --stat -- public/pricing.json public/provider-pricing.json
+            git diff --stat -- public/pricing.json public/provider-pricing.json public/ai-additions.json
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
       - run: npm test
@@ -51,7 +51,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add -- public/pricing.json public/provider-pricing.json
+          git add -- public/pricing.json public/provider-pricing.json public/ai-additions.json
           if git diff --cached --quiet; then
             echo 'Snapshots already current.' >> "$GITHUB_STEP_SUMMARY"
             exit 0

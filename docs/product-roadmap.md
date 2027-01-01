@@ -132,6 +132,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 13. Pricing engine
 
+- [x] Fetch OpenRouter route prices, including Meta Llama, prompt/output, cache, search and long-context charges.
+
 - [x] Refresh Cloudflare R2 Standard pricing, allowances and subscription transition from the official pricing table.
 
 - [x] Fetch Google Cloud SQL Iowa on-demand CPU, RAM, zonal and HA SSD rates and internet egress.

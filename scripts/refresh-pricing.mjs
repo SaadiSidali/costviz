@@ -1,4 +1,5 @@
 import { getText, contaboPrices, googlePrices, r2Prices } from "./provider-tables.mjs";
+import { refreshRoutes } from "./ai-prices.mjs";
 import { validateRefresh } from "./validate-pricing.mjs";
 import fs from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -300,8 +301,10 @@ const output = {
     (a.service + a.id + a.region).localeCompare(b.service + b.id + b.region),
   ),
 };
-const target = new URL("public/provider-pricing.json", root),
-  temporary = new URL("public/provider-pricing.json.tmp", root);
+const target = new URL("public/provider-pricing.json", root);
+const additionsTarget = new URL("public/ai-additions.json", root);
+const additions = JSON.parse(await fs.readFile(additionsTarget, "utf8"));
+await refreshRoutes(additions, checkedAt);
 const previous = JSON.parse(await fs.readFile(target, "utf8"));
 const changes = validateRefresh(previous, output);
 console.log(`${entries.length} references checked for coverage; ${changes.length} changed rate fields.`);
@@ -322,11 +325,10 @@ if (process.argv.includes("--check")) {
   console.log("Validation only. No snapshots written.");
 } else {
   const primaryTarget = new URL("public/pricing.json", root);
-  const primaryTemp = new URL("public/pricing.json.tmp", root);
-  await fs.writeFile(temporary, JSON.stringify(output, null, 2) + "\n");
-  await fs.writeFile(primaryTemp, JSON.stringify(primary, null, 2) + "\n");
-  await fs.rename(primaryTemp, primaryTarget);
-  await fs.rename(temporary, target);
+  const files = [[target, output], [primaryTarget, primary], [additionsTarget, additions]];
+  for (const [url, data] of files)
+    await fs.writeFile(new URL(url.href + ".tmp"), JSON.stringify(data, null, 2) + "\n");
+  for (const [url] of files) await fs.rename(new URL(url.href + ".tmp"), url);
 }
 console.log(
   `Processed ${entries.length} region/SKU references from AWS, Azure, Google Cloud, Hetzner, Contabo and Cloudflare. Custom hosts require user prices.`,

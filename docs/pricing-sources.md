@@ -15,9 +15,11 @@ The existing `public/pricing.json` retains selected S3, CloudFront, Lambda, Work
 
 ## Refresh from GitHub Actions
 
-Open [Refresh pricing](https://github.com/SaadiSidali/costviz/actions/workflows/refresh-pricing.yml), choose **Run workflow**, select **main** and run. Enable **Preview only** to test the regenerated files without committing. The default run pushes changes to the two pricing snapshots only after validation, tests and a Pages build succeed. A new verification date can cause a commit even if unit prices stay the same. The workflow uses the repository token. No provider keys are required.
+Open [Refresh pricing](https://github.com/SaadiSidali/costviz/actions/workflows/refresh-pricing.yml), choose **Run workflow**, select **main** and run. Enable **Preview only** to test the regenerated files without committing. The default run pushes changes to the pricing snapshots only after validation, tests and a Pages build succeed. A new verification date can cause a commit even if unit prices stay the same. The workflow uses the repository token. No provider keys are required.
 
 Inspect the fetch log for changed rates and the review step for the full diff. Missing or additional region/SKU pairs require a deliberate coverage review. If main advances during the run, rerun from the latest main. The workflow never force-pushes. Use **Deploy GitHub Pages** separately to publish the new build.
+
+The OpenRouter models API supplies exact route prices including Meta Llama. Missing models or changed tier boundaries stop the refresh.
 
 ## Refresh locally
 
