@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWorkspace } from "../../store/workspace-store";
-import { criticalPaths, simulate, trafficAt } from "../../utils/canvas/simulation";
+import { criticalPaths, outageGroups, simulate, trafficAt } from "../../utils/canvas/simulation";
 import { hoursPerMonth } from "../../config/values";
 import { estimate } from "../../models/model";
 import { money, number } from "../../utils/format";
@@ -10,6 +10,7 @@ import { NumberField, SelectField, ToggleField } from "../shared/SettingsField";
 export default function Simulation({ visible }: { visible: boolean }) {
   const project = useWorkspace((s) => s.project);
   const rates = useWorkspace((s) => s.rates);
+  const groups = useMemo(() => outageGroups(project.nodes), [project.nodes]);
   const failures = useMemo(() => criticalPaths(project), [project]);
   const [base, setBase] = useState(100);
   const [pattern, setPattern] = useState("steady");
@@ -58,6 +59,15 @@ export default function Simulation({ visible }: { visible: boolean }) {
         onChange={(v) => setSpeed(Number(v))} />
       <p>Traffic splits equally among next-hop services on shortest paths from the audience. Back edges and same-level links are ignored. Limits cap forwarded traffic. Zero means unlimited.</p>
       <p>Offline services are removed from routing. Remaining paths share the load, assuming automatic rerouting. Reachability alone cannot guarantee application availability.</p>
+      {groups.size > 0 && <SelectField label="Add regional or zone outage" value=""
+        options={[{ value: "", label: "Choose a location to take offline" },
+          ...Array.from(groups, ([value, group]) => ({
+            value, label: group.label, meta: group.ids.length + " services",
+          }))]}
+        onChange={(value) => {
+          const group = groups.get(value);
+          if (group) setOffline(new Set([...offline, ...group.ids]));
+        }} />}
       {offline.size > 0 && <button className="button secondary" onClick={() => setOffline(new Set())}>Restore all services</button>}
       <details>
         <summary>Single points of failure · {failures.size}</summary>

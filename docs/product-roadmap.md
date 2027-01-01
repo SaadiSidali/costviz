@@ -92,7 +92,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 - [x] Take individual services offline, compare healthy traffic, flag lost paths and restore services in the request simulator.
 
-- Simulate server, database, zone, region, network and cache failures, latency, disk exhaustion and queue backlogs.
+- [x] Add provider-specific regional or availability-zone outages to the current simulation.
+- Simulate network failures, latency, disk exhaustion and queue backlogs.
 - Show affected users, dependencies and failover. Detect single points of failure and recommend redundancy.
 - Estimate availability, downtime exposure and disaster recovery costs. Set recovery time and recovery point objectives. Compare active-active and active-passive designs.
 

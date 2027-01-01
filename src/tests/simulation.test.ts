@@ -1,7 +1,19 @@
 import { expect, it } from "vitest";
+import { defaultProfile } from "../config/catalog";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates, makeProject } from "../models/model";
-import { criticalPaths, simulate, trafficAt } from "../utils/canvas/simulation";
+import { criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
+
+it("separates regions and groups equivalent zone names without the audience", () => {
+  const p = makeProject("aws");
+  p.nodes.slice(1).forEach((node, i) => {
+    node.data.profile = { ...defaultProfile(node.data.kind), provider: "AWS",
+      region: i < 2 ? "us-east-1" : "us-west-2", zone: i === 1 ? "us-east-1a" : "a" };
+  });
+  const groups = outageGroups(p.nodes);
+  expect(groups.get('["AWS","us-east-1","us-east-1a"]')?.ids).toEqual(p.nodes.slice(1, 3).map(n => n.id));
+  expect(groups.get('["AWS","us-west-2"]')?.ids).toHaveLength(p.nodes.length - 3);
+});
 
 it("reprices API volume independently of users and downloads, including a zero baseline", () => {
   const stack = makeProject("aws");

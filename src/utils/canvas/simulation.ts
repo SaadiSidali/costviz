@@ -1,3 +1,5 @@
+import { profileOf } from "../../config/catalog";
+import { canonicalZone } from "../locations";
 import type { Project } from "../../models/model";
 
 export function trafficAt(base: number, pattern: string, hour: number) {
@@ -10,6 +12,24 @@ export function trafficAt(base: number, pattern: string, hour: number) {
     case "growth": return base * (1 + hour / 167);
     default: return base;
   }
+}
+
+export function outageGroups(nodes: Project["nodes"]) {
+  const groups = new Map<string, { label: string; ids: string[] }>();
+  for (const node of nodes) {
+    if (node.id === "users") continue;
+    const profile = profileOf(node);
+    const zone = canonicalZone(profile);
+    const region = [profile.provider, profile.region];
+    const levels = [region];
+    if (zone && zone !== "provider-managed") levels.push([...region, zone]);
+    for (const parts of levels) {
+      const key = JSON.stringify(parts);
+      if (!groups.has(key)) groups.set(key, { label: parts.join(" · "), ids: [] });
+      groups.get(key)!.ids.push(node.id);
+    }
+  }
+  return groups;
 }
 
 export function criticalPaths(project: Project) {
