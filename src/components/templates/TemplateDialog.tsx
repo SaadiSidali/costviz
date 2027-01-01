@@ -4,6 +4,7 @@ import { generalStarters } from "../../config/templates";
 import type { Project } from "../../models/model";
 import { makeProject } from "../../models/model";
 import { useWorkspace } from "../../store/workspace-store";
+import { importStack } from "../../utils/import-stack";
 import { downloadStack } from "../../utils/downloads";
 import { ServiceIcon } from "../services/ServiceIcon";
 import Modal from "../shared/Modal";
@@ -18,6 +19,8 @@ export default function TemplateDialog({
 }) {
   const project = useWorkspace((s) => s.project);
   const rates = useWorkspace((s) => s.rates);
+  const [reading, setReading] = useState(false);
+  const [error, setError] = useState("");
   const [pendingTemplate, setPendingTemplate] = useState<Project | null>(null);
   return (
     <Modal
@@ -31,6 +34,31 @@ export default function TemplateDialog({
           Pick a starting point, then make it your own. Loading a template
           replaces your current canvas; download its JSON to keep a copy.
         </p>
+        <fieldset className="host-container">
+          <legend>Import a local file</legend>
+          <label>CostViz stack JSON
+            <input type="file" accept=".json" disabled={reading}
+              style={{ display: "block", maxWidth: "100%" }}
+              onChange={async (event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                event.target.value = "";
+                setError("");
+                setPendingTemplate(null);
+                setReading(true);
+                try {
+                  setPendingTemplate(await importStack(file));
+                } catch {
+                  setError("Could not load this file. Check the format and the 8 MB size limit.");
+                } finally {
+                  setReading(false);
+                }
+              }} />
+          </label>
+          {error && <p role="alert">{error}</p>}
+          {reading && <p role="status">Reading locally…</p>}
+        </fieldset>
+        <fieldset disabled={reading} style={{ border: 0, padding: 0, minWidth: 0 }}>
         <ProblemTemplates
           selected={pendingTemplate?.name}
           onChoose={setPendingTemplate}
@@ -64,8 +92,10 @@ export default function TemplateDialog({
             );
           })}
         </div>
+        </fieldset>
       </div>
       <div className="modal-actions template-actions">
+        {pendingTemplate && <span role="status">{pendingTemplate.name || "Untitled"} · {pendingTemplate.nodes.length - 1} services · {pendingTemplate.edges.length} links</span>}
         <button
           className="button secondary"
           onClick={() => downloadStack(project)}
@@ -75,10 +105,10 @@ export default function TemplateDialog({
         </button>
         <button
           className="button primary"
-          disabled={!pendingTemplate}
+          disabled={reading || !pendingTemplate}
           onClick={() => pendingTemplate && onApply(pendingTemplate)}
         >
-          Load template
+          Load stack
           <ArrowRight size={16} />
         </button>
       </div>
