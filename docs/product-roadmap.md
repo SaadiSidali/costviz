@@ -132,6 +132,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 13. Pricing engine
 
+- [x] Inspect current stack pricing sources, reference age, planning assumptions and custom rates. Flag missing dates and references at least 90 days old.
+
 - Synchronize rates, show individual verification dates, freshness, confidence and sources. Keep snapshots and notify about changes.
 - Support regional pricing, shared allowances, progressive tiers, minimum durations, second/minute billing and calendar months.
 - Custom providers, services, formulas, CSV rates and project overrides. Expand formulas, flag gaps and reconcile invoices.

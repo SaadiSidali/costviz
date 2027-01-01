@@ -3,6 +3,7 @@ import { hoursPerMonth } from "../../config/values";
 import type { Estimate } from "../../models/model";
 import { serviceIds, services } from "../../models/model";
 import { useWorkspace } from "../../store/workspace-store";
+import { nodeLabel, priceReview } from "../../utils/pricing/billing";
 import { dataSize } from "../../utils/format";
 import { providerChoices } from "../services/service-choices";
 import Modal from "../shared/Modal";
@@ -16,6 +17,11 @@ export default function PricingDialog({
 }) {
   const w = useWorkspace((s) => s.project.workload);
   const rates = useWorkspace((s) => s.rates);
+  const nodes = useWorkspace((s) => s.project.nodes);
+  const today = new Date();
+  const reviews = rates ? nodes.filter((n) => n.id !== "users").map((node) => ({
+    id: node.id, name: nodeLabel(node), ...priceReview(node, rates, today),
+  })).sort((a, b) => Number(b.review) - Number(a.review)) : [];
   return (
     <Modal
       title="Clarity includes the fine print."
@@ -28,6 +34,19 @@ export default function PricingDialog({
         <span>Regional references · USD · editable planning assumptions</span>
         <span>Snapshot: {rates?.checkedAt ?? "loading"}</span>
       </div>
+      {reviews.length > 0 && (
+        <details className="cost-plan">
+          <summary>Review stack pricing · {reviews.filter(r => r.review).length} of {reviews.length} flagged</summary>
+          <p>Review custom rates, planning estimates and references with missing dates or at least 90 days since review. Dates and sources refer to base pricing only.</p>
+          {reviews.map((row) => (
+            <p key={row.id}>
+              <strong>{row.name} · {row.status}</strong>{row.review && " · Review"}<br />
+              {row.age === undefined ? "No verified age" : row.checked + " · " + row.age + " days ago"}
+              {" · "}<a href={row.source} target="_blank" rel="noreferrer">Pricing source ↗</a>
+            </p>
+          ))}
+        </details>
+      )}
       <div className="pricing-coverage">
         <h3>Published reference coverage</h3>
         <p>

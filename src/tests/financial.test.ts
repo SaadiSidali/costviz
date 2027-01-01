@@ -1,3 +1,5 @@
+import { priceReview } from "../utils/pricing/billing";
+import { defaultProfile } from "../config/catalog";
 import { crossover } from "../components/comparison/BreakEven";
 import { atUsers, forecast } from "../components/billing/Growth";
 import rates from "../../public/pricing.json";
@@ -5,6 +7,14 @@ import { estimate, parseRates } from "../models/model";
 import { expect, it } from "vitest";
 import { profitability, unitCost } from "../components/billing/UnitCosts";
 import { makeProject, parseProject, parseComparisons } from "../models/model";
+
+it("flags old references and overrides independently of the base review date", () => {
+  const node = makeProject("aws").nodes.find(n => n.data.kind === "s3")!;
+  const snapshot = { ...parseRates(rates), checkedAt: "2026-01-01" };
+  expect(priceReview(node, snapshot, new Date("2026-04-01"))).toMatchObject({ age: 90, review: true });
+  node.data.profile = { ...defaultProfile("s3"), rates: { storage: 0.1 } };
+  expect(priceReview(node, snapshot, new Date("2026-01-02"))).toMatchObject({ status: "Custom rates", review: true });
+});
 
 it("preserves original monthly estimates without losing stacks to corrupt quote data", () => {
   const saved = { id: "saved:quote", project: makeProject("edge") };
