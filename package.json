@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
+    "build:cloud": "tsc -p server && vite build --mode cloud && vite build --ssr server/main.ts --outDir server-dist",
+    "start": "node server-dist/main.js",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "pricing:refresh": "node scripts/refresh-pricing.mjs"
@@ -15,6 +17,7 @@
     "lucide-react": "0.562.0",
     "react": "19.2.0",
     "react-dom": "19.2.0",
+    "sirv": "^3.0.2",
     "three": "0.182.0",
     "yaml": "^2.9.1",
     "zustand": "4.5.7"

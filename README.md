@@ -13,7 +13,7 @@ Open the local URL printed by Vite. `npm run build` checks TypeScript and produc
 
 ## GitHub and Pages
 
-Repository: [SaadiSidali/costviz](https://github.com/SaadiSidali/costviz). The app runs entirely in the browser; GitHub Pages serves the static `dist/` files. No application server, database, or deployment secrets are required.
+Repository: [SaadiSidali/costviz](https://github.com/SaadiSidali/costviz). For accounts and synced projects see the [optional collaboration server](docs/collaboration.md). The default build runs entirely in the browser. GitHub Pages serves the static `dist/` files. No application server, database, or deployment secrets are required.
 
 There are three GitHub Actions workflows:
 
