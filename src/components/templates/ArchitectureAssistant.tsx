@@ -1,0 +1,57 @@
+import { useState } from "react";
+import { limits } from "../../config/defaults";
+import type { Project, Rates } from "../../models/model";
+import { architectureOptions, matchArchitecture } from "../../utils/ai/architecture";
+import { money } from "../../utils/format";
+import { NumberField, TextField, ToggleField } from "../shared/SettingsField";
+
+export default function ArchitectureAssistant({ rates, choose }: {
+  rates: Rates; choose: (project: Project) => void;
+}) {
+  const [description, setDescription] = useState("");
+  const [users, setUsers] = useState(1000);
+  const [budget, setBudget] = useState(100);
+  const [ha, setHA] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [match, setMatch] = useState<Awaited<ReturnType<typeof matchArchitecture>>>();
+  async function suggest() {
+    setBusy(true);
+    setError("");
+    setMatch(undefined);
+    try {
+      const api = window as Window & { LanguageModel?: Parameters<typeof matchArchitecture>[1] };
+      setMatch(await matchArchitecture(description, api.LanguageModel));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Cannot match this description.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className="cost-plan">
+      <summary>Architecture assistant</summary>
+      <p>Describe your app to match one of 16 designs. Uses installed browser AI or keyword matching. Set the user count, budget and database requirements below.</p>
+      <fieldset disabled={busy} className="host-container">
+        <TextField label="What are you building?" placeholder="A private chat app" maxLength={400}
+          allowEmpty value={description} onChange={(v) => { setDescription(v); setMatch(undefined); }} />
+        <button className="button secondary" onClick={suggest}>{busy ? "Matching…" : "Find a design"}</button>
+      </fieldset>
+      {error && <p role="alert">{error}</p>}
+      {match && <>
+        <h3>{match.problem.name} · {match.method}</h3>
+        <p>{match.problem.design}</p>
+        <NumberField label="Monthly active users" step={1} max={limits.users[1]} value={users} onChange={setUsers} />
+        <NumberField label="Monthly budget in USD (0 disables)" step={0.01} value={budget} onChange={setBudget} />
+        <ToggleField label="Require managed database HA" checked={ha} onChange={setHA} />
+        <p>Starter sizing and backend traffic remain fixed. Check capacity before deployment. {match.problem.upgrade}</p>
+        {architectureOptions(match.problem.id, users, budget, ha, rates).map(({ tier, project, total }) => (
+          <div key={tier.id}>
+            <p><strong>{tier.name} · {money(total)}/mo</strong> {budget > 0 && (total > budget ? "Over budget" : "Within budget")}<br />{tier.description}</p>
+            <button className="button secondary" onClick={() => choose(project)}>Preview {tier.name}</button>
+          </div>
+        ))}
+      </>}
+    </details>
+  );
+}

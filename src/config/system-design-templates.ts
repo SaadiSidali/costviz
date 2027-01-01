@@ -156,7 +156,7 @@ const cloudServices = {
   gcp: { app: "cloudruninstance", database: "cloudsql", cache: "memorystore", queue: "pubsub", objects: "gcs" },
 } as const;
 
-export function makeBreakdownProject(problemId: string, variant: ArchitectureVariant): Project {
+export function makeBreakdownProject(problemId: string, variant: ArchitectureVariant, users = 1000): Project {
   const problem = breakdownProblems.find((p) => p.id === problemId);
   const tier = architectureVariants.find((v) => v.id === variant);
   if (!problem || !tier) throw Error("Unknown problem or architecture tier.");
@@ -164,7 +164,7 @@ export function makeBreakdownProject(problemId: string, variant: ArchitectureVar
   project.name = `${problem.name} · ${tier.name}`;
   // shortcut: these shared MVP inputs are not capacity predictions; size from measured load before deployment.
   project.workload = {
-    ...defaultWorkload, users: 1000, requests: 100, downloads: problem.objects ? 5 : 0,
+    ...defaultWorkload, users, requests: 100, downloads: problem.objects ? 5 : 0,
     fileMB: problem.id === "youtube" ? 50 : 2, storageGB: problem.objects ? 100 : 0,
     uploads: problem.objects ? 1000 : 0, freeTier: false,
   };

@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUpRight, Check, Download } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { generalStarters } from "../../config/templates";
 import type { Project } from "../../models/model";
 import { estimate, makeProject } from "../../models/model";
@@ -10,6 +10,7 @@ import { importStack } from "../../utils/import-stack";
 import { downloadStack } from "../../utils/downloads";
 import { ServiceIcon } from "../services/ServiceIcon";
 import Modal from "../shared/Modal";
+import ArchitectureAssistant from "./ArchitectureAssistant";
 import ProblemTemplates from "./ProblemTemplates";
 
 export default function TemplateDialog({
@@ -26,6 +27,7 @@ export default function TemplateDialog({
   const [error, setError] = useState("");
   const [imported, setImported] = useState<Project | null>(null);
   const [pendingTemplate, setPendingTemplate] = useState<Project | null>(null);
+  const previewRef = useRef<HTMLElement>(null);
   const preview = imported && imported === pendingTemplate ? imported : null;
   const costs = preview && rates ? estimate(preview, rates) : null;
   return (
@@ -68,7 +70,8 @@ export default function TemplateDialog({
           {skipped.length > 0 && preview &&
             <p role="status">Skipped unsupported or unresolved types · {skipped.join(", ")}</p>}
           <p>Compose imports up to 100 containers on one example Hetzner host. Only names, replica counts and CPU/RAM limits are used. Zero means unspecified here. Review disk, networking, pricing and host capacity before relying on the estimate.</p>
-          {preview && <section className="cost-plan" aria-label="Import preview">
+        </fieldset>
+        {preview && <section ref={previewRef} className="cost-plan" aria-label="Stack preview" tabIndex={-1}>
             <strong>{preview.name || "Untitled"} · {costs ? money(costs.total) + " / month" : "Pricing unavailable"}</strong>
             <p>Workload · {preview.workload.users.toLocaleString("en-US")} users · {preview.workload.storageGB} GB stored. Compose and Terraform use example usage until you edit it.</p>
             <dl>{preview.nodes.filter(n => n.id !== "users").map((node) => {
@@ -83,8 +86,14 @@ export default function TemplateDialog({
           </section>}
           {error && <p role="alert">{error}</p>}
           {reading && <p role="status">Reading locally…</p>}
-        </fieldset>
         <fieldset disabled={reading} style={{ border: 0, padding: 0, minWidth: 0 }}>
+        {rates && <ArchitectureAssistant rates={rates} choose={(project) => {
+          requestAnimationFrame(() => previewRef.current?.focus());
+          setImported(project);
+          setPendingTemplate(project);
+          setError("");
+          setSkipped([]);
+        }} />}
         <ProblemTemplates
           selected={pendingTemplate?.name}
           onChoose={setPendingTemplate}
