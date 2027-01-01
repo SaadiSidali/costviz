@@ -1,0 +1,158 @@
+# CostViz product plan
+
+Help people design infrastructure, estimate spending, simulate growth and compare trade-offs. Keep local use available without an account. These are proposals, including extensions to existing features.
+
+## Delivery roadmap
+
+| Phase | Focus | Deliverables |
+| --- | --- | --- |
+| 1 | Financial planning | Monthly budgets, warnings, unit economics, growth charts and forecasts |
+| 2 | Self-hosting | Shared VPS, nested containers and resource allocation |
+| 3 | Optimization | Savings recommendations, rightsizing and break-even analysis |
+| 4 | Canvas productivity | Undo and redo, grouping, multi-select and automatic layout |
+| 5 | Traffic simulation | Live workloads, request propagation and bottlenecks |
+| 6 | Reliability | Failure simulation, availability and architecture review |
+| 7 | Pricing accuracy | Automatic updates, regional rates and historical prices |
+| 8 | Import and export | Docker Compose, Terraform, PDF and diagram exports |
+| 9 | AI assistance | Architecture generation, optimization and explanations |
+| 10 | Collaboration | Cloud projects, sharing, teams and version history |
+
+## Top ten product priorities
+
+1. Shared VPS and container resource planning
+2. Interactive traffic and user growth simulation
+3. Automatic cost optimization recommendations
+4. Monthly budget and overspending warnings
+5. Cost vs. user growth charts
+6. Architecture bottleneck detection
+7. Server failure and recovery simulation
+8. Visual cost heatmap
+9. Docker Compose and Terraform import
+10. AI architecture generation
+
+## Feature backlog
+
+### 1. Cost estimation and financial planning
+
+- [ ] Monthly budget with overspending warnings
+- [ ] Cost per user, request, transaction and customer
+- [ ] Interactive cost vs. traffic charts
+- [ ] Growth forecasts over 12, 24 and 36 months
+- [ ] Cheapest configurations and architecture break-even points
+- [ ] Reserved instances, savings plans and spot pricing
+- [ ] Multiple currencies, negotiated rates, credits, discounts, tax and VAT
+- [ ] Environment budgets and allocation by project, team and feature
+- [ ] Engineering, maintenance and migration costs
+- [ ] SaaS profitability and gross margin
+- [ ] Historical prices and actual vs. estimated spending
+
+### 2. Intelligent optimization
+
+- Detect oversized and underused resources from supplied utilization. Recommend equivalent providers, consolidation or separation, caching, storage lifecycle policies and cheaper transfer paths.
+- Compare serverless and dedicated hosting. Find minimum viable capacity and the lowest cost meeting reliability requirements.
+- Rank actions by savings and effort. Explain trade-offs, preview combined savings and support reversible application.
+
+### 3. Traffic and workload simulation
+
+- Model requests per second, concurrency, daily and weekly patterns, spikes, launches, viral and gradual growth. Import actual metrics.
+- Propagate requests downstream with read/write ratios, cache hits, queues, connection pools, bandwidth, retries, timeouts and scheduled jobs.
+- Show live costs with play, pause, rewind and speed controls. Trace users through CDN, load balancer, API replicas, cache and database.
+
+### 4. Performance and capacity
+
+- Estimate user limits, CPU, RAM, request capacity, latency, database throughput, IOPS, bandwidth, connection and concurrency limits.
+- Simulate autoscaling and cold starts. Flag bottlenecks, remaining capacity and predicted storage exhaustion.
+- Use editable benchmarks and uncertainty ranges. Hardware specifications alone cannot establish throughput.
+
+### 5. Canvas and diagrams
+
+- Multi-select, bulk edits, clipboard, duplication, undo/redo, groups, locks, snapping, alignment, distribution and layout algorithms.
+- Colors, notes, headings, resizable and collapsible containers, nested diagrams, reusable groups, linked canvases, layers, cost minimap, presentation mode and search with zoom.
+- Editable paths and bends, dense routing, merged parallel links, ports, HTTP, gRPC, TCP, WebSocket, messaging, payloads, transfer costs, end-to-end traces and synchronous vs. asynchronous links.
+- Views for architecture, cost, traffic, utilization, latency, reliability, security, capacity and savings.
+
+### 6. 3D visualization
+
+- Detailed racks and machines, buildings, geographic environments, world map and interregional links.
+- Animate scaling, queues, status lights, utilization, failures and recovery.
+- Exploded views, camera presets, first-person exploration, walkthroughs, video exports, editing, lighting and device quality settings.
+
+### 7. Reliability and failure simulation
+
+- Simulate server, database, zone, region, network and cache failures, latency, disk exhaustion and queue backlogs.
+- Show affected users, dependencies and failover. Detect single points of failure and recommend redundancy.
+- Estimate availability, downtime exposure and disaster recovery costs. Set recovery time and recovery point objectives. Compare active-active and active-passive designs.
+
+### 8. Architecture review
+
+- Check public databases, backups, single targets, expensive routes, missing caches, connection limits, unconsumed queues, storage, replica placement, disconnected services and autoscaling budgets.
+- Explain severity, impact and corrections. Publish scoring rules for efficiency, reliability, scalability, security, maintainability and overall score.
+
+### 9. Provider and service catalogue
+
+- Add or deepen Oracle, IBM, Alibaba, Tencent, Scaleway, OVHcloud, Vultr, Linode/Akamai, DigitalOcean, Hetzner, Contabo, Railway, Render, Fly.io, Vercel, Netlify, Coolify, Supabase, Neon, PlanetScale, Upstash, Backblaze, Wasabi, Bunny.net, MongoDB Atlas, Aiven, Elastic Cloud and Grafana Cloud.
+- Cover physical servers, bare metal, GPUs, Kubernetes pools, registries, CI/CD, email, SMS, OTP, push, authentication, payments, DNS, domains, certificates, WAF, DDoS protection, secrets and backups.
+- Extend logs, monitoring, error tracking, video, image processing, maps, vector databases, warehouses, ETL, IoT, WebSockets and custom APIs.
+
+### 10. Self-hosting and VPS planning
+
+- Place multiple apps, databases and containers inside hosts. Allocate CPU, RAM and disk, include OS and container overhead, flag overcommitment and distribute workloads.
+- Compare Compose and Kubernetes, reverse proxies, shared databases and Redis, backup storage, maintenance and shared vs. dedicated hosts.
+- Model home and on-premises hardware, power, depreciation and break-even dates.
+
+### 11. AI and LLM planning
+
+- Refresh prices, estimate tokens from text and files, model caching, batches, streaming, reasoning, transcription, speech, video, embeddings, fine-tuning, vector storage and RAG.
+- Include tool calls, multi-agent workflows, growing histories, fallback, retries and routing. Compare quality, latency and cost using supplied benchmarks.
+- Estimate GPU memory, quantization, model size, tokens per second, concurrency, multi-GPU inference, utilization, idle costs, power, rental, ownership and API break-even.
+- Calculate cost per conversation, image, document, coding session and subscriber. Model target margins, free usage and token limits.
+
+### 12. Architecture comparisons
+
+- Compare multiple complete stacks side by side. Highlight additions, removals and edits. Rank cost, performance and reliability with user weights.
+- Vary traffic, regions and providers. Compare managed vs. self-hosted including maintenance, monoliths vs. microservices and serverless vs. VPS.
+- Calculate crossover points, migration costs and ROI. Save named versions, freeze rates and export reports.
+
+### 13. Pricing engine
+
+- Synchronize rates, show individual verification dates, freshness, confidence and sources. Keep snapshots and notify about changes.
+- Support regional pricing, shared allowances, progressive tiers, minimum durations, second/minute billing and calendar months.
+- Custom providers, services, formulas, CSV rates and project overrides. Expand formulas, flag gaps and reconcile invoices.
+
+### 14. Projects and collaboration
+
+- Named projects, folders, tags, thumbnails, copies, automatic history, restoration and checkpoints.
+- Optional accounts and sync, read-only and editable links, password protection, live editing, node comments, teams, permissions, contributor history and approvals.
+- Public templates and community catalogues.
+
+### 15. Import and export
+
+- Import Terraform configuration and sanitized state, Compose, Kubernetes YAML, Helm, CloudFormation, Bicep, Mermaid, Draw.io, billing CSV, Prometheus, OpenTelemetry and read-only cloud inventories.
+- Export PNG, SVG, PDF, Excel, Mermaid, Draw.io, Terraform, Compose, Kubernetes, Markdown, standalone HTML, slides and quotations. Require review before deploying generated configurations.
+
+### 16. Architecture assistant
+
+- Generate or edit designs from natural language with budget, usage and redundancy constraints. Preview changes before applying.
+- Explain diagrams and charges, suggest assumptions, optimize, organize, review, plan migrations, tutor and generate documentation.
+
+### 17. Templates
+
+- Budget, balanced and highly available variants for multi-tenant SaaS, subscriptions, CRM, stores, marketplaces, inventory, social, chat, communities, streaming, image hosting, multiplayer, leaderboards and matchmaking.
+- Mobile APIs, auth, push, chatbots, RAG, image generation, agents, analytics, warehouses, events, ERP, internal tools, documents, WordPress, Laravel, Next.js, Django, CI/CD, monitoring and logging. Include MVP through production stages.
+
+### 18. Learning and system design
+
+- Guided tutorials, interviews, budget, scalability and recovery challenges, grading, quizzes and progress tracking.
+- Explain services and removal impacts. Include a glossary, patterns, anti-patterns, beginner and advanced modes and a walkthrough from one to ten million users.
+
+### 19. User experience
+
+- Themes, mobile editing, tablet layouts, touch controls, density, docking, resizing, focus mode and shortcuts.
+- Recent and favorite services, drag from search, presets, inline costs, onboarding, contextual help, progressive disclosure and empty states.
+- Accessibility, color-blind-friendly views, localization and offline PWA.
+
+### 20. Engineering
+
+- Benchmark dense graphs and 500+ services. Evaluate workers, incremental calculations, caching, geometry and material reuse and adaptive quality.
+- Visual, browser, pricing, catalogue, migration and simulation tests. Improve error recovery, backups, corruption handling and dependency and bundle monitoring.
+- Calculation API, embeddable calculator and provider plugins.
