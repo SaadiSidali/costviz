@@ -10,6 +10,25 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it("undoes project edits, skips transient updates and clears redo on a branch", () => {
+  const { setProject, undo, redo, changeUsage } = useWorkspace.getState();
+  const state = useWorkspace.getState;
+  setProject(makeProject("edge"));
+  changeUsage("users", 42);
+  setProject((p) => ({ ...p }), false);
+  undo();
+  expect(state().project.workload.users).not.toBe(42);
+  setProject((p) => ({ ...p }), false);
+  redo();
+  expect(state().project.workload.users).toBe(42);
+  undo();
+  changeUsage("users", 30);
+  redo();
+  expect(state().project.workload.users).toBe(30);
+  for (let i = 0; i < 60; i++) changeUsage("users", i);
+  expect(state().past).toHaveLength(50);
+});
+
 it("updates the latest project without mutating a loaded stack", () => {
   const draft = makeProject("edge");
   const { setProject, changeUsage, setPeriod } = useWorkspace.getState();

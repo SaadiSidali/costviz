@@ -180,6 +180,7 @@ export default function App() {
         nodes: avoidServiceOverlaps(p.nodes, new Set(), p.nodes, checked),
       }));
   }
+  const draggingNodes = useRef(false);
   const canvasRef = useRef<HTMLDivElement>(null);
   const flow = useReactFlow<StackNode>();
   useEffect(() => {
@@ -482,7 +483,17 @@ export default function App() {
   }
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
-      if (event.isComposing) return;
+      if (event.isComposing || event.defaultPrevented) return;
+      if ((event.ctrlKey || event.metaKey) && !event.altKey &&
+          ["z", "y"].includes(event.key.toLowerCase()) &&
+          !(event.target instanceof HTMLElement &&
+            event.target.closest("input,textarea,select,[contenteditable=true],[role=dialog]"))) {
+        event.preventDefault();
+        const store = useWorkspace.getState();
+        if (event.shiftKey || event.key.toLowerCase() === "y") store.redo();
+        else store.undo();
+        return;
+      }
       if (
         (event.ctrlKey || event.metaKey) &&
         event.key.toLowerCase() === Key.commands
@@ -579,7 +590,11 @@ export default function App() {
               edges={edges}
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
-              onNodesChange={(changes) =>
+              onNodesChange={(changes) => {
+                const positions = changes.filter((c) => c.type === "position");
+                const record = changes.some((c) => c.type !== "select" && c.type !== "dimensions" && c.type !== "position") ||
+                  (positions.length > 0 && !draggingNodes.current);
+                if (positions.length) draggingNodes.current = positions.some((c) => c.dragging);
                 setProject((p) => {
                   const updated = applyNodeChanges(changes, p.nodes);
                   const movedIds = new Set(
@@ -619,13 +634,13 @@ export default function App() {
                           : e,
                       ),
                   };
-                })
-              }
+                }, record);
+              }}
               onEdgesChange={(changes) =>
                 setProject((p) => ({
                   ...p,
                   edges: applyEdgeChanges(changes, p.edges),
-                }))
+                }), changes.some((c) => c.type !== "select"))
               }
               onConnect={connect}
               onEdgeMouseEnter={(_, edge) => setHoverEdge(edge.id)}

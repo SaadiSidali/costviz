@@ -1,4 +1,6 @@
 import {
+  Undo2,
+  Redo2,
   Box,
   CircleHelp,
   GitCompareArrows,
@@ -10,6 +12,7 @@ import {
   Settings2,
   SlidersHorizontal,
 } from "lucide-react";
+import { useWorkspace } from "../store/workspace-store";
 import { ServiceIcon } from "../components/services/ServiceIcon";
 import type { WorkspaceCommand } from "../components/workspace/CommandMenu";
 import {
@@ -59,6 +62,14 @@ export function workspaceCommands({
       icon: <LayoutGrid size={19} />,
       keywords: "AWS Google Azure group layout network boundary",
       run: arrangeByProvider,
+    },
+    {
+      id: "undo", label: "Undo edit", description: "Ctrl/Cmd + Z",
+      keywords: "history back", icon: <Undo2 size={19} />, run: useWorkspace.getState().undo,
+    },
+    {
+      id: "redo", label: "Redo edit", description: "Ctrl/Cmd + Shift + Z",
+      keywords: "history forward", icon: <Redo2 size={19} />, run: useWorkspace.getState().redo,
     },
     ...serviceIds.map((kind) => ({
       id: "service-" + kind,

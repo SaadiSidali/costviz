@@ -28,7 +28,11 @@ function restore(): { project: Project; notice: string } {
 
 type Workspace = {
   project: Project;
-  setProject: (next: Project | ((current: Project) => Project)) => void;
+  past: Project[];
+  future: Project[];
+  undo: () => void;
+  redo: () => void;
+  setProject: (next: Project | ((current: Project) => Project), record?: boolean) => void;
   loadProject: (project: Project, stackReplicas: boolean) => void;
   changeUsage: (field: keyof Workload, value: number | boolean) => void;
   notice: string;
@@ -43,13 +47,21 @@ type Workspace = {
 
 export const useWorkspace = create<Workspace>((set, get) => ({
   ...restore(),
-  setProject: (next) =>
-    set(({ project }) => ({
+  past: [],
+  future: [],
+  undo: () => set(({ project, past, future }) => past.length ? {
+    project: past[past.length - 1], past: past.slice(0, -1), future: [...future, project],
+  } : {}),
+  redo: () => set(({ project, past, future }) => future.length ? {
+    project: future[future.length - 1], past: [...past, project], future: future.slice(0, -1),
+  } : {}),
+  setProject: (next, record = true) =>
+    set(({ project, past }) => ({
+      ...(record ? { past: [...past.slice(-49), project], future: [] } : {}),
       project: typeof next === "function" ? next(project) : next,
     })),
   loadProject: (project, stackReplicas) =>
-    set({
-      project: {
+    get().setProject({
         ...project,
         nodes: avoidServiceOverlaps(
           project.nodes,
@@ -57,7 +69,6 @@ export const useWorkspace = create<Workspace>((set, get) => ({
           project.nodes,
           stackReplicas,
         ),
-      },
     }),
   changeUsage: (field, value) =>
     get().setProject((project) => ({

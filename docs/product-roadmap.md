@@ -69,7 +69,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 5. Canvas and diagrams
 
-- Multi-select, bulk edits, clipboard, duplication, undo/redo, groups, locks, snapping, alignment, distribution and layout algorithms.
+- [x] Undo and redo up to 50 project edits per session through shortcuts and the command menu.
+- Multi-select, bulk edits, clipboard, duplication, groups, locks, snapping, alignment, distribution and layout algorithms.
 - Colors, notes, headings, resizable and collapsible containers, nested diagrams, reusable groups, linked canvases, layers, cost minimap, presentation mode and search with zoom.
 - Editable paths and bends, dense routing, merged parallel links, ports, HTTP, gRPC, TCP, WebSocket, messaging, payloads, transfer costs, end-to-end traces and synchronous vs. asynchronous links.
 - Views for architecture, cost, traffic, utilization, latency, reliability, security, capacity and savings.
