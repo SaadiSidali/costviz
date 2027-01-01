@@ -5,7 +5,8 @@ import { Period, periodMonths } from "../../config/values";
 import type { Estimate } from "../../models/model";
 import { estimateRange } from "../../models/model";
 import { useWorkspace } from "../../store/workspace-store";
-import { downloadEstimate, downloadStack } from "../../utils/downloads";
+import { diagramSvg } from "../../utils/canvas/diagram-export";
+import { downloadEstimate, downloadFile, downloadStack } from "../../utils/downloads";
 import { money } from "../../utils/format";
 import { nodeLabel } from "../../utils/pricing/billing";
 import { ServiceIcon } from "../services/ServiceIcon";
@@ -164,6 +165,10 @@ export default function CostPanel({
           <ArrowDown size={13} />
         </button>
       </div>
+      <button className="button secondary" disabled={!result}
+        onClick={() => result && downloadFile("costviz-diagram.svg", diagramSvg(project, result), "image/svg+xml")}>
+        <Download size={14} /> Diagram SVG
+      </button>
       <button className="workspace-assumptions" onClick={onPricing}>
         <CircleHelp size={14} />
         Pricing & assumptions

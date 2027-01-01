@@ -142,7 +142,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 ### 15. Import and export
 
 - Import Terraform configuration and sanitized state, Compose, Kubernetes YAML, Helm, CloudFormation, Bicep, Mermaid, Draw.io, billing CSV, Prometheus, OpenTelemetry and read-only cloud inventories.
-- Export PNG, SVG, PDF, Excel, Mermaid, Draw.io, Terraform, Compose, Kubernetes, Markdown, standalone HTML, slides and quotations. Require review before deploying generated configurations.
+- [x] Export static SVG diagrams with routed links and monthly costs from Costs.
+- Export PNG, PDF, Excel, Mermaid, Draw.io, Terraform, Compose, Kubernetes, Markdown, standalone HTML, slides and quotations. Require review before deploying generated configurations.
 
 ### 16. Architecture assistant
 

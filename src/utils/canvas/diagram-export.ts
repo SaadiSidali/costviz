@@ -1,0 +1,48 @@
+import type { Estimate, Project } from "../../models/model";
+import { money, number } from "../format";
+import { nodeLabel } from "../pricing/billing";
+import { layoutRoutes, routePath } from "./route-layout";
+
+function escapeText(value: string) {
+  return value.replace(/[\u0000-\u001f]/g, " ").replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+export function diagramSvg(project: Project, estimate: Estimate) {
+  const { nodes, edges } = project;
+  const routes = layoutRoutes(nodes, edges);
+  const costs = new Map(estimate.items.map((item) => [item.id, item.total]));
+  const boxes = nodes.map((node) => ({
+    node, ...node.position, w: node.measured?.width ?? 222, h: node.measured?.height ?? 154,
+  }));
+  let left = Math.min(...boxes.map((b) => b.x)), top = Math.min(...boxes.map((b) => b.y));
+  let right = Math.max(...boxes.map((b) => b.x + b.w)), bottom = Math.max(...boxes.map((b) => b.y + b.h));
+  const paths = Array.from(routes.values(), (points) => {
+    for (const { x, y } of points) {
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+    return `<path d="${routePath(points)}" stroke="#577197" stroke-width="2" fill="none" marker-end="url(#arrow)"/>`;
+  });
+  const cards = boxes.map(({ node, x, y, w, h }) => {
+    const name = nodeLabel(node);
+    const label = name.length > 22 ? Array.from(name).slice(0, 21).join("") + "…" : name;
+    const price = node.id === "users" ? number(project.workload.users) + " active users" : money(costs.get(node.id) ?? 0) + " / mo";
+    return `<g transform="translate(${x} ${y})">
+      <title>${escapeText(name)}</title>
+      <rect width="${w}" height="${h}" rx="14" fill="white" stroke="#b1c5dc"/>
+      <text x="14" y="${h/2 - 8}" font-size="14" font-weight="bold">${escapeText(label)}</text>
+      <text x="14" y="${h/2 + 22}" fill="#14675d">${price}</text>
+    </g>`;
+  });
+  const width = Math.max(540, right - left + 64), height = bottom - top + 120;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left-32} ${top-88} ${width} ${height}" font-family="Arial, sans-serif" fill="#183352">
+    <title>${escapeText(project.name)}</title>
+    <defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#577197"/></marker></defs>
+    <rect x="${left-32}" y="${top-88}" width="${width}" height="${height}" fill="#f5f8fc"/>
+    <text x="${left}" y="${top-38}" font-size="18" font-weight="bold">CostViz · ${money(estimate.total)} / month</text>
+    ${paths.join("")}${cards.join("")}
+  </svg>`;
+}
