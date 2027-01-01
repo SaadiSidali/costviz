@@ -132,6 +132,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 13. Pricing engine
 
+- [x] Run Refresh pricing on demand in GitHub Actions for AWS RDS, Azure database and Hetzner feeds. Preview changes or commit validated snapshots to main.
+
 - [x] Compare downloaded prices with existing coverage and reject missing, duplicate, stale or malformed regional rates before writing snapshots.
 
 - [x] Use each regional reference’s own verification date when deciding whether an announced rate is active.

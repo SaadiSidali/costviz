@@ -1,0 +1,64 @@
+name: Refresh pricing
+
+on:
+  workflow_dispatch:
+    inputs:
+      preview_only:
+        description: Preview only (test and show changes without committing)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-pricing
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Fetch and validate regional prices
+        run: npm run pricing:refresh
+      - name: Review snapshot changes
+        run: |
+          git diff -- public/pricing.json public/provider-pricing.json
+          {
+            echo '### Pricing refresh'
+            echo 'Live feeds: AWS RDS, Azure databases, Hetzner. Manual inputs retain their review dates.'
+            echo '~~~'
+            git diff --stat -- public/pricing.json public/provider-pricing.json
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - run: npm test
+      - run: npm run build -- --base=/costviz/
+      - name: Commit validated snapshots
+        if: ${{ !inputs.preview_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- public/pricing.json public/provider-pricing.json
+          if git diff --cached --quiet; then
+            echo 'Snapshots already current.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git diff --cached --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh provider pricing snapshots $(date -u +%F)"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:main
+          echo "Committed $(git rev-parse --short HEAD) to main. Run Deploy GitHub Pages to publish." >> "$GITHUB_STEP_SUMMARY"

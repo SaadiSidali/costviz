@@ -1,6 +1,6 @@
 # Pricing coverage and refresh
 
-Reviewed December 30, 2026. The app bundles **94 region/SKU references** across AWS, Azure, Google Cloud, Hetzner, Contabo and Cloudflare. These are selected published base prices, not every service, region, contract or invoice component. Custom-host infrastructure needs your own quote. The rest of the catalogue remains editable planning estimates.
+The app bundles **94 region/SKU references** with individual review dates across AWS, Azure, Google Cloud, Hetzner, Contabo and Cloudflare. These are selected published base prices, not every service, region, contract or invoice component. Custom-host infrastructure needs your own quote. The rest of the catalogue remains editable planning estimates.
 
 | Provider     | Imported scope                                                                                                      | Source and method                                                                                                                                                                                             |
 | ------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -13,7 +13,15 @@ Reviewed December 30, 2026. The app bundles **94 region/SKU references** across 
 
 The existing `public/pricing.json` retains selected S3, CloudFront, Lambda, Workers and EKS reference inputs and source links. This refresh does not establish comprehensive current pricing for those families or the remaining catalogue. Prices are USD; 730 running hours approximate a full month. Billing units, account allowances and capacity equivalence need confirmation.
 
-## Refreshing
+## Refresh from GitHub Actions
+
+Open [Refresh pricing](https://github.com/SaadiSidali/costviz/actions/workflows/refresh-pricing.yml), choose **Run workflow**, select **main** and run. Enable **Preview only** to test the regenerated files without committing. The default run pushes changes to the two pricing snapshots only after validation, tests and a Pages build succeed. A new verification date can cause a commit even if unit prices stay the same. The workflow uses the repository token. No provider keys are required.
+
+Inspect the fetch log for changed rates and the review step for the full diff. Missing or additional region/SKU pairs require a deliberate coverage review. If main advances during the run, rerun from the latest main. The workflow never force-pushes. Use **Deploy GitHub Pages** separately to publish the new build.
+
+## Refresh locally
+
+Use `npm run pricing:refresh -- --check` for a read-only live comparison.
 
 ```sh
 npm run pricing:refresh
