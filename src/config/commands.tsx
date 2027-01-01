@@ -1,0 +1,150 @@
+import {
+  Box,
+  CircleHelp,
+  GitCompareArrows,
+  Layers3,
+  LayoutGrid,
+  Link2,
+  Maximize,
+  Plus,
+  Settings2,
+  SlidersHorizontal,
+} from "lucide-react";
+import { ServiceIcon } from "../components/services/ServiceIcon";
+import type { WorkspaceCommand } from "../components/workspace/CommandMenu";
+import {
+  managementLabels,
+  serviceIds,
+  services,
+  type ServiceId,
+} from "./catalog";
+import { Panel, View, type Dialog, type Tool } from "./values";
+
+export function workspaceCommands({
+  view,
+  setView,
+  setPanel,
+  beginPlacement,
+  showTool,
+  openComparison,
+  openConnections,
+  arrangeByProvider,
+  fit,
+}: {
+  view: View;
+  setView: (view: View) => void;
+  setPanel: (panel: Dialog) => void;
+  beginPlacement: (kind: ServiceId) => void;
+  showTool: (id: Tool) => void;
+  openComparison: () => void;
+  openConnections: () => void;
+  arrangeByProvider: () => void;
+  fit: () => void;
+}): WorkspaceCommand[] {
+  return [
+    {
+      id: "view-settings",
+      label: "View settings",
+      description:
+        "Show or hide provider boxes, regions, networks, zones and labels",
+      keywords: "configuration visibility clutter boundaries replicas",
+      icon: <Settings2 size={19} />,
+      run: () => setPanel(Panel.view),
+    },
+    {
+      id: "arrange-providers",
+      label: "Arrange by provider",
+      description:
+        "Separate providers, regions, VPCs and zones to see network boundaries",
+      icon: <LayoutGrid size={19} />,
+      keywords: "AWS Google Azure group layout network boundary",
+      run: arrangeByProvider,
+    },
+    ...serviceIds.map((kind) => ({
+      id: "service-" + kind,
+      label: "Add " + services[kind].name,
+      description:
+        services[kind].provider +
+        " · " +
+        services[kind].category +
+        " · " +
+        managementLabels[services[kind].management] +
+        " · click canvas to place",
+      icon: <ServiceIcon kind={kind} small />,
+      keywords:
+        kind +
+        " " +
+        services[kind].category +
+        " " +
+        services[kind].provider +
+        " " +
+        managementLabels[services[kind].management],
+      run: () => beginPlacement(kind),
+    })),
+    {
+      id: Panel.services,
+      label: "Open service library",
+      description: "Browse and drag services into your stack",
+      icon: <Plus size={19} />,
+      run: () => showTool(Panel.services),
+    },
+    {
+      id: Panel.usage,
+      label: "Adjust shared usage",
+      description: "Users, downloads, storage, requests and caching",
+      icon: <SlidersHorizontal size={19} />,
+      run: () => showTool(Panel.usage),
+    },
+    {
+      id: Panel.costs,
+      label: "Show cost estimate",
+      description: "Live breakdown, expected range and exports",
+      icon: <Layers3 size={19} />,
+      run: () => showTool(Panel.costs),
+    },
+    {
+      id: "compare",
+      label: "Compare stacks",
+      description: "Compare alternatives with the same usage",
+      icon: <GitCompareArrows size={19} />,
+      run: openComparison,
+    },
+    {
+      id: Panel.connections,
+      label: "Manage connections",
+      description: "Connect services without dragging",
+      icon: <Link2 size={19} />,
+      run: openConnections,
+    },
+    {
+      id: Panel.templates,
+      label: "Use a starter template",
+      description:
+        "16 system design problems · VPS, hybrid and managed clouds; general starters",
+      icon: <LayoutGrid size={19} />,
+      run: () => setPanel(Panel.templates),
+    },
+    {
+      id: "fit",
+      label: "Fit stack to view",
+      description: "Bring your whole architecture into focus",
+      icon: <Maximize size={19} />,
+      run: fit,
+    },
+    {
+      id: "dimension",
+      label: view === View.diagram ? "Switch to 3D" : "Switch to 2D",
+      description: "Explore another dimension of your architecture",
+      icon: <Box size={19} />,
+      keywords: "2d 3d",
+      run: () => setView(view === View.diagram ? View.scene : View.diagram),
+    },
+    {
+      id: Panel.pricing,
+      label: "Pricing and assumptions",
+      description: "Rate sources and what the model includes",
+      icon: <CircleHelp size={19} />,
+      run: () => setPanel(Panel.pricing),
+    },
+  ];
+}

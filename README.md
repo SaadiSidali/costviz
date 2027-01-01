@@ -67,9 +67,9 @@ Open `http://localhost:4173/costviz/`. The ordinary development server still run
 
 LLM text pricing is manually reviewed in `public/llm-pricing.json`, independently of the infrastructure refresh. It includes Standard/global direct API rates, provider-specific long-context thresholds, short-TTL cache writes, and separate DeepSeek peak/off-peak choices. Input includes system prompts and history; output must include billable reasoning. Cached reads, cache writes and uncached input are disjoint portions of total input. Model tokenizers, output lengths, context limits and quality differ; equal token counts do not prove equivalent capability. No API keys or billable inference calls are used. See [LLM pricing notes](docs/llm-pricing.md).
 
-The Zustand store in `src/workspace-store.ts` shares the active project, billing period, notices and pricing across panels. The app fetches and validates `public/pricing.json` at startup and keeps it in memory until reload. Failed requests retry once, then show a manual retry button. The catalogue also bundles `public/provider-pricing.json`: 94 scoped region/SKU references reviewed December 30, 2026, covering all six external providers. This is **not a live provider-pricing API** or an exhaustive price list. Run `npm run pricing:refresh` to pull the supported AWS, Azure and Hetzner feeds; Google Cloud, Contabo and Cloudflare entries use the separately reviewed inputs in `scripts/reviewed-pricing.json`. Manual review dates are retained. See [pricing sources and refresh instructions](docs/pricing-sources.md).
+The Zustand store in `src/store/workspace-store.ts` shares the active project, billing period, notices and pricing across panels. The app fetches and validates `public/pricing.json` at startup and keeps it in memory until reload. Failed requests retry once, then show a manual retry button. The catalogue also bundles `public/provider-pricing.json`: 94 scoped region/SKU references reviewed December 30, 2026, covering all six external providers. This is **not a live provider-pricing API** or an exhaustive price list. Run `npm run pricing:refresh` to pull the supported AWS, Azure and Hetzner feeds; Google Cloud, Contabo and Cloudflare entries use the separately reviewed inputs in `scripts/reviewed-pricing.json`. Manual review dates are retained. See [pricing sources and refresh instructions](docs/pricing-sources.md).
 
-The catalogue adds per-plan reference rates and **editable planning budgets** in `src/catalog.ts`. Published selections show their region, SKU, date, source and minimum disk allocation. Unsupported regions, custom sizing and overrides remain planning estimates. Defaults use USD and 730 running hours/month; European host plans retain their quoted location. Generic capacity plans, enterprise budgets and services outside the imported scope require your own rates. R2 defaults to the current $0.015/GB-month rate; a separate dated plan offers the announced $0.0185 rate for new subscriptions from January 1, 2027. Existing-subscription transition terms differ. Every unit price can be overridden locally.
+The catalogue adds per-plan reference rates and **editable planning budgets** in `src/config/catalog.ts`. Published selections show their region, SKU, date, source and minimum disk allocation. Unsupported regions, custom sizing and overrides remain planning estimates. Defaults use USD and 730 running hours/month; European host plans retain their quoted location. Generic capacity plans, enterprise budgets and services outside the imported scope require your own rates. R2 defaults to the current $0.015/GB-month rate; a separate dated plan offers the announced $0.0185 rate for new subscriptions from January 1, 2027. Existing-subscription transition terms differ. Every unit price can be overridden locally.
 
 An explicit **CloudFront → S3** edge activates automatic cache modeling: cache hits reduce origin GETs, origin transfer is free, and CloudFront bills viewer delivery. Other CDN origins require explicit backend traffic and disabling automatic viewer delivery on the internal bucket. Global object capacity is divided equally across buckets; downloads only across viewer-enabled buckets. Each API service independently receives the entire API request volume.
 
@@ -81,26 +81,34 @@ Free allowances assume an eligible account with no outside usage; repeated produ
 
 Unconfigured infrastructure/traffic, detailed database I/O/RU/IOPS, burst credits, retention/early deletion, EKS Auto Mode, contract discounts, credits, taxes and capacity guarantees are excluded. Use editable monthly budgets for licenses/support. No cloud accounts are connected and no infrastructure is provisioned. Existing drafts and comparison snapshots are migrated without replacing their architecture; the old unused PostgreSQL cluster count is normalized to its original single-host bill.
 
+## Loading and configuration
+
+Production builds use React's production runtime even when the shell sets NODE_ENV to development. The main workspace and React load first. Chrome can defer offscreen service icons. The service inspector, connections, pricing details, starter templates, stack comparison, AI comparison and Three.js view load on demand. Closing stack comparison preserves its snapshots and stops recalculating alternatives.
+
+Use named values from [the typed configuration](src/config/values.ts) in components. For example, compare a plan's billing model with `Billing.host`, a provider with `ProviderName.hetzner`, and a service kind with `Service.s3` from [the catalogue](src/config/catalog.ts). Persisted values keep their existing spelling. Add feature options to the relevant module under `src/config/` and import it directly so optional tools stay out of the initial bundle.
+
 ## Project layout
 
-- `src/catalog.ts`: services, providers, plans and deployment defaults.
-- `src/model.ts`: project types, templates, formatting and runtime validation/migration.
-- `src/estimate.ts`, `src/billing.ts`, `src/network.ts`: service prices, account allowances, traffic and processing.
-- `src/ServiceInspector.tsx`, `src/Connections.tsx`: editable plans, deployment settings, unit rates and backend routes.
-- `src/RichSelect.tsx`, `src/rich-select.css`, `src/service-choices.tsx`: shared detailed pickers, keyboard/focus behavior and plan/provider option metadata.
-- `src/SettingsField.tsx`, `src/form-controls.css`, `src/field-options.ts`: shared labels, text/numeric/select/custom-value fields, switches and control tokens; Connections reuses these instead of depending on the inspector.
-- `src/ManagementBadge.tsx`, `src/TrafficEdge.tsx`, `src/TrafficLegend.tsx`, `src/route-appearance.ts`: operating-model labels, directional ingress styles, internet activity and its key/pause control.
-- `src/model.test.ts`: pricing examples, connection semantics, extremes, and malformed data.
-- `src/App.tsx`: service library, React Flow editor, usage inputs, estimate and dialogs.
-- `src/Scene3D.tsx`: lazy-loaded visualization with renderer/resource cleanup.
-- `src/Comparison.tsx`: side-by-side estimates, saved architecture snapshots, shared billing-period/allowance controls, and comparison export.
-- `src/ServiceIcon.tsx`: original local provider SVGs and the audience icon.
-- `src/FloatingPanel.tsx`, `src/panel-position.ts`: panel movement, collapse, local layout, and viewport bounds.
-- `src/CommandMenu.tsx`: searchable keyboard command menu and service placement entry points.
-- `src/workspace.css`: the canvas-first workspace and floating controls.
-- `src/styles.css`: responsive interface and reduced-motion support.
+- `src/config/catalog.ts` defines services, providers and plans. `src/config/defaults.ts` holds workload defaults and validation limits.
+- `src/config/ai.ts`, `src/config/inspector.ts`, `src/config/traffic.ts` and `src/config/templates.ts` define feature-specific options.
+- `src/utils/format.ts` and `src/utils/downloads.ts` handle formatting and exports.
+- `src/models/model.ts`: project types, templates and runtime validation/migration.
+- `src/utils/pricing/estimate.ts`, `src/utils/pricing/billing.ts`, `src/utils/pricing/network.ts`: service prices, account allowances, traffic and processing.
+- `src/components/services/ServiceInspector.tsx`, `src/components/network/Connections.tsx`: editable plans, deployment settings, unit rates and backend routes.
+- `src/components/shared/RichSelect.tsx`, `src/styles/rich-select.css`, `src/components/services/service-choices.tsx`: shared detailed pickers, keyboard/focus behavior and plan/provider option metadata.
+- `src/components/shared/SettingsField.tsx`, `src/styles/form-controls.css`, `src/utils/field-options.ts`: shared labels, text/numeric/select/custom-value fields, switches and control tokens; Connections reuses these instead of depending on the inspector.
+- `src/components/services/ManagementBadge.tsx`, `src/components/canvas/TrafficEdge.tsx`, `src/components/canvas/TrafficLegend.tsx`, `src/utils/canvas/route-appearance.ts`: operating-model labels, directional ingress styles, internet activity and its key/pause control.
+- `src/tests/model.test.ts`: pricing examples, connection semantics, extremes, and malformed data.
+- `src/components/workspace/App.tsx`: service library, React Flow editor, usage inputs, estimate and dialogs.
+- `src/components/canvas/Scene3D.tsx`: lazy-loaded visualization with renderer/resource cleanup.
+- `src/components/comparison/Comparison.tsx`: side-by-side estimates, saved architecture snapshots, shared billing-period/allowance controls, and comparison export.
+- `src/components/services/ServiceIcon.tsx`: original local provider SVGs and the audience icon.
+- `src/components/workspace/FloatingPanel.tsx`, `src/utils/canvas/panel-position.ts`: panel movement, collapse, local layout, and viewport bounds.
+- `src/components/workspace/CommandMenu.tsx`: searchable keyboard command menu and service placement entry points.
+- `src/styles/workspace.css`: the canvas-first workspace and floating controls.
+- `src/styles/styles.css`: responsive interface and reduced-motion support.
 - `public/pricing.json`: rates, metadata, and official references.
-- `src/database.ts`, `src/DatabaseTopology.tsx`, `src/locations.ts`: writer/replica validation, topology controls and provider zone labels.
+- `src/utils/database.ts`, `src/components/services/DatabaseTopology.tsx`, `src/utils/locations.ts`: writer/replica validation, topology controls and provider zone labels.
 - `public/provider-pricing.json`, `scripts/refresh-pricing.mjs`: regional base references and their repeatable public-feed refresh.
 
 Project data stays on the device. If a stored draft is invalid, its original JSON is kept under `costviz:recovery` before a fresh draft is created. Saved comparison snapshots use `costviz:comparisons:v1`; invalid saved comparisons are backed up under `costviz:comparisons:recovery`. Export important stacks; browser data can be cleared. Google Fonts is the only optional external presentation resource; system sans-serif is the fallback. No analytics or application backend is included.

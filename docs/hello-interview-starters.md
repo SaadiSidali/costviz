@@ -63,6 +63,6 @@ Three catalogue entries reuse existing full-month instance billing and proportio
 
 LeetCode's single-VPS tier is a **trusted-code demo only**. Public submissions require a separately hardened isolation fleet and strict CPU/memory/time/network limits; an ordinary container is insufficient. The worker budget does not promise that isolation. Messaging needs established end-to-end encryption libraries. Maps, payments, SMS, anti-abuse, CDN agreements and encoding volume need their own engineering and budgets. Nothing is provisioned by these templates.
 
-Implementation: `src/system-design-templates.ts`, `src/ProblemTemplates.tsx`, the template modal and stack comparison. Tests cover all 80 JSON round trips, graph connectivity, ownership, one-host billing, disk headroom, shared workloads and important problem constraints.
+Implementation: `src/config/system-design-templates.ts`, `src/components/templates/ProblemTemplates.tsx`, the template modal and stack comparison. Tests cover all 80 JSON round trips, graph connectivity, ownership, one-host billing, disk headroom, shared workloads and important problem constraints.
 
 Validation: all 119 tests passed; `npm run build -- --base=/costviz/` passed. Browser checks covered pointer and keyboard selection, Azure/Google template loading, saved-stack restoration after reload, and the template actions at desktop and 500px browser widths. Chrome enforced a 500px minimum window; physical-phone behavior and infrastructure load/capacity were not tested. The production build retains Vite's large-chunk warning.

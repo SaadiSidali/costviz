@@ -26,7 +26,7 @@ This is the reference for interface changes. Keep it up to date when changing an
 
 ## Shared form components
 
-Use `src/SettingsField.tsx` for settings fields:
+Use `src/components/shared/SettingsField.tsx` for settings fields:
 
 | Component             | Use                                                                                                     |
 | --------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -36,7 +36,7 @@ Use `src/SettingsField.tsx` for settings fields:
 | `NumberField`         | Capacity, usage and prices; keep native numeric validity, bounds, step and intermediate input handling. |
 | `ToggleField`         | Boolean settings, including viewer delivery and eligible free allowances.                               |
 
-`SelectField` and `EditableSelectField` both use `src/RichSelect.tsx`. Library filters and comparison headings may use `RichSelect` directly when their existing context supplies the visible label. Do not create a second dropdown implementation. `Connections` imports its number fields from the shared module, not from a service inspector.
+`SelectField` and `EditableSelectField` both use `src/components/shared/RichSelect.tsx`. Library filters and comparison headings may use `RichSelect` directly when their existing context supplies the visible label. Do not create a second dropdown implementation. `Connections` imports its number fields from the shared module, not from a service inspector.
 
 Do not add native `<select>` or `<datalist>` menus. Their browser/OS popup cannot match this interface. A source-level test protects that rule. An editable picker offers **Use a custom value…**, then reveals the shared text field; it never silently substitutes a suggestion for an existing custom value. The custom action must not collide with a saved value.
 
@@ -44,7 +44,7 @@ The stack-name header, service search, command search and the existing reusable 
 
 ## Visual language
 
-- Shared control tokens live in `src/form-controls.css`: 46px minimum height, 10px radius, lavender border/focus colors, dark purple text and a subtle white-to-lavender surface.
+- Shared control tokens live in `src/styles/form-controls.css`: 46px minimum height, 10px radius, lavender border/focus colors, dark purple text and a subtle white-to-lavender surface.
 - Text fields, number fields and select triggers share `.form-control`. Change these tokens once; avoid per-panel input borders, heights, padding or font overrides.
 - Use visible labels associated with the actual input/trigger ID, consistent 7px field spacing and short helper text. Mobile controls use 16px text to avoid focus zoom.
 - Toggles use the same switch treatment everywhere, with a 44px minimum label target. Checked state is also communicated semantically.
