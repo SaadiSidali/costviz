@@ -142,7 +142,9 @@ export function priceReview(node: StackNode, rates: Rates, today: Date) {
   const reference = plan.references?.[profile.region];
   const override = Object.keys(profile.rates).length > 0;
   const manualHost = plan.legacy && node.data.kind === "postgres";
-  const checked = plan.legacy
+  const checked = node.data.kind === "r2" && plan.legacy
+    ? services.r2.plans.find((p) => p.id === "standard-2027")?.references?.global?.checkedAt
+    : plan.legacy
     ? manualHost ? undefined : rates.checkedAt
     : reference?.checkedAt ?? plan.llm?.checkedAt;
   const days = checked ? Math.floor((today.getTime() - Date.parse(checked)) / 86400000) : NaN;

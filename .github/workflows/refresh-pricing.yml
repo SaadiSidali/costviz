@@ -39,7 +39,7 @@ jobs:
           git diff -- public/pricing.json public/provider-pricing.json
           {
             echo '### Pricing refresh'
-            echo 'Live feeds: AWS RDS, Azure databases, Hetzner. Manual inputs retain their review dates.'
+            echo 'Live feeds: AWS RDS, Azure databases, Hetzner, Cloud SQL, Contabo and Cloudflare R2.'
             echo '~~~'
             git diff --stat -- public/pricing.json public/provider-pricing.json
             echo '~~~'

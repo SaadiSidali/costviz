@@ -78,7 +78,7 @@ describe("cost estimates", () => {
       250 * 0.023,
     );
     expect(r.items.find((i) => i.id === "r2")!.storage).toBeCloseTo(
-      240 * 0.015,
+      240 * rates.r2.storage,
     );
     expect(r.items.find((i) => i.id === "r2")!.bandwidth).toBe(0);
     expect(r.egressGB).toBe(2441.40625);
@@ -147,7 +147,7 @@ describe("cost estimates", () => {
     p.workload.users = 100001;
     p.workload.downloads = 100;
     const item = estimate(p, rates).items.find((i) => i.id === "r2")!;
-    expect(item.requests).toBe(0.36);
+    expect(item.requests).toBe(rates.r2.readPerMillion);
   });
   it("prices every GB at extreme slider values and remains finite", () => {
     expect(

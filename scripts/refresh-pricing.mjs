@@ -1,4 +1,4 @@
-import { getText, contaboPrices, googlePrices } from "./provider-tables.mjs";
+import { getText, contaboPrices, googlePrices, r2Prices } from "./provider-tables.mjs";
 import { validateRefresh } from "./validate-pricing.mjs";
 import fs from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -270,7 +270,7 @@ for (const [family, service, prefix] of [
         note: c.note,
       },
     );
-const cf = reviewed.cloudflare;
+const cf = r2Prices(await getText(reviewed.cloudflare.source + "index.md"), checkedAt);
 add(
   "r2",
   "standard-2027",
@@ -285,18 +285,17 @@ add(
     freeReads: cf.freeReads,
     freeWrites: cf.freeWrites,
   },
-  cf.source,
+  reviewed.cloudflare.source,
   "R2 Standard 2027 new subscription",
   {
-    checkedAt: reviewed.checkedAt,
     effective: "2027-01-01",
-    note: "Announced future new-subscription rate. Existing subscriptions retain $0.015/GB-month until 2027-03-15; contracts can differ. Egress remains free.",
+    note: "Standard new-subscription rate. Check account terms. Egress remains free.",
   },
 );
 const output = {
   checkedAt,
   currency: "USD",
-  note: "Scoped published base references, not an exhaustive live catalogue or invoice. Unknown SKUs/regions remain editable planning budgets. Manual web-reviewed entries retain their review date on refresh.",
+  note: "Scoped published base references, not an exhaustive live catalogue or invoice. Unknown SKUs/regions remain editable planning budgets.",
   entries: entries.sort((a, b) =>
     (a.service + a.id + a.region).localeCompare(b.service + b.id + b.region),
   ),

@@ -2032,7 +2032,7 @@ for (const entry of referenceSnapshot.entries) {
 for (const service of Object.values(catalog) as Definition[]) {
   const references = service.plans.filter(
     (p) =>
-      p.references &&
+      p.references && p.id !== "standard-2027" &&
       Object.values(p.references).some((r) => r.effective <= r.checkedAt),
   );
   references.sort(

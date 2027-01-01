@@ -48,3 +48,20 @@ export function googlePrices(html) {
     egress: rate(text, /Internet egress \(not using Cloud Interconnect\) \$([\d.]+)\/GiB/),
   };
 }
+
+export function r2Prices(text, date) {
+  assert(text.includes("|  | Standard storage | Infrequent Access storage |"));
+  assert(text.includes("| Egress (data transfer to Internet) | Free"));
+  const storage = rate(text, /^\| Storage \| \$([\d.]+) \/ GB-month \|/m);
+  const currentStorage = date < "2027-03-15"
+    ? rate(text, /keep the \$([\d.]+) \/ GB-month rate until March 15, 2027/)
+    : storage;
+  return {
+    currentStorage, newSubscriptionStorage2027: storage,
+    readPerMillion: rate(text, /^\| Class B Operations \| \$([\d.]+) \/ million requests \|/m),
+    writePerMillion: rate(text, /^\| Class A Operations \| \$([\d.]+) \/ million requests \|/m),
+    freeStorage: rate(text, /^\| Storage \| ([\d.]+) GB-month \/ month \|/m),
+    freeReads: rate(text, /^\| Class B Operations \| ([\d.]+) million requests \/ month \|/m) * 1e6,
+    freeWrites: rate(text, /^\| Class A Operations \| ([\d.]+) million requests \/ month \|/m) * 1e6,
+  };
+}

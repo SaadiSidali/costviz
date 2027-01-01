@@ -64,9 +64,10 @@ it("bills published disk minimums and separates current R2 from future subscript
   p.nodes.push(n);
   expect(estimate(p, rates).items[0].storage).toBeCloseTo(20 * unitRates(n, rates).storage!);
   expect(defaultProfile("r2").plan).toBe("default");
-  expect(rates.r2.storage).toBe(0.015);
+  expect(rates.r2.storage).toBeGreaterThan(0);
   const r2 = makeNode("r2", { x: 0, y: 0 });
   r2.data.profile = { ...defaultProfile("r2"), plan: "standard-2027" };
-  expect(unitRates(r2, rates).storage).toBe(0.0185);
-  expect(isPlanning(r2)).toBe(true);
+  const reference = prices.entries.find(row => row.id === "standard-2027")!;
+  expect(unitRates(r2, rates).storage).toBe(reference.rates.storage);
+  expect(isPlanning(r2)).toBe(reference.effective > reference.checkedAt);
 });

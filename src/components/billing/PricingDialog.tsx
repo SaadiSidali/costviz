@@ -52,7 +52,7 @@ export default function PricingDialog({
       <div className="pricing-coverage">
         <h3>Published reference coverage</h3>
         <p>
-          The regional refresh checks AWS RDS, Azure databases and Hetzner. Other sources keep separate review dates. Regional SKU references are verified base rates, not complete
+          The regional refresh checks AWS RDS, Azure databases, Cloud SQL, Hetzner, Contabo and R2. Other sources keep separate review dates. Regional SKU references are verified base rates, not complete
           invoices. Other catalogue plans remain editable budgets. Custom-host
           software needs your own hardware/hosting quote. Account terms, setup,
           tax, backups, CPU credits, I/O and transfer allowances may change the
@@ -84,9 +84,7 @@ export default function PricingDialog({
           })}
         </div>
         <p>
-          R2: $0.015/GB-month for existing subscriptions before 2027-01-01 until
-          2027-03-15. New subscriptions from 2027-01-01 use $0.0185; choose that
-          announced plan explicitly.
+          R2 defaults to the existing subscription rate. For new subscriptions from January 2027, select the separate Standard plan.
         </p>
       </div>
       <div className="assumptions-grid">
@@ -153,10 +151,6 @@ export default function PricingDialog({
               Non-reference regions, enterprise agreements, database engines,
               licenses, worker capacity and disks need your provider’s rates.
               Plan names do not guarantee equivalent capacity or autoscaling.
-            </li>
-            <li>
-              R2 defaults to $0.015/GB-month. Its separate announced plan uses
-              $0.0185 for new subscriptions from January 1, 2027.
             </li>
             <li>
               Free allowances are shared across repeated products within an
