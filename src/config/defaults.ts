@@ -10,6 +10,8 @@ export const limits = {
   uploads: [0, 10000000, 10000],
   cacheHit: [0, 100, 1],
   uncertainty: [0, 50, 5],
+  transactions: [0, 1e12, 1],
+  customers: [0, 1e9, 1],
   monthlyBudget: [0, 1e9, 0.01],
   llmCalls: [0, 1000, 1],
   inputTokens: [0, 1000000, 100],
@@ -61,6 +63,8 @@ export const defaultWorkload: Workload = {
   uploads: 50000,
   cacheHit: 85,
   uncertainty: 20,
+  transactions: 0,
+  customers: 0,
   monthlyBudget: 0,
   freeTier: true,
 };

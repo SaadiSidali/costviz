@@ -35,7 +35,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 ### 1. Cost estimation and financial planning
 
 - [x] Monthly budget with overspending warnings
-- [ ] Cost per user, request, transaction and customer
+- [x] Cost per user, request, transaction and customer
 - [ ] Interactive cost vs. traffic charts
 - [ ] Growth forecasts over 12, 24 and 36 months
 - [ ] Cheapest configurations and architecture break-even points
