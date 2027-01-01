@@ -1,6 +1,6 @@
-import { atUsers } from "../components/billing/Growth";
+import { atUsers, forecast } from "../components/billing/Growth";
 import rates from "../../public/pricing.json";
-import { estimate, type Rates } from "../models/model";
+import { estimate, parseRates } from "../models/model";
 import { expect, it } from "vitest";
 import { unitCost } from "../components/billing/UnitCosts";
 import { makeProject, parseProject } from "../models/model";
@@ -17,8 +17,18 @@ it("keeps small unit costs visible and skips undefined ratios", () => {
 it("reprices user volume without changing the working project", () => {
   const project = makeProject("edge");
   const original = project.workload.users;
-  const snapshot = rates as unknown as Rates;
+  const snapshot = parseRates(rates);
   expect(atUsers(project, snapshot, original).cost).toBe(estimate(project, snapshot).total);
   expect(atUsers(project, snapshot, 0).cost).toBeLessThan(atUsers(project, snapshot, 1e6).cost);
   expect(project.workload.users).toBe(original);
+});
+
+it("compounds growth after the baseline month and reprices each month", () => {
+  const project = makeProject("edge");
+  project.workload.users = 100;
+  const snapshot = parseRates(rates);
+  const points = forecast(project, snapshot, 10, 36);
+  expect(points).toHaveLength(36);
+  expect(points.slice(0, 3).map((p) => p.users)).toEqual([100, 110, 121]);
+  expect(forecast(project, snapshot, -100, 12)[1]).toEqual(atUsers(project, snapshot, 0));
 });
