@@ -1,5 +1,6 @@
 import { makeNode, makeProject, parseProject } from "../models/model";
 
+import { terraformStack } from "./terraform";
 import { maxContainers, parseContainers } from "./containers";
 
 function memoryGB(value: unknown) {
@@ -36,7 +37,7 @@ function composeStack(data: unknown) {
   return project;
 }
 
-export async function importStack(file: File) {
+export async function importStack(file: File, reportSkipped?: (types: string[]) => void) {
   if (file.size > 8 * 1024 * 1024) throw Error("Choose a file up to 8 MB.");
   const text = await file.text();
   if (/\.ya?ml$/i.test(file.name)) {
@@ -44,5 +45,10 @@ export async function importStack(file: File) {
     return composeStack(parse(text, { maxAliasCount: 50, merge: true }));
   }
   const data = JSON.parse(text);
+  if (data?.resource || data?.planned_values || data?.values?.root_module) {
+    const { project, skipped } = terraformStack(data);
+    reportSkipped?.(skipped);
+    return project;
+  }
   return data?.services ? composeStack(data) : parseProject(data);
 }

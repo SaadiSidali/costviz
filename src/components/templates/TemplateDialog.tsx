@@ -19,6 +19,7 @@ export default function TemplateDialog({
 }) {
   const project = useWorkspace((s) => s.project);
   const rates = useWorkspace((s) => s.rates);
+  const [skipped, setSkipped] = useState<string[]>([]);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
   const [pendingTemplate, setPendingTemplate] = useState<Project | null>(null);
@@ -36,18 +37,19 @@ export default function TemplateDialog({
         </p>
         <fieldset className="host-container">
           <legend>Import a local file</legend>
-          <label>CostViz JSON or Docker Compose (YAML / JSON)
+          <label>CostViz JSON, Docker Compose or Terraform JSON
             <input type="file" accept=".json,.yaml,.yml" disabled={reading}
               style={{ display: "block", maxWidth: "100%" }}
               onChange={async (event) => {
                 const file = event.target.files?.[0];
                 if (!file) return;
                 event.target.value = "";
+                setSkipped([]);
                 setError("");
                 setPendingTemplate(null);
                 setReading(true);
                 try {
-                  setPendingTemplate(await importStack(file));
+                  setPendingTemplate(await importStack(file, setSkipped));
                 } catch {
                   setError("Could not load this file. Check the format and the 8 MB size limit.");
                 } finally {
@@ -55,6 +57,9 @@ export default function TemplateDialog({
                 }
               }} />
           </label>
+          <p>Terraform accepts .tf.json or terraform show -json output. Imports supported resource names and types with catalogue defaults. Check plans, regions, sizing and links manually. Module calls and dynamic counts need resolved plan JSON.</p>
+          {skipped.length > 0 && pendingTemplate?.name === "Terraform inventory" &&
+            <p role="status">Skipped unsupported or unresolved types · {skipped.join(", ")}</p>}
           <p>Compose imports up to 100 containers on one example Hetzner host. Only names, replica counts and CPU/RAM limits are used. Zero means unspecified here. Review disk, networking, pricing and host capacity before relying on the estimate.</p>
           {pendingTemplate?.nodes.map((node) => node.data.containers?.length ? (
             <p key={node.id}>{node.data.containers.length} containers · {node.data.containers.map((c) => c.name).join(", ")}</p>
