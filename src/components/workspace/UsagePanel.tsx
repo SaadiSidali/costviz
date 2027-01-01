@@ -16,6 +16,7 @@ import {
 import type { Estimate } from "../../models/model";
 import { useWorkspace } from "../../store/workspace-store";
 import { compact, dataSize, number } from "../../utils/format";
+import Simulation from "./Simulation";
 import LLMUsage from "../ai/LLMUsage";
 
 function Slider({
@@ -153,6 +154,10 @@ export default function UsagePanel({ result }: { result: Estimate | null }) {
           </div>
         </div>
       )}
+      <details className="cost-plan">
+        <summary>Simulate request traffic</summary>
+        <Simulation />
+      </details>
       <LLMUsage workload={w} onChange={changeUsage} />
     </section>
   );

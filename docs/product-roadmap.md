@@ -57,6 +57,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 3. Traffic and workload simulation
 
+- [x] Interactive requests per second, equal splits over shortest audience paths and per-service bottleneck limits in Usage.
+
 - Model requests per second, concurrency, daily and weekly patterns, spikes, launches, viral and gradual growth. Import actual metrics.
 - Propagate requests downstream with read/write ratios, cache hits, queues, connection pools, bandwidth, retries, timeouts and scheduled jobs.
 - Show live costs with play, pause, rewind and speed controls. Trace users through CDN, load balancer, API replicas, cache and database.
