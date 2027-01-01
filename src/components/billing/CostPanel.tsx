@@ -15,6 +15,7 @@ import { NumberField, ToggleField } from "../shared/SettingsField";
 import Growth from "./Growth";
 import UnitCosts from "./UnitCosts";
 import BillingPeriod from "./BillingPeriod";
+import { openReport } from "./PrintReport";
 import PricingError from "./PricingError";
 
 export function budgetStatus(budget: number, total: number) {
@@ -169,6 +170,11 @@ export default function CostPanel({
         onClick={() => result && downloadFile("costviz-diagram.svg", diagramSvg(project, result), "image/svg+xml")}>
         <Download size={14} /> Diagram SVG
       </button>
+      <button className="button secondary" disabled={!result || !rates}
+        onClick={() => {
+          if (result && rates && !openReport({ project, result, rates }))
+            setNotice("Allow pop-ups to open the printable report.");
+        }}>Print / PDF report</button>
       <button className="workspace-assumptions" onClick={onPricing}>
         <CircleHelp size={14} />
         Pricing & assumptions

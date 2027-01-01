@@ -1,7 +1,23 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PrintReport } from "../components/billing/PrintReport";
+import { money } from "../utils/format";
 import { it, expect } from "vitest";
 import snapshot from "../../public/pricing.json";
 import { estimate, makeProject, parseRates } from "../models/model";
 import { diagramSvg } from "../utils/canvas/diagram-export";
+
+it("prints the current diagram and monthly totals with escaped stack names", () => {
+  const project = makeProject("aws");
+  project.name = "<unsafe>";
+  const rates = parseRates(snapshot);
+  const result = estimate(project, rates);
+  const html = renderToStaticMarkup(createElement(PrintReport, { project, rates, result }));
+  expect(html).toContain("&lt;unsafe&gt;");
+  expect(html).toContain("data:image/svg+xml");
+  expect(html).toContain(money(result.total));
+  expect(html).toContain(rates.checkedAt);
+});
 
 it("exports routed connections and escapes user-supplied text", () => {
   const project = makeProject("aws");

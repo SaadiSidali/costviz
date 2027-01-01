@@ -150,7 +150,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Import selected AWS, Azure and Google Cloud inventory from .tf.json or terraform show -json plans and state. Use catalogue defaults, discard resource attributes and report skipped types.
 - Import native Terraform HCL, Kubernetes YAML, Helm, CloudFormation, Bicep, Mermaid, Draw.io, billing CSV, Prometheus, OpenTelemetry and read-only cloud inventories.
 - [x] Export static SVG diagrams with routed links and monthly costs from Costs.
-- Export PNG, PDF, Excel, Mermaid, Draw.io, Terraform, Compose, Kubernetes, Markdown, standalone HTML, slides and quotations. Require review before deploying generated configurations.
+- [x] Print an architecture report or save it to PDF through the browser, including workload assumptions and monthly charges by service.
+- Export PNG, Excel, Mermaid, Draw.io, Terraform, Compose, Kubernetes, Markdown, standalone HTML, slides and quotations. Require review before deploying generated configurations.
 
 ### 16. Architecture assistant
 
