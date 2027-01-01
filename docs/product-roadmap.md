@@ -145,6 +145,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 ### 15. Import and export
 
 - [x] Validate and preview CostViz stack JSON locally in Templates before loading.
+- [x] Inspect service names, container lists and monthly estimates for imported inventories before replacing the canvas.
 
 - [x] Import Compose YAML or JSON into a single example VPS, using service names, replica counts and CPU/RAM limits. Review resource gaps and networking manually.
 - [x] Import selected AWS, Azure and Google Cloud inventory from .tf.json or terraform show -json plans and state. Use catalogue defaults, discard resource attributes and report skipped types.
