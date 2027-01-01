@@ -7,6 +7,8 @@ import "@xyflow/react/dist/style.css";
 import "./styles/styles.css";
 import "./styles/workspace.css";
 
+import "./styles/diagram.css";
+
 void useWorkspace.getState().loadPricing();
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

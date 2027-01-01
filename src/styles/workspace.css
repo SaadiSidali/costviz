@@ -1556,34 +1556,8 @@
   font-size: 8px;
   margin-top: 2px;
 }
-.traffic-edge-label {
-  position: absolute;
-  display: grid;
-  gap: 3px;
-  padding: 5px 7px;
-  border: 1px solid #e2e5eb;
-  border-radius: 7px;
-  background: #ffffffed;
-  box-shadow: 0 2px 6px #29334608;
-  pointer-events: all;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 8px;
-  text-align: left;
-  line-height: 1.35;
-  max-width: 90px;
-}
-.traffic-edge-label span {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  white-space: nowrap;
-}
 .workspace-canvas .react-flow__edgelabel-renderer {
   z-index: 2;
-}
-.traffic-edge-label b {
-  font-size: 11px;
 }
 .edge-ingress-free {
   color: #236f64;
@@ -1593,14 +1567,6 @@
 }
 .edge-ingress-unknown {
   color: #697183;
-}
-.traffic-edge-label small {
-  font-size: 7px;
-  color: #747781;
-}
-.traffic-edge-label:focus-visible {
-  outline: 2px solid #7965c1;
-  outline-offset: 3px;
 }
 .connection-packet {
   pointer-events: none;
@@ -1631,11 +1597,6 @@
   margin-left: 4px;
   color: #827c91;
 }
-.traffic-legend summary > span .legend-paid,
-.traffic-legend summary > span .legend-free {
-  width: 15px;
-  vertical-align: middle;
-}
 .traffic-legend[open] {
   z-index: 75;
 }
@@ -1651,35 +1612,6 @@
 .scene-label > .management-research {
   color: #626775;
 }
-.traffic-legend > div {
-  display: flex;
-  gap: 12px;
-  margin: 12px 0 8px;
-  font-size: 10px;
-}
-.traffic-legend > div > span {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.legend-paid,
-.legend-free {
-  display: inline-block;
-  width: 23px;
-  border-top: 3px solid #b36a26;
-}
-.legend-free {
-  border-top: 3px dotted #218779;
-}
-.legend-internet {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 5px;
-  background: white;
-  border: 1px solid #576576;
-  border-radius: 50%;
-}
 .traffic-legend p {
   font-size: 9px;
   margin: 6px 0;
@@ -1691,36 +1623,9 @@
   line-height: 1.55;
   color: #7f788d;
 }
-.traffic-legend button {
-  margin-top: 9px;
-  font-family: inherit;
-  font-size: 10px;
-  color: #66538f;
-  background: #f1edf8;
-  border: 1px solid #e0d9ed;
-  padding: 5px 7px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-.traffic-legend button:focus-visible,
 .traffic-legend summary:focus-visible {
   outline: 2px solid #7965c1;
   outline-offset: 2px;
-}
-.traffic-pattern {
-  display: grid;
-  gap: 5px;
-  margin-top: 10px;
-  font-size: 10px;
-}
-.traffic-pattern select {
-  width: 100%;
-  border: 1px solid #ded8e9;
-  border-radius: 6px;
-  padding: 5px;
-  font: inherit;
-  color: #66538f;
-  background: #fff;
 }
 .route-ingress-cards {
   display: grid;
@@ -1984,20 +1889,6 @@
 .provider-regions [data-level="zone"] text {
   font-size: 11px;
   font-weight: 500;
-}
-.traffic-edge-label {
-  max-width: 150px;
-}
-.traffic-edge-label.compact-route:not(:hover):not(:focus-visible) {
-  padding: 4px;
-  max-width: 60px;
-  overflow-wrap: anywhere;
-}
-.compact-route:not(:hover):not(:focus-visible) .provider-crossing {
-  display: none;
-}
-.traffic-edge-label:hover, .traffic-edge-label:focus-visible {
-  z-index: 1;
 }
 .scene-route-label span {
   display: block;

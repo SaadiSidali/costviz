@@ -28,7 +28,8 @@ export default function HelpDialog({ onClose }: { onClose: () => void }) {
             <p>
               Drag from a service’s right connector to another’s left connector.
               You can also click one connector, then the other. Connect
-              CloudFront → S3 to activate cached delivery.
+              CloudFront → S3 to activate cached delivery. Choose a connection
+              in All routes to see what travels each way.
             </p>
           </section>
         </div>

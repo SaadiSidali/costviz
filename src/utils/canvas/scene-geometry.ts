@@ -1,11 +1,17 @@
 import { CatmullRomCurve3, Vector3 } from "three";
 
-export function sceneConnectionCurve(start: Vector3, end: Vector3) {
+export function sceneConnectionCurve(
+  start: Vector3,
+  end: Vector3,
+  via?: Vector3[],
+) {
   const mid = (start.x + end.x) / 2;
   const points = [
     start,
-    new Vector3(mid, start.y, start.z),
-    new Vector3(mid, end.y, end.z),
+    ...(via ?? [
+      new Vector3(mid, start.y, start.z),
+      new Vector3(mid, end.y, end.z),
+    ]),
     end,
   ].filter((p, i, a) => i === 0 || p.distanceToSquared(a[i - 1]) > 1e-10);
   if (points.length === 1)

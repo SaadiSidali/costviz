@@ -1,15 +1,12 @@
-import type { Edge } from "@xyflow/react";
+import type { TrafficFlowEdge } from "./TrafficEdge";
+import type { Point } from "../../utils/canvas/panel-position";
+import { flowColors } from "../../config/traffic";
 import { Box } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Service } from "../../config/catalog";
-import {
-  Charge,
-  Direction,
-  GroupLevel,
-  reducedMotionQuery,
-} from "../../config/values";
+import { Pattern, GroupLevel, reducedMotionQuery } from "../../config/values";
 import { money } from "../../utils/format";
 
 import { profileOf, providerColors } from "../../config/catalog";
@@ -20,22 +17,12 @@ import {
   flattenGroups,
   providerGroups,
 } from "../../utils/canvas/provider-groups";
-import type {
-  ActivityPattern,
-  BidirectionalPattern,
-} from "../../utils/canvas/route-appearance";
-import {
-  activityPattern,
-  activitySegments,
-  connectionAppearance,
-  ingressColors,
-} from "../../utils/canvas/route-appearance";
+import type { ActivityPattern } from "../../utils/canvas/route-appearance";
+import { activitySegments } from "../../utils/canvas/route-appearance";
 import { sceneConnectionCurve } from "../../utils/canvas/scene-geometry";
 import { createServiceModel } from "../../utils/canvas/scene-models";
 import { nodeLabel } from "../../utils/pricing/billing";
-import type { RouteEstimate } from "../../utils/pricing/network";
-import DatabaseBadge from "../services/DatabaseBadge";
-import ManagementBadge from "../services/ManagementBadge";
+
 import { ServiceIcon } from "../services/ServiceIcon";
 
 export default function Scene3D({
@@ -44,16 +31,16 @@ export default function Scene3D({
   resetKey,
   onSelect,
   animateTraffic,
-  twoWayPattern,
+  trace,
   on2D,
   viewSettings,
 }: {
   nodes: StackNode[];
-  edges: Edge[];
+  edges: TrafficFlowEdge[];
   resetKey: number;
   onSelect: (id: string) => void;
   animateTraffic: boolean;
-  twoWayPattern: BidirectionalPattern;
+  trace: string;
   on2D: () => void;
   viewSettings: ViewSettings;
 }) {
@@ -100,8 +87,8 @@ export default function Scene3D({
     nodes: nodes.map((n) => ({
       id: n.id,
       kind: n.data.kind,
-      x: n.position.x,
-      y: n.position.y,
+      x: n.position.x + (n.measured?.width ?? 222) / 2 - 111,
+      y: n.position.y + (n.measured?.height ?? 154) / 2 - 77,
       measured: n.measured,
       provider: n.data.kind === Service.users ? null : profileOf(n).provider,
       role: n.data.database?.role,
@@ -110,21 +97,17 @@ export default function Scene3D({
           ? null
           : [profileOf(n).region, profileOf(n).network, profileOf(n).zone],
     })),
-    edges: edges.map((e) => {
-      const traffic = e.data?.traffic as RouteEstimate | undefined;
-      return {
-        id: e.id,
-        source: e.source,
-        target: e.target,
-        internet: traffic?.internet ?? false,
-        ready: !!traffic,
-        status: connectionAppearance(traffic).status,
-        pattern: activityPattern(traffic, twoWayPattern),
-        boundary: e.data?.providerBoundary as
-          | ReturnType<typeof providerBoundary>
-          | undefined,
-      };
-    }),
+    edges: edges
+      .filter((e) => !trace || e.id === trace)
+      .map(({ id, source, target, data }) => ({
+        id,
+        source,
+        target,
+        points: data!.points,
+        internet: data!.flow.internet,
+        pattern: data!.flow.pattern,
+        boundary: trace ? data!.providerBoundary : undefined,
+      })),
   });
   useEffect(() => {
     const element = host.current;
@@ -158,8 +141,7 @@ export default function Scene3D({
         source: string;
         target: string;
         internet: boolean;
-        ready: boolean;
-        status: keyof typeof ingressColors;
+        points: Point[];
         pattern: ActivityPattern;
         boundary?: ReturnType<typeof providerBoundary>;
       }[];
@@ -195,12 +177,15 @@ export default function Scene3D({
     sceneCleanup.current = cleanup;
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 1000);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setClearColor("#fcfbfd", 1);
+    renderer.setClearColor("#101c34", 1);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     element.prepend(renderer.domElement);
-    const ambient = new THREE.AmbientLight(0xffffff, 1.6);
+    const ambient = new THREE.HemisphereLight("#eaf4ff", "#99acff", 2);
     scene.add(ambient);
+    const rim = new THREE.DirectionalLight("#70ccff", 2.5);
+    rim.position.set(-4, 4, -6);
+    scene.add(rim);
     const light = new THREE.DirectionalLight("#fff9ff", 1.8);
     light.position.set(5, 14, 8);
     light.castShadow = true;
@@ -212,7 +197,7 @@ export default function Scene3D({
       bottom: -20,
     });
     scene.add(light);
-    const grid = new THREE.GridHelper(70, 70, "#dfd5eb", "#eee7f4");
+    const grid = new THREE.GridHelper(90, 45, "#21304b", "#21304b");
     grid.position.y = -0.02;
     scene.add(grid);
     const plane = new THREE.Mesh(
@@ -234,9 +219,9 @@ export default function Scene3D({
     const labelAnchors: THREE.Vector3[] = [];
     for (const n of architecture.nodes) {
       const position = new THREE.Vector3(
-        (n.x - xMid) / 65,
+        (n.x - xMid) / 56,
         0,
-        (n.y - yMid) / 65,
+        (n.y - yMid) / 56,
       );
       const palette = n.provider
         ? providerColors[n.provider as keyof typeof providerColors]
@@ -257,6 +242,7 @@ export default function Scene3D({
         position.clone().add(new THREE.Vector3(0, height + 0.18, 0)),
       );
     }
+    const up = new THREE.Vector3(0, 1, 0);
     const packets: {
       mesh: THREE.Mesh;
       curve: THREE.CatmullRomCurve3;
@@ -269,14 +255,14 @@ export default function Scene3D({
     for (const group of groups) {
       const box = new THREE.Box3(
         new THREE.Vector3(
-          (group.x - xMid - 111) / 65,
+          (group.x - xMid - 111) / 56,
           0,
-          (group.y - yMid - 85) / 65,
+          (group.y - yMid - 77) / 56,
         ),
         new THREE.Vector3(
-          (group.x + group.width - xMid - 111) / 65,
+          (group.x + group.width - xMid - 111) / 56,
           0,
-          (group.y + group.height - yMid - 85) / 65,
+          (group.y + group.height - yMid - 77) / 56,
         ),
       );
       const size = box.getSize(new THREE.Vector3()),
@@ -284,9 +270,9 @@ export default function Scene3D({
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(size.x, size.z),
         new THREE.MeshBasicMaterial({
-          color: group.tint,
+          color: group.color,
           transparent: true,
-          opacity: group.level === GroupLevel.provider ? 0.4 : 0.16,
+          opacity: group.level === GroupLevel.provider ? 0.08 : 0.04,
           depthWrite: false,
         }),
       );
@@ -306,7 +292,7 @@ export default function Scene3D({
         new THREE.LineDashedMaterial({
           color: group.color,
           transparent: true,
-          opacity: 0.7,
+          opacity: 0.25,
           dashSize:
             group.level === GroupLevel.network
               ? 10000
@@ -327,20 +313,41 @@ export default function Scene3D({
       const from = anchors.get(edge.source),
         to = anchors.get(edge.target);
       if (!from || !to) continue;
-      const start = from.clone().add(new THREE.Vector3(1.35, 0.17, 0));
-      const end = to.clone().add(new THREE.Vector3(-1.35, 0.17, 0));
-      const curve = sceneConnectionCurve(start, end),
-        color = ingressColors[edge.status];
+      const path = edge.points.map(
+        (p) =>
+          new THREE.Vector3(
+            (p.x - xMid - 111) / 56,
+            0.25,
+            (p.y - yMid - 77) / 56,
+          ),
+      );
+      function dock(p: THREE.Vector3, center: THREE.Vector3) {
+        p.x = center.x + THREE.MathUtils.clamp(p.x - center.x, -1.36, 1.36);
+        p.z = center.z + THREE.MathUtils.clamp(p.z - center.z, -0.9, 0.9);
+      }
+      dock(path[0], from);
+      dock(path[path.length - 1], to);
+      const curve = sceneConnectionCurve(
+        path[0],
+        path[path.length - 1],
+        path.slice(1, -1),
+      );
+      const color =
+        edge.pattern === Pattern.idle
+          ? flowColors.idle
+          : edge.internet
+            ? flowColors.internet
+            : flowColors.scenePrivate;
       if (edge.boundary)
         routeAnchors.set(
           edge.id,
           curve.getPointAt(0.5).add(new THREE.Vector3(0, 0.7, 0)),
         );
-      if (edge.status === Charge.paid) {
+      if (edge.pattern !== Pattern.idle) {
         scene.add(
           new THREE.Mesh(
             new THREE.TubeGeometry(curve, 36, 0.028, 6, false),
-            new THREE.MeshStandardMaterial({ color, roughness: 0.5 }),
+            new THREE.MeshBasicMaterial({ color }),
           ),
         );
       } else {
@@ -355,22 +362,16 @@ export default function Scene3D({
         line.computeLineDistances();
         scene.add(line);
       }
-      const tips =
-        edge.pattern === Direction.forward
-          ? [1]
-          : edge.pattern === Direction.return
-            ? [0]
-            : [0, 1];
-      for (const end of tips) {
+      for (const [, end] of activitySegments(edge.pattern)) {
         const tip = curve.getPointAt(end),
           tangent = curve.getTangentAt(end).multiplyScalar(end === 0 ? -1 : 1);
         const arrow = new THREE.ArrowHelper(
           tangent,
-          tip.clone().sub(tangent.clone().multiplyScalar(0.25)),
-          0.25,
-          color,
-          0.13,
-          0.09,
+          tip.clone().sub(tangent.clone().multiplyScalar(0.34)),
+          0.34,
+          end ? flowColors.sceneForward : flowColors.sceneReturn,
+          0.31,
+          0.24,
         );
         arrow.cone.renderOrder = 1;
         const material = arrow.cone.material as THREE.Material;
@@ -378,18 +379,24 @@ export default function Scene3D({
         material.depthWrite = false;
         scene.add(arrow);
       }
-      if (edge.ready)
-        for (const [from, to] of activitySegments(edge.pattern))
-          for (let index = 0; index < 3; index++) {
-            const mesh = new THREE.Mesh(
-              new THREE.SphereGeometry(0.065, 10, 8),
-              new THREE.MeshBasicMaterial({
-                color: edge.internet ? "white" : "#bcebdc",
-              }),
-            );
-            scene.add(mesh);
-            packets.push({ mesh, curve, phase: index / 3, from, to });
-          }
+      const count = Math.min(8, Math.ceil(curve.getLength() / 3));
+      for (const [from, to] of activitySegments(edge.pattern))
+        for (let index = 0; index < count; index++) {
+          const mesh = new THREE.Mesh(
+            new THREE.ConeGeometry(0.1, 0.26, 10),
+            new THREE.MeshBasicMaterial({
+              color: from ? flowColors.sceneReturn : flowColors.sceneForward,
+            }),
+          );
+          scene.add(mesh);
+          packets.push({
+            mesh,
+            curve,
+            phase: (index + from * 0.5) / count,
+            from,
+            to,
+          });
+        }
     }
     const controls = new OrbitControls(camera, renderer.domElement);
     removals.push(() => controls.dispose());
@@ -406,21 +413,36 @@ export default function Scene3D({
       cancelAnimationFrame(frame);
       setFailed(true);
     }
+    const occupied: { x: number; y: number }[] = [];
     function positionLabel(
       label: HTMLDivElement | null | undefined,
       point: THREE.Vector3,
     ) {
       if (!label) return;
       const p = point.clone().project(camera);
-      label.style.left = `${(p.x * 0.5 + 0.5) * element!.clientWidth}px`;
-      label.style.top = `${(-p.y * 0.5 + 0.5) * element!.clientHeight}px`;
-      label.style.display =
-        p.z > 1 || p.z < -1 || !Number.isFinite(p.x + p.y) ? "none" : "grid";
+      const x = (p.x * 0.5 + 0.5) * element!.clientWidth,
+        y = (-p.y * 0.5 + 0.5) * element!.clientHeight;
+      if (
+        p.z > 1 ||
+        p.z < -1 ||
+        !Number.isFinite(x + y) ||
+        occupied.some(
+          (other) => Math.abs(other.x - x) < 138 && Math.abs(other.y - y) < 54,
+        )
+      ) {
+        label.style.display = "none";
+        return;
+      }
+      occupied.push({ x, y });
+      label.style.left = x + "px";
+      label.style.top = y + "px";
+      label.style.display = "grid";
     }
     function render() {
       if (disposed || stopped) return false;
       try {
         renderer.render(scene, camera);
+        occupied.length = 0;
         labelAnchors.forEach((point, i) => {
           positionLabel(labels.current[i], point);
         });
@@ -440,17 +462,15 @@ export default function Scene3D({
     function tick(time: number) {
       if (disposed || stopped) return;
       try {
-        packets.forEach((packet) =>
-          packet.mesh.position.copy(
-            packet.curve.getPointAt(
-              packet.from +
-                (packet.to - packet.from) *
-                  ((time / (7000 * Math.abs(packet.to - packet.from)) +
-                    packet.phase) %
-                    1),
-            ),
-          ),
-        );
+        packets.forEach(({ mesh, curve, phase, from, to }) => {
+          const t = from + (to - from) * ((time / 3800 + phase) % 1);
+          mesh.position.copy(curve.getPointAt(t));
+          mesh.position.y += from ? -0.08 : 0.08;
+          mesh.quaternion.setFromUnitVectors(
+            up,
+            curve.getTangentAt(t).multiplyScalar(to - from),
+          );
+        });
         if (render()) frame = requestAnimationFrame(tick);
       } catch {
         fail();
@@ -482,8 +502,10 @@ export default function Scene3D({
       renderer.setSize(width, height);
       camera.aspect = width / Math.max(1, height);
       camera.updateProjectionMatrix();
-      const distance = (span / Math.min(1, camera.aspect)) * 1.1;
-      camera.position.set(distance * 0.65, distance * 1.2, distance * 1.15);
+      const distance =
+        (span / Math.min(1, camera.aspect)) *
+        (width >= 900 ? Math.max(1.16, (1.36 * 1.5) / camera.aspect) : 1.16);
+      camera.position.set(distance * 0.27, distance * 0.96, distance * 1.12);
       camera.lookAt(0, 0, 0);
       controls.update();
       render();
@@ -587,7 +609,8 @@ export default function Scene3D({
             const boundary = e.data?.providerBoundary as
               | ReturnType<typeof providerBoundary>
               | undefined;
-            if (!boundary || !viewSettings.connectionLabels) return null;
+            if (trace !== e.id || !boundary || !viewSettings.connectionLabels)
+              return null;
             return (
               <div
                 className="scene-route-label"
@@ -615,16 +638,13 @@ export default function Scene3D({
               }}
             >
               <ServiceIcon kind={n.data.kind} small />
-              <strong>{nodeLabel(n)}</strong>
-              {viewSettings.details && <ManagementBadge kind={n.data.kind} />}
-              <DatabaseBadge node={n} />
-              {n.data.replicaOf && <small>Replica of {n.data.replicaOf}</small>}
-              {!!n.data.replicaCount && (
-                <small>{n.data.replicaCount} linked replicas</small>
-              )}
+              <strong>
+                {nodeLabel(n)}
+                {n.data.replicaOf && " · Replica"}
+              </strong>
               <span>
                 {n.data.kind === Service.users
-                  ? n.data.detail?.split(" people")[0] + " people"
+                  ? n.data.detail?.replace("monthly active users", "users")
                   : `${money(n.data.cost ?? 0)} / mo`}
               </span>
             </div>

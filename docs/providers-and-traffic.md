@@ -28,14 +28,10 @@ Object storage uses continuous capacity/traffic budgets. Provider storage tiers,
 ## Reading routes
 
 - Each route has **one connector** between its services. Ingress and egress in each direction remain separate in the inspector.
-- **Solid amber** means an ingress rate is chargeable in at least one direction. The label says “Some paid in” when the directions differ. It stays marked paid when traffic is zero; zero usage does not imply a free rate.
-- **Dotted teal** means ingress transfer is free in both directions. Egress and gateway/endpoint processing can still cost money. The compact label summarizes the connection's ingress, egress and processing; click it to open the directional breakdown and rate controls.
-- **Gray** means pricing is unavailable, rather than asserting that ingress is free.
-- **White moving dots** indicate a public/internet path, including zero-egress paths. **Teal dots** show activity on a private/provider-internal path. Intermediate gateway legs are included in access detection.
-- One-way activity travels along the whole connector, in the direction with configured traffic. With traffic in both directions, opposing dots meet at the middle. The Route key can instead make them spread from the center toward both services. When both configured volumes are zero, schematic forward activity illustrates the link.
+- Use **All routes** to isolate a connection and read both directions. Blue arrows travel from source to destination and orange arrows return. Active internet paths are blue and private paths are green. Idle routes are dotted gray. Entered GB take precedence over illustrative viewer requests and responses. Workload previews do not add charges. Pause and reduced motion keep the static directions visible in both views.
 - Directional ingress totals include gateway legs when a gateway is selected. These are path charges; a provider invoice may allocate them to different individual resources. Processing remains separate.
 
-The same single connector, colors, dashes and activity patterns appear in 3D. Arrowheads render above moving dots in both views. Labels sit off the 2D line so the meeting point is visible. The Route key explains the styles, chooses the two-way pattern, and pauses/resumes activity. Operating-system reduced-motion settings disable the settings-card entrance animation, hide 2D activity and stop the 3D animation loop. Activity is an illustration of connectivity, **not measured or live traffic**.
+The Connections inspector shows directional pricing. Arrows illustrate the monthly workload, not live network measurements.
 
 Existing project JSON remains version 1. New ownership labels are catalogue metadata; persisted provider/plan/rate overrides and connection volumes retain their previous meaning.
 

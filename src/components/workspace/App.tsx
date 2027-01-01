@@ -1,3 +1,4 @@
+import { planOf, profileOf } from "../../config/catalog";
 import type { Connection } from "@xyflow/react";
 import {
   addEdge,
@@ -41,7 +42,6 @@ import {
   NodeChange,
   Panel,
   panelWidth,
-  Pattern,
   periodMonths,
   ProjectLimits,
   reducedMotionQuery,
@@ -74,7 +74,6 @@ import {
   arrangeProviders,
   providerBoundary,
 } from "../../utils/canvas/provider-groups";
-import type { BidirectionalPattern } from "../../utils/canvas/route-appearance";
 import { ingressLane } from "../../utils/canvas/route-appearance";
 import {
   addDatabaseReplicas,
@@ -86,7 +85,9 @@ import CostPanel from "../billing/CostPanel";
 import ProviderRegions from "../canvas/ProviderRegions";
 import SceneErrorBoundary from "../canvas/SceneErrorBoundary";
 import { ConfigureContext, nodeTypes } from "../canvas/ServiceNode";
-import TrafficEdge from "../canvas/TrafficEdge";
+import { layoutRoutes } from "../../utils/canvas/route-layout";
+import { flowTitle, trafficFlow } from "../../utils/canvas/traffic-flow";
+import TrafficEdge, { type TrafficFlowEdge } from "../canvas/TrafficEdge";
 import TrafficLegend from "../canvas/TrafficLegend";
 import { ServiceIcon } from "../services/ServiceIcon";
 import ServiceLibrary from "../services/ServiceLibrary";
@@ -134,9 +135,10 @@ export default function App() {
   const [animateTraffic, setAnimateTraffic] = useState(
     () => !window.matchMedia(reducedMotionQuery).matches,
   );
-  const [twoWayPattern, setTwoWayPattern] = useState<BidirectionalPattern>(
-    Pattern.meet,
-  );
+  const [traceId, setTraceId] = useState("");
+  const [hoverEdge, setHoverEdge] = useState("");
+  const trace = project.edges.some((e) => e.id === traceId) ? traceId : "";
+  const focus = trace || (view === View.diagram ? hoverEdge : "");
   const [compactWorkspace, setCompactWorkspace] = useState(
     () => window.innerWidth < compactWidth,
   );
@@ -252,8 +254,8 @@ export default function App() {
         replicaCount: viewSettings.stackReplicas ? counts.get(n.id) : 0,
         detail:
           n.data.kind === Service.users
-            ? `${number(project.workload.users)} people, endless possibilities`
-            : (items.get(n.id)?.detail ?? "Loading pricing…"),
+            ? `${number(project.workload.users)} monthly active users`
+            : planOf(n.data.kind, profileOf(n)).name,
       },
     }));
   }, [
@@ -262,25 +264,32 @@ export default function App() {
     result,
     viewSettings.stackReplicas,
   ]);
-  const edges = useMemo(
+  const paths = useMemo(
+    () => layoutRoutes(project.nodes, project.edges),
+    [project.nodes, project.edges],
+  );
+  const edges = useMemo<TrafficFlowEdge[]>(
     () =>
       project.edges.map((e) => {
         const traffic = result?.routes.find((r) => r.id === e.id);
         const boundary = providerBoundary(project.nodes, e);
-        const source = nodeLabel(project.nodes.find((n) => n.id === e.source)!);
-        const target = nodeLabel(project.nodes.find((n) => n.id === e.target)!);
+        const flow = trafficFlow(project, e, traffic, boundary.internet);
         return {
           ...e,
           type: "traffic",
-          ariaLabel: `${boundary.description} ${source} to ${target}. ${ingressLane(traffic, Direction.forward).description} ${ingressLane(traffic, Direction.return).description}`,
+          zIndex: focus === e.id ? 5 : 0,
+          ariaLabel: `${flowTitle(flow)}. ${boundary.description}. ${ingressLane(traffic, Direction.forward).description} ${ingressLane(traffic, Direction.return).description}`,
           data: {
             ...e.data,
-            connectionName: `${source} → ${target}`,
+            flow,
+            points: paths.get(e.id)!,
+            focused: focus === e.id,
+            muted: !!focus && focus !== e.id,
             traffic,
             providerBoundary: boundary,
             animateTraffic,
-            twoWayPattern,
-            showLabel: viewSettings.connectionLabels,
+
+            showLabel: !trace && viewSettings.connectionLabels,
             onInspect: () => {
               setSelectedEdge(e.id);
               openConnections();
@@ -293,10 +302,14 @@ export default function App() {
       project.nodes,
       result,
       animateTraffic,
-      twoWayPattern,
+      focus,
+      trace,
+      paths,
+      project,
       viewSettings.connectionLabels,
     ],
   );
+  const focusedEdge = edges.find((e) => e.id === focus);
   const w = project.workload;
   function arrangeByProvider() {
     setProject((p) => ({
@@ -389,6 +402,7 @@ export default function App() {
     setFitVersion((v) => v + 1);
   }
   function applyTemplate(template: Project) {
+    setTraceId("");
     applyLayout(template);
     setPanel(null);
     setSelected(null);
@@ -397,7 +411,10 @@ export default function App() {
   const multiplier = periodMonths[period];
   function fitOptions() {
     return {
-      padding: 0.25,
+      padding:
+        window.innerWidth >= compactWidth && window.innerHeight > 560
+          ? ({ x: "290px", top: "100px", bottom: "160px" } as const)
+          : 0.25,
       maxZoom:
         window.innerWidth >= compactWidth
           ? Math.max(0.4, Math.min(1.1, (window.innerWidth - 620) / 810))
@@ -506,7 +523,7 @@ export default function App() {
   }, [pendingService]);
   return (
     <div
-      className={`canvas-workspace ${viewSettings.details ? "" : "hide-service-details"}`}
+      className={`canvas-workspace ${view === View.scene ? "scene-mode" : ""} ${viewSettings.details ? "" : "hide-service-details"}`}
     >
       <h1 className="sr-only">Cost Viz stack workspace</h1>
       <div
@@ -550,7 +567,15 @@ export default function App() {
         <ConfigureContext.Provider value={configure}>
           {view === View.diagram ? (
             <ReactFlow<StackNode>
-              nodes={nodes}
+              nodes={
+                focusedEdge
+                  ? nodes.map((n) =>
+                      n.id === focusedEdge.source || n.id === focusedEdge.target
+                        ? n
+                        : { ...n, className: "flow-muted" },
+                    )
+                  : nodes
+              }
               edges={edges}
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
@@ -603,6 +628,8 @@ export default function App() {
                 }))
               }
               onConnect={connect}
+              onEdgeMouseEnter={(_, edge) => setHoverEdge(edge.id)}
+              onEdgeMouseLeave={() => setHoverEdge("")}
               onEdgeClick={(_, edge) => {
                 setSelectedEdge(edge.id);
                 openConnections();
@@ -619,6 +646,7 @@ export default function App() {
                 else if (node.data.kind !== Service.users) configure(node.id);
               }}
               onPaneClick={(event) => {
+                setTraceId("");
                 if (pendingService)
                   placeService(pendingService, {
                     x: event.clientX,
@@ -671,7 +699,7 @@ export default function App() {
                   nodes={nodes}
                   edges={edges}
                   animateTraffic={animateTraffic}
-                  twoWayPattern={twoWayPattern}
+                  trace={trace}
                   resetKey={fitVersion}
                   onSelect={configure}
                   viewSettings={viewSettings}
@@ -817,8 +845,9 @@ export default function App() {
       <TrafficLegend
         active={animateTraffic}
         onToggle={() => setAnimateTraffic((active) => !active)}
-        pattern={twoWayPattern}
-        onPatternChange={setTwoWayPattern}
+        edges={edges}
+        trace={trace}
+        onTrace={setTraceId}
       />
       <div className="workspace-footer">
         <span>

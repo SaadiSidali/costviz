@@ -1,183 +1,165 @@
 import type { Edge, EdgeProps } from "@xyflow/react";
-import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath } from "@xyflow/react";
+import { BaseEdge, EdgeLabelRenderer } from "@xyflow/react";
 import { useId } from "react";
+import { Globe2, LockKeyhole } from "lucide-react";
 import { Direction, Pattern } from "../../config/values";
-import type { BidirectionalPattern } from "../../utils/canvas/route-appearance";
+import { flowColors } from "../../config/traffic";
 import {
-  activityPattern,
   activitySegments,
-  connectionAppearance,
   ingressLane,
 } from "../../utils/canvas/route-appearance";
-import { compact, money } from "../../utils/format";
+import { routePath } from "../../utils/canvas/route-layout";
+import type { Point } from "../../utils/canvas/panel-position";
 import type { RouteEstimate } from "../../utils/pricing/network";
-
 import type { providerBoundary } from "../../utils/canvas/provider-groups";
+import { flowTitle, type TrafficFlow } from "../../utils/canvas/traffic-flow";
 
 export type TrafficData = {
   traffic?: RouteEstimate;
-  animateTraffic?: boolean;
-  onInspect?: () => void;
-  connectionName?: string;
-  twoWayPattern?: BidirectionalPattern;
-  providerBoundary?: ReturnType<typeof providerBoundary>;
-  showLabel?: boolean;
-} & Record<string, unknown>;
+  flow: TrafficFlow;
+  points: Point[];
+  animateTraffic: boolean;
+  onInspect: () => void;
+  focused: boolean;
+  muted: boolean;
+  providerBoundary: ReturnType<typeof providerBoundary>;
+  showLabel: boolean;
+};
 export type TrafficFlowEdge = Edge<TrafficData, "traffic">;
 export default function TrafficEdge({
   id,
-  sourceX,
-  sourceY,
-  targetX,
-  targetY,
-  sourcePosition,
-  targetPosition,
   data,
   selected,
 }: EdgeProps<TrafficFlowEdge>) {
   const marker = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const [path, labelX, labelY] = getSmoothStepPath({
-    sourceX,
-    sourceY,
-    targetX,
-    targetY,
-    sourcePosition,
-    targetPosition,
-    borderRadius: 16,
-  });
-  const route = data?.traffic;
-  const appearance = connectionAppearance(route);
-  const pattern = activityPattern(route, data?.twoWayPattern);
-  const twoWay = pattern === Pattern.meet || pattern === Pattern.split;
+  if (!data || !data.points?.length) return null;
+  const { traffic, points, flow, focused, muted } = data;
+  const path = routePath(points),
+    segments = activitySegments(flow.pattern);
+  const idle = flow.pattern === Pattern.idle;
+  const color = idle
+    ? flowColors.idle
+    : flow.internet
+      ? flowColors.internet
+      : flowColors.private;
+  const label = [
+    flowTitle(flow),
+    data.providerBoundary.description,
+    ingressLane(traffic, Direction.forward).description,
+    ingressLane(traffic, Direction.return).description,
+  ].join(". ");
+  const length = points
+    .slice(1)
+    .reduce(
+      (sum, p, i) => sum + Math.hypot(p.x - points[i].x, p.y - points[i].y),
+      0,
+    );
+  const seconds = Math.min(8, Math.max(1.7, length / 85));
+  const count = Math.min(16, Math.ceil(length / 190));
+  const mid = Math.floor(points.length / 2);
+  const anchor = {
+    x: (points[mid].x + points[Math.max(0, mid - 1)].x) / 2,
+    y: (points[mid].y + points[Math.max(0, mid - 1)].y) / 2,
+  };
   return (
     <>
       <g
-        className={`traffic-connection ingress-${appearance.status}`}
-        data-activity={pattern}
+        className="traffic-connection"
+        opacity={muted ? 0.12 : 1}
+        data-activity={flow.pattern}
       >
-        <title>
-          {data?.connectionName}: {appearance.label}
-        </title>
+        <title>{label}</title>
         <defs>
-          <marker
-            id={marker}
-            viewBox="0 0 8 8"
-            markerWidth="5"
-            markerHeight="5"
-            refX="7"
-            refY="4"
-            orient="auto-start-reverse"
-          >
-            <path d="M0,0 L8,4 L0,8 Z" fill={appearance.color} />
-          </marker>
+          {segments.map(([from]) => (
+            <marker
+              key={from}
+              id={marker + from}
+              markerUnits="userSpaceOnUse"
+              viewBox="0 0 14 14"
+              markerWidth="15"
+              markerHeight="15"
+              refX="13"
+              refY="7"
+              orient="auto-start-reverse"
+            >
+              <path
+                d="M1 1 L13 7 L1 13 L4 7 Z"
+                fill={from ? flowColors.return : flowColors.forward}
+                stroke="white"
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+              />
+            </marker>
+          ))}
         </defs>
+        <path
+          d={path}
+          fill="none"
+          stroke="white"
+          strokeWidth={focused ? 10 : 7}
+          pointerEvents="none"
+        />
         <BaseEdge
           id={id}
           path={path}
-          interactionWidth={18}
+          interactionWidth={22}
           style={{
-            stroke: appearance.color,
-            strokeWidth: selected ? 3.6 : 2.6,
-            strokeDasharray: appearance.dash,
+            stroke: color,
+            strokeWidth: focused || selected ? 4 : 2.6,
+            strokeDasharray: idle ? "3 6" : undefined,
             strokeLinecap: "round",
           }}
         />
-        {route &&
-          data?.animateTraffic &&
-          activitySegments(pattern).flatMap(([from, to], segment) =>
-            [0, 1, 2].map((dot) => {
-              const seconds = 5 * Math.abs(to - from);
-              return (
-                <circle
-                  key={`${segment}-${dot}`}
-                  className={`connection-packet ${route.internet ? "internet-packet" : "private-packet"}`}
-                  r="2.8"
-                  fill={route.internet ? "white" : "#bcebdc"}
-                  stroke="#576576"
-                  strokeWidth="0.6"
-                >
-                  <animateMotion
-                    dur={`${seconds}s`}
-                    begin={`${(-dot * seconds) / 3}s`}
-                    repeatCount="indefinite"
-                    path={path}
-                    keyPoints={`${from};${to}`}
-                    keyTimes="0;1"
-                    calcMode="linear"
-                  />
-                </circle>
-              );
-            }),
-          )}
         <path
-          className="traffic-arrowheads"
           d={path}
           fill="none"
           stroke="transparent"
-          strokeWidth={selected ? 3.6 : 2.6}
           pointerEvents="none"
-          markerStart={
-            pattern === Direction.return || twoWay
-              ? `url(#${marker})`
-              : undefined
-          }
-          markerEnd={
-            pattern !== Direction.return ? `url(#${marker})` : undefined
-          }
+          markerStart={flow.back ? `url(#${marker}1)` : undefined}
+          markerEnd={flow.forward ? `url(#${marker}0)` : undefined}
         />
-      </g>
-      {data?.showLabel !== false && (
-        <EdgeLabelRenderer>
-          <button
-            type="button"
-            className={`traffic-edge-label nodrag nopan${Math.abs(targetX - sourceX) < 158 ? " compact-route" : ""}`}
-            style={{
-              transform: `translate(-50%, -100%) translate(${labelX}px,${labelY - 10}px)`,
-            }}
-            onClick={data?.onInspect}
-            title={`${data?.providerBoundary?.description ?? ""}. ${data?.connectionName ?? "Connection"}. ${ingressLane(route, Direction.forward).description} ${ingressLane(route, Direction.return).description}`}
-            aria-label={`Configure ${data?.connectionName ?? "connection"}. ${data?.providerBoundary?.description ?? ""}. ${ingressLane(route, Direction.forward).description} ${ingressLane(route, Direction.return).description}`}
-          >
-            {data?.providerBoundary && (
-              <strong
-                className={`route-scope ${data.providerBoundary.internet ? "scope-internet" : "scope-private"}`}
+        {data.animateTraffic &&
+          !muted &&
+          segments.flatMap(([from, to]) =>
+            Array.from({ length: count }, (_, i) => (
+              <g
+                className="connection-packet"
+                key={from + "-" + i}
+                pointerEvents="none"
               >
-                {data.providerBoundary.trafficLabel}
-              </strong>
-            )}
-            {data?.providerBoundary?.crosses && (
-              <strong className="provider-crossing">
-                {data.providerBoundary.path}
-              </strong>
-            )}
-            <span className={`edge-ingress-${appearance.status}`}>
-              {appearance.label}
-            </span>
-            {!!route?.ingress && (
-              <small>
-                In{" "}
-                {route.ingress >= 1000
-                  ? `$${compact(route.ingress)}`
-                  : money(route.ingress)}
-              </small>
-            )}
-            {!!route?.egress && (
-              <small>
-                Out{" "}
-                {route.egress >= 1000
-                  ? `$${compact(route.egress)}`
-                  : money(route.egress)}
-              </small>
-            )}
-            {!!route?.processing && (
-              <small>
-                Proc{" "}
-                {route.processing >= 1000
-                  ? `$${compact(route.processing)}`
-                  : money(route.processing)}
-              </small>
-            )}
-          </button>
+                <animateMotion
+                  path={path}
+                  rotate="auto"
+                  dur={seconds + "s"}
+                  begin={(-seconds * (i + from * 0.5)) / count + "s"}
+                  repeatCount="indefinite"
+                  keyPoints={from + ";" + to}
+                  keyTimes="0;1"
+                  calcMode="linear"
+                />
+                <path
+                  d="M-5 -4 L3 0 L-5 4"
+                  transform={`translate(0 ${segments.length > 1 ? (from ? 3 : -3) : 0}) rotate(${from * 180})`}
+                  fill="none"
+                  stroke={from ? flowColors.return : flowColors.forward}
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </g>
+            )),
+          )}
+      </g>
+      {data.showLabel && focused && (
+        <EdgeLabelRenderer>
+          <span
+            className="route-tag nodrag nopan"
+            style={{ left: anchor.x, top: anchor.y }}
+            aria-hidden="true"
+          >
+            {flow.internet ? <Globe2 size={14} /> : <LockKeyhole size={14} />}{" "}
+            {flow.internet ? "Internet" : "Private"}
+          </span>
         </EdgeLabelRenderer>
       )}
     </>

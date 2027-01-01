@@ -1,18 +1,15 @@
-import { Pattern, RouteMode } from "./values";
-export const patternOptions = [
-  {
-    value: Pattern.meet,
-    label: "Endpoints → center",
-    description:
-      "Opposing dots travel from both services and meet in the middle. Use to emphasize traffic arriving from each side.",
-  },
-  {
-    value: Pattern.split,
-    label: "Center → endpoints",
-    description:
-      "Dots spread from the middle toward both services. Use to emphasize delivery to both ends. This only changes the illustration, not the cost.",
-  },
-];
+import { RouteMode } from "./values";
+
+export const flowColors = {
+  forward: "#1266dc",
+  return: "#ce4b23",
+  internet: "#5d8fe3",
+  private: "#169381",
+  idle: "#97a6bc",
+  sceneForward: "#65cfff",
+  sceneReturn: "#ffab65",
+  scenePrivate: "#36debf",
+} as const;
 export const routeOptions = [
   {
     value: RouteMode.auto,

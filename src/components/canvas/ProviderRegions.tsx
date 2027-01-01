@@ -39,14 +39,7 @@ export default function ProviderRegions({
                 fill={g.tint}
                 fillOpacity={g.level === GroupLevel.provider ? 0.4 : 0.15}
                 stroke={g.color}
-                strokeWidth={g.level === GroupLevel.provider ? 1.5 : 1}
-                strokeDasharray={
-                  g.level === GroupLevel.zone
-                    ? "2 4"
-                    : g.level === GroupLevel.network
-                      ? undefined
-                      : "8 5"
-                }
+                strokeOpacity={g.level === GroupLevel.provider ? 0.18 : 0.32}
               />
               <text x={g.x + 18} y={g.y + 27} fill={g.color}>
                 {g.label} · {g.members.length}{" "}

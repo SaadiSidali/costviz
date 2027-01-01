@@ -225,18 +225,13 @@ export default function Connections({
               </p>
             )}
             <p className="config-caption">
-              {r?.internet
-                ? "Internet path · white activity dots"
-                : "Private / provider-internal path · teal activity dots"}
-              . One connector links the services. Solid amber means some ingress
-              is paid; dotted teal means ingress is free in both directions.
-              Egress and processing are separate.
+              {r?.internet ? "Internet path" : "Private path"}. Ingress, egress
+              and processing are priced separately.
             </p>
             <p className="config-caption">
-              Activity follows configured forward/return traffic. One-way dots
-              travel end to end; two-way dots meet at the center or spread from
-              it, selected in Route key. With zero configured GB, the line shows
-              schematic forward activity.
+              Blue arrows show forward traffic. Orange arrows show returns. With
+              both volumes at zero, viewer routes can preview workload activity.
+              Other routes stay idle.
             </p>
             {!!r?.includedEgressGB && (
               <p className="config-caption">

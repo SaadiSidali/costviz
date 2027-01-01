@@ -1,15 +1,15 @@
 import { money } from "../format";
-import type { Direction, Pattern, ValueOf } from "../../config/values";
+import { Direction, Pattern, type ValueOf } from "../../config/values";
 import type { RouteEstimate } from "../pricing/network";
-
 
 export const ingressColors = {
   paid: "#b36a26",
   free: "#218779",
   unknown: "#9194a3",
 };
-export type BidirectionalPattern = ValueOf<typeof Pattern>;
-export type ActivityPattern = ValueOf<typeof Direction> | BidirectionalPattern;
+export type ActivityPattern =
+  | ValueOf<typeof Direction>
+  | ValueOf<typeof Pattern>;
 export function connectionAppearance(route: RouteEstimate | undefined) {
   const status = !route
     ? "unknown"
@@ -34,27 +34,24 @@ export function connectionAppearance(route: RouteEstimate | undefined) {
 }
 export function activityPattern(
   route: RouteEstimate | undefined,
-  twoWay: BidirectionalPattern = "meet",
 ): ActivityPattern {
-  if (route && route.forwardGB > 0 && route.returnGB > 0) return twoWay;
-  return route && route.returnGB > 0 ? "return" : "forward";
+  if (route?.forwardGB)
+    return route.returnGB ? Pattern.both : Direction.forward;
+  return route?.returnGB ? Direction.return : Pattern.idle;
 }
 export function activitySegments(pattern: ActivityPattern): [number, number][] {
   switch (pattern) {
-    case "meet":
+    case Pattern.both:
       return [
-        [0, 0.5],
-        [1, 0.5],
+        [0, 1],
+        [1, 0],
       ];
-    case "split":
-      return [
-        [0.5, 0],
-        [0.5, 1],
-      ];
-    case "return":
-      return [[1, 0]];
-    default:
+    case Direction.forward:
       return [[0, 1]];
+    case Direction.return:
+      return [[1, 0]];
+    case Pattern.idle:
+      return [];
   }
 }
 export function ingressLane(

@@ -76,7 +76,7 @@ export const GroupLevel = {
   zone: "zone",
 } as const;
 export const Direction = { forward: "forward", return: "return" } as const;
-export const Pattern = { meet: "meet", split: "split" } as const;
+export const Pattern = { both: "both", idle: "idle" } as const;
 export const Charge = {
   paid: "paid",
   free: "free",

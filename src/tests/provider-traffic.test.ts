@@ -134,25 +134,24 @@ describe("included traffic and directional ingress", () => {
     ).toBe("free");
     expect(connectionAppearance(undefined).status).toBe("unknown");
   });
-  it("uses a single full path for one-way activity and opposing halves for two-way activity", () => {
+  it("shows complete trips in each active direction and no traffic on idle links", () => {
     const r = estimate(connected(node("ec2"), node("azurevm")), rates)
       .routes[0];
-    expect(activityPattern(r)).toBe("meet");
+    expect(activityPattern(r)).toBe("both");
     expect(activitySegments(activityPattern(r))).toEqual([
-      [0, 0.5],
-      [1, 0.5],
+      [0, 1],
+      [1, 0],
     ]);
-    expect(activitySegments(activityPattern(r, "split"))).toEqual([
-      [0.5, 0],
-      [0.5, 1],
-    ]);
+    expect(
+      activitySegments(activityPattern({ ...r, forwardGB: 0, returnGB: 0 })),
+    ).toEqual([]);
     expect(activitySegments(activityPattern({ ...r, returnGB: 0 }))).toEqual([
       [0, 1],
     ]);
     expect(activitySegments(activityPattern({ ...r, forwardGB: 0 }))).toEqual([
       [1, 0],
     ]);
-    expect(activityPattern(undefined)).toBe("forward");
+    expect(activityPattern(undefined)).toBe("idle");
   });
   it("shares a VM's paid outbound allowance across routes and charges overage once", () => {
     const a = node("hetznercloud"),
