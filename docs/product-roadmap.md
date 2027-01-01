@@ -63,7 +63,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Play, pause, rewind and scrub a week of hourly traffic with daily peaks, weekend dips, launch spikes or gradual growth at three playback speeds.
 - Model concurrency and viral growth. Import actual metrics.
 - Propagate requests downstream with read/write ratios, cache hits, queues, connection pools, bandwidth, retries, timeouts and scheduled jobs.
-- Show live costs during playback. Trace users through CDN, load balancer, API replicas, cache and database.
+- [x] Live monthly cost at the selected hour’s sustained API request rate, with other workload inputs held constant.
+- Trace users through CDN, load balancer, API replicas, cache and database.
 
 ### 4. Performance and capacity
 

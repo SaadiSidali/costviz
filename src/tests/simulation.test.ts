@@ -1,6 +1,18 @@
 import { expect, it } from "vitest";
-import { makeProject } from "../models/model";
+import rates from "../../public/pricing.json";
+import { estimate, parseRates, makeProject } from "../models/model";
 import { criticalPaths, simulate, trafficAt } from "../utils/canvas/simulation";
+
+it("reprices API volume independently of users and downloads, including a zero baseline", () => {
+  const stack = makeProject("aws");
+  stack.workload.users = 0;
+  const snapshot = parseRates(rates);
+  const projected = estimate(stack, snapshot, 1, 1e8);
+  expect(projected.apiRequests).toBe(1e8);
+  expect(projected.downloads).toBe(0);
+  expect(projected.total).toBeGreaterThan(estimate(stack, snapshot).total);
+  expect(stack.workload.users).toBe(0);
+});
 
 it("models daily peaks, weekend reductions, launch spikes and growth", () => {
   expect(trafficAt(100, "daily", 18)).toBe(150);

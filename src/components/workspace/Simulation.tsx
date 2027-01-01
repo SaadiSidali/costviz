@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWorkspace } from "../../store/workspace-store";
 import { criticalPaths, simulate, trafficAt } from "../../utils/canvas/simulation";
-import { number } from "../../utils/format";
+import { hoursPerMonth } from "../../config/values";
+import { estimate } from "../../models/model";
+import { money, number } from "../../utils/format";
 import { nodeLabel } from "../../utils/pricing/billing";
 import { NumberField, SelectField, ToggleField } from "../shared/SettingsField";
 
 export default function Simulation({ visible }: { visible: boolean }) {
   const project = useWorkspace((s) => s.project);
+  const rates = useWorkspace((s) => s.rates);
   const failures = useMemo(() => criticalPaths(project), [project]);
   const [base, setBase] = useState(100);
   const [pattern, setPattern] = useState("steady");
@@ -14,6 +17,9 @@ export default function Simulation({ visible }: { visible: boolean }) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const requests = trafficAt(base, pattern, hour);
+  const projection = useMemo(() => visible && rates
+    ? estimate(project, rates, 1, Math.round(requests * hoursPerMonth * 3600))
+    : null, [visible, project, rates, requests]);
   useEffect(() => {
     if (!visible || hour >= 167) setPlaying(false);
     if (!visible || !playing || hour >= 167) return;
@@ -36,6 +42,10 @@ export default function Simulation({ visible }: { visible: boolean }) {
           { value: "growth", label: "Double over one week" },
         ]} onChange={(v) => { setPattern(v); setHour(0); setPlaying(false); }} />
       <strong>{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][Math.floor(hour / 24)]} {hour % 24}:00 · {number(requests)} requests/s</strong>
+      {projection && (
+        <p><strong>{money(projection.total)} / month</strong> if this hour’s incoming API rate held for {hoursPerMonth} hours.
+          Other usage stays fixed. Outages and capacity limits affect routing only.</p>
+      )}
       <input type="range" aria-label="Hour of simulated week" min={0} max={167} value={hour}
         style={{ width: "100%" }} onChange={(e) => setHour(Number(e.target.value))} />
       <button className="button secondary" onClick={() => {

@@ -19,11 +19,11 @@ export function tieredCost(gb: number, tiers: [number, number][]): number {
   return cost;
 }
 const over = (value: number, included = 0) => Math.max(0, value - included);
-export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
+export function estimate(project: Project, rates: Rates, factor = 1, monthlyApiRequests?: number): Estimate {
   const { workload: w, nodes, edges } = project;
   const downloads = w.users * w.downloads * factor,
     egressGB = (downloads * w.fileMB) / 1024,
-    apiRequests = w.users * w.requests * factor;
+    apiRequests = monthlyApiRequests ?? w.users * w.requests * factor;
   const buckets = nodes.filter(
     (n) =>
       isBucket(n.data.kind),
