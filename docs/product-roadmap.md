@@ -158,7 +158,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 14. Projects and collaboration
 
-- Named projects, folders, tags, thumbnails, copies, automatic history, restoration and checkpoints.
+- [x] Save independent named versions in this browser, preview and restore them, export JSON and confirm deletions.
+- Folders, tags, thumbnails and automatic history.
 - Optional accounts and sync, read-only and editable links, password protection, live editing, node comments, teams, permissions, contributor history and approvals.
 - Public templates and community catalogues.
 

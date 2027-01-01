@@ -10,6 +10,7 @@ import { importStack } from "../../utils/import-stack";
 import { downloadStack } from "../../utils/downloads";
 import { ServiceIcon } from "../services/ServiceIcon";
 import Modal from "../shared/Modal";
+import ProjectVersions from "./ProjectVersions";
 import ArchitectureAssistant from "./ArchitectureAssistant";
 import ProblemTemplates from "./ProblemTemplates";
 
@@ -27,6 +28,13 @@ export default function TemplateDialog({
   const [error, setError] = useState("");
   const [imported, setImported] = useState<Project | null>(null);
   const [pendingTemplate, setPendingTemplate] = useState<Project | null>(null);
+  function previewStack(project: Project) {
+    setImported(project);
+    setPendingTemplate(project);
+    setError("");
+    setSkipped([]);
+    requestAnimationFrame(() => previewRef.current?.focus());
+  }
   const previewRef = useRef<HTMLElement>(null);
   const preview = imported && imported === pendingTemplate ? imported : null;
   const costs = preview && rates ? estimate(preview, rates) : null;
@@ -42,6 +50,9 @@ export default function TemplateDialog({
           Pick a starting point, then make it your own. Loading a template
           replaces your current canvas; download its JSON to keep a copy.
         </p>
+        <fieldset disabled={reading} style={{ border: 0, padding: 0, minWidth: 0 }}>
+          <ProjectVersions project={project} choose={previewStack} />
+        </fieldset>
         <fieldset className="host-container">
           <legend>Import a local file</legend>
           <label>CostViz JSON, Docker Compose or Terraform JSON
@@ -87,13 +98,7 @@ export default function TemplateDialog({
           {error && <p role="alert">{error}</p>}
           {reading && <p role="status">Reading locally…</p>}
         <fieldset disabled={reading} style={{ border: 0, padding: 0, minWidth: 0 }}>
-        {rates && <ArchitectureAssistant rates={rates} choose={(project) => {
-          requestAnimationFrame(() => previewRef.current?.focus());
-          setImported(project);
-          setPendingTemplate(project);
-          setError("");
-          setSkipped([]);
-        }} />}
+        {rates && <ArchitectureAssistant rates={rates} choose={previewStack} />}
         <ProblemTemplates
           selected={pendingTemplate?.name}
           onChoose={setPendingTemplate}

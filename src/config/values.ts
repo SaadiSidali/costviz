@@ -91,6 +91,7 @@ export const ComparisonId = {
 export const Filter = { all: "all", allProviders: "All services" } as const;
 export const StorageKey = {
   project: "costviz:project:v1",
+  versionPrefix: "costviz:version:v1:",
   recovery: "costviz:recovery",
   comparisons: "costviz:comparisons:v1",
   comparisonRecovery: "costviz:comparisons:recovery",
