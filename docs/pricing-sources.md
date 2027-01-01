@@ -23,7 +23,7 @@ npm run build -- --base=/costviz/
 
 The script uses public unauthenticated feeds; no cloud credentials are needed. It validates nonnegative finite prices and capacities, and finishes all network requests before replacing `public/provider-pricing.json`. Feed failure stops generation instead of silently accepting a partial provider catalogue. Inspect the diff before committing; upstream feed formats and SKUs can change.
 
-Google Cloud, Contabo and Cloudflare inputs live in `scripts/reviewed-pricing.json`. Check the linked official pages, update values and their `checkedAt` date, then run the script. Refreshing automated feeds **does not advance manual review dates**. The script also updates R2's current default in the primary snapshot. Other primary snapshot inputs and their review date require separate review; update the React Query snapshot key in `src/App.tsx` when changing runtime snapshot prices. GitHub Pages remains a static build: commit updated data and manually deploy to publish it. No browser-side cloud API or scheduled GitHub workflow is added.
+Google Cloud, Contabo and Cloudflare inputs live in `scripts/reviewed-pricing.json`. Check the linked official pages, update values and their `checkedAt` date, then run the script. Refreshing automated feeds **does not advance manual review dates**. The script also updates R2's current default in the primary snapshot. Other primary snapshot inputs and their review date require separate review. Reload the app to fetch the updated snapshot. GitHub Pages remains a static build: commit updated data and manually deploy to publish it. No browser-side cloud API or scheduled GitHub workflow is added.
 
 ## Interpretation and limits
 

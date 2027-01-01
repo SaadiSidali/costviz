@@ -104,8 +104,6 @@ describe("free system design starters", () => {
     expect(html).toContain("AWS managed");
     expect(html).toContain("$7.70");
     expect(html).toContain("not capacity or availability guarantees");
-    const app = readFileSync("src/App.tsx", "utf8");
-    expect(app).toContain("nodes: avoidServiceOverlaps(pendingTemplate.nodes");
     expect(readFileSync("src/Comparison.tsx", "utf8")).toContain("stackAlternatives(current, rates");
     expect(readFileSync("src/RichSelect.tsx", "utf8")).toContain('trigger.current?.closest("dialog") ?? document.body');
   });

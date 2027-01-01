@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { categoryRows, categoryTotal } from "./cost-categories";
 import {
   ArrowDown,
   ArrowRight,
@@ -9,34 +9,32 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import AITaskComparison from "./AITaskComparison";
+import { nodeLabel } from "./billing";
+import BillingPeriod from "./BillingPeriod";
+import { managementLabels, services } from "./catalog";
+import { downloadFile } from "./downloads";
+import ManagementBadge from "./ManagementBadge";
+import type { Project, Rates, SavedComparison } from "./model";
 import {
-  compareStacks,
   compact,
+  compareStacks,
   dataSize,
   money,
   number,
   parseComparisons,
   parseProject,
 } from "./model";
-import type { Project, Rates, SavedComparison } from "./model";
-import { nodeLabel } from "./billing";
-import { ServiceIcon } from "./ServiceIcon";
-import ManagementBadge from "./ManagementBadge";
-import { managementLabels, services } from "./catalog";
+import PricingError from "./PricingError";
 import RichSelect from "./RichSelect";
+import { ServiceIcon } from "./ServiceIcon";
 import { SelectField, ToggleField } from "./SettingsField";
-import AITaskComparison from "./AITaskComparison";
-import { combineAlternatives, comparisonUsageIssues, needsPubSubUsage, stackAlternatives } from "./stack-alternatives";
 import type { ReplacementHosting, StackAlternative } from "./stack-alternatives";
+import { combineAlternatives, comparisonUsageIssues, needsPubSubUsage, stackAlternatives } from "./stack-alternatives";
+import { useWorkspace } from "./workspace-store";
 
 const COMPARISONS_KEY = "costviz:comparisons:v1";
-const categoryRows = [
-  { label: "Storage", key: "storage", color: "#b49aeb" },
-  { label: "Requests", key: "requests", color: "#e8bd82" },
-  { label: "Compute", key: "compute", color: "#7e70db" },
-  { label: "AI tokens", key: "ai", color: "#6198cf" },
-  { label: "Bandwidth", key: "bandwidth", color: "#a9c8b2" },
-] as const;
 function restoreComparisons() {
   try {
     const raw = localStorage.getItem(COMPARISONS_KEY);
@@ -63,35 +61,25 @@ function restoreComparisons() {
 export default function Comparison({
   current,
   rates,
-  error,
-  onRetry,
-  period,
-  onPeriodChange,
-  onNotice,
-  onDownload,
   onBuild,
   onApply,
   onConnections,
-  onFreeTierChange,
   onAdjustUsage,
   resetKey,
 }: {
   current: Project;
   rates?: Rates;
-  error?: string;
-  onRetry: () => void;
-  period: "monthly" | "yearly";
-  onPeriodChange: (period: "monthly" | "yearly") => void;
-  onNotice: (message: string) => void;
-  onDownload: (name: string, content: string, type: string) => void;
   onBuild: () => void;
   onApply: (project: Project) => void;
   onConnections: () => void;
-  onFreeTierChange: (value: boolean) => void;
   onAdjustUsage: () => void;
   resetKey: number;
 }) {
   const [initial] = useState(restoreComparisons);
+  const period = useWorkspace(s => s.period);
+  const error = useWorkspace(s => s.pricingError);
+  const setNotice = useWorkspace(s => s.setNotice);
+  const changeUsage = useWorkspace(s => s.changeUsage);
   const [sameTask, setSameTask] = useState(false);
   useEffect(() => {
     try {
@@ -148,7 +136,7 @@ export default function Comparison({
       localStorage.setItem(COMPARISONS_KEY, JSON.stringify(items));
       return true;
     } catch {
-      onNotice(
+      setNotice(
         "Comparison updated for this session. Browser storage could not save it; download your stack to keep a copy.",
       );
       return false;
@@ -162,7 +150,7 @@ export default function Comparison({
     const saved = updateSnapshots([...snapshots, snapshot]);
     setRight(snapshot.id);
     if (saved)
-      onNotice(
+      setNotice(
         `Saved “${snapshot.project.name || "Untitled stack"}” for comparison. Keep editing the builder to try another version.`,
       );
   }
@@ -173,9 +161,9 @@ export default function Comparison({
       const saved = updateSnapshots([...snapshots, backup]);
       onApply(next);
       setSelections({}); setRight("custom");
-      onNotice(`Applied the alternative to your stack. Previous stack saved in comparisons${saved ? "." : " for this session; browser storage is unavailable."}`);
+      setNotice(`Applied the alternative to your stack. Previous stack saved in comparisons${saved ? "." : " for this session; browser storage is unavailable."}`);
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : "Could not apply the alternative.");
+      setNotice(error instanceof Error ? error.message : "Could not apply the alternative.");
     }
   }
   function exportComparison() {
@@ -189,9 +177,7 @@ export default function Comparison({
       ...categoryRows.map((row) => [
         row.label + " USD / " + unit,
         ...comparison.results.map(
-          (r) =>
-            r.estimate.items.reduce((total, item) => total + item[row.key], 0) *
-            multiplier,
+          (r) => categoryTotal(r.estimate, row.key) * multiplier,
         ),
       ]),
       [
@@ -271,7 +257,7 @@ export default function Comparison({
         "Same assumptions; yearly costs project 12 equal months.",
       ],
     ];
-    onDownload(
+    downloadFile(
       "cost-viz-comparison.csv",
       rows
         .map((row) =>
@@ -308,12 +294,7 @@ export default function Comparison({
     return (
       <>
         {modeSwitch}
-        <AITaskComparison
-          rates={rates}
-          error={error}
-          onRetry={onRetry}
-          onDownload={onDownload}
-        />
+        <AITaskComparison />
       </>
     );
   return (
@@ -329,21 +310,7 @@ export default function Comparison({
             Keep the services you want. Swap one or several, then compare the complete stack before applying your choices.
           </p>
         </div>
-        <div
-          className="comparison-period"
-          aria-label="Comparison billing period"
-        >
-          {(["monthly", "yearly"] as const).map((value) => (
-            <button
-              key={value}
-              className={period === value ? "active" : ""}
-              aria-pressed={period === value}
-              onClick={() => onPeriodChange(value)}
-            >
-              {value === "monthly" ? "Monthly" : "Yearly"}
-            </button>
-          ))}
-        </div>
+        <BillingPeriod className="comparison-period" />
       </header>
       <div className="comparison-workload">
         <span className="shared-workload">
@@ -373,14 +340,7 @@ export default function Comparison({
           {w.cacheReadPercent}% cached · {w.cacheWritePercent}% writes
         </span>
       </div>
-      {error && (
-        <div className="pricing-error" role="alert">
-          <p>{error}</p>
-          <button className="button secondary" onClick={onRetry}>
-            Retry pricing
-          </button>
-        </div>
-      )}
+      <PricingError />
       <div className="comparison-filters">
         <SelectField label="Show service choices" value={activeSource}
           options={[
@@ -514,12 +474,7 @@ export default function Comparison({
                     </span>
                     <strong>
                       {item
-                        ? money(
-                            item.estimate.items.reduce(
-                              (total, cost) => total + cost[row.key],
-                              0,
-                            ) * multiplier,
-                          )
+                        ? money(categoryTotal(item.estimate, row.key) * multiplier)
                         : "—"}
                     </strong>
                   </div>
@@ -622,7 +577,7 @@ export default function Comparison({
         <ToggleField
           label="Include eligible free allowances"
           checked={w.freeTier}
-          onChange={onFreeTierChange}
+          onChange={value => changeUsage("freeTier", value)}
         />
         <button className="button secondary" onClick={saveCurrent}>
           <Plus size={15} />

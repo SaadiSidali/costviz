@@ -26,7 +26,7 @@ Replication, sharding, federation, cache policies, consistency, availability, fa
 
 ## Plans and prices
 
-`src/catalog.ts` is the catalogue; `public/pricing.json` is the original published snapshot fetched through React Query. Every entry has a source link, plan choices and a price-status label. New plans default to **editable planning estimates**, as requested. Generic Small/Production/Custom plans are capacity budgets, not named provider SKUs or claims of equal capacity. Add license, support or enterprise quote amounts through the editable monthly price.
+`src/catalog.ts` is the catalogue; `public/pricing.json` is the original published snapshot loaded by the workspace store. Every entry has a source link, plan choices and a price-status label. New plans default to **editable planning estimates**, as requested. Generic Small/Production/Custom plans are capacity budgets, not named provider SKUs or claims of equal capacity. Add license, support or enterprise quote amounts through the editable monthly price.
 
 The published legacy snapshot covers S3, R2, CloudFront, Lambda, Workers and EKS control-plane rates; PostgreSQL and EKS workers/disks remain assumptions. Azure East US Linux VM hourly prices were checked through the public [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices): B1s $0.0104, B2s $0.0416, D2s v5 $0.096/hour; attached disk is still an estimate. [AWS VPC pricing](https://aws.amazon.com/vpc/pricing/) supplies the reference NAT $0.045/hour and $0.045/GB example. Source pages are references, not evidence that every planning rate is a verified quote.
 

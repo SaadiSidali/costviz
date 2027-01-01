@@ -53,9 +53,8 @@ it("keeps unknown managed roles and FIFO queues; movable software can change hos
 it("shows only the current stack when no equivalent is detected, rather than a duplicate or unrelated proposal", () => {
   const noop = () => {};
   const html = renderToStaticMarkup(createElement(Comparison, {
-    current: single("cloudfront"), rates, resetKey: 0, period: "monthly", onRetry: noop,
-    onPeriodChange: noop, onNotice: noop, onDownload: noop, onBuild: noop,
-    onFreeTierChange: noop, onAdjustUsage: noop, onApply: noop, onConnections: noop,
+    current: single("cloudfront"), rates, resetKey: 0, onBuild: noop,
+    onAdjustUsage: noop, onApply: noop, onConnections: noop,
   }));
   expect(html.match(/aria-label="Stack [AB]:/g)).toHaveLength(1);
   expect(html).toContain("No matched alternatives");

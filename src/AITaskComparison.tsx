@@ -1,26 +1,28 @@
 import { useEffect, useState } from "react";
-import { NumberField, SelectField, TextField } from "./SettingsField";
+import PricingError from "./PricingError";
 import { ServiceIcon } from "./ServiceIcon";
-import { planHighlights } from "./service-choices";
-import { services } from "./catalog";
-import { aiTasks } from "./llm";
-import {
-  defaultSharedAITask,
-  taskModels,
-  parseSavedAITaskComparison,
-  defaultComparisonEntries,
-  compatibleComparisonEntries,
-  rankedTaskModels,
-  parseNamedAIComparisons,
-  saveNamedAIComparison,
-} from "./ai-comparison";
+import { NumberField, SelectField, TextField } from "./SettingsField";
 import type {
-  SharedAITask,
   AIComparisonEntry,
   NamedAIComparison,
+  SharedAITask,
 } from "./ai-comparison";
+import {
+  compatibleComparisonEntries,
+  defaultComparisonEntries,
+  defaultSharedAITask,
+  parseNamedAIComparisons,
+  parseSavedAITaskComparison,
+  rankedTaskModels,
+  saveNamedAIComparison,
+  taskModels,
+} from "./ai-comparison";
+import { services } from "./catalog";
+import { downloadFile } from "./downloads";
+import { aiTasks } from "./llm";
 import { money, number } from "./model";
-import type { Rates } from "./model";
+import { planHighlights } from "./service-choices";
+import { useWorkspace } from "./workspace-store";
 
 const storageKey = "costviz:ai-task-comparison:v1";
 const libraryKey = "costviz:ai-task-library:v1";
@@ -68,17 +70,8 @@ function restoreTaskComparison() {
   }
 }
 
-export default function AITaskComparison({
-  rates,
-  error,
-  onRetry,
-  onDownload,
-}: {
-  rates?: Rates;
-  error?: string;
-  onRetry: () => void;
-  onDownload: (name: string, content: string, type: string) => void;
-}) {
+export default function AITaskComparison() {
+  const rates = useWorkspace(s => s.rates);
   const [initialLibrary] = useState(restoreTaskLibrary);
   const [initial] = useState(
     () =>
@@ -361,7 +354,7 @@ export default function AITaskComparison({
           ]),
         ),
     );
-    onDownload(
+    downloadFile(
       "cost-viz-ai-task-comparison.csv",
       rows
         .map((row) =>
@@ -556,14 +549,7 @@ export default function AITaskComparison({
           Size/quality changes reset custom output-token overrides.
         </p>
       )}
-      {error && (
-        <div className="pricing-error" role="alert">
-          <p>{error}</p>
-          <button className="button secondary" onClick={onRetry}>
-            Retry pricing
-          </button>
-        </div>
-      )}
+      <PricingError />
       <div className="comparison-actions">
         <strong>{entries.length} models · cheapest to most expensive</strong>
         <button
