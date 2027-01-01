@@ -1,21 +1,51 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useWorkspace } from "../../store/workspace-store";
-import { criticalPaths, simulate } from "../../utils/canvas/simulation";
+import { criticalPaths, simulate, trafficAt } from "../../utils/canvas/simulation";
 import { number } from "../../utils/format";
 import { nodeLabel } from "../../utils/pricing/billing";
-import { NumberField, ToggleField } from "../shared/SettingsField";
+import { NumberField, SelectField, ToggleField } from "../shared/SettingsField";
 
-export default function Simulation() {
+export default function Simulation({ visible }: { visible: boolean }) {
   const project = useWorkspace((s) => s.project);
   const failures = useMemo(() => criticalPaths(project), [project]);
-  const [requests, setRequests] = useState(100);
+  const [base, setBase] = useState(100);
+  const [pattern, setPattern] = useState("steady");
+  const [hour, setHour] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const requests = trafficAt(base, pattern, hour);
+  useEffect(() => {
+    if (!visible || hour >= 167) setPlaying(false);
+    if (!visible || !playing || hour >= 167) return;
+    const timer = window.setTimeout(() => setHour(hour + 1), 1000 / speed);
+    return () => window.clearTimeout(timer);
+  }, [hour, playing, speed, visible]);
   const [limits, setLimits] = useState<Record<string, number>>({});
   const [offline, setOffline] = useState(new Set<string>());
   const baseline = simulate(project, requests, limits);
   const load = offline.size ? simulate(project, requests, limits, offline) : baseline;
   return (
     <div className="cost-plan">
-      <NumberField label="Incoming requests per second" value={requests} onChange={setRequests} />
+      <NumberField label="Base requests per second" value={base} onChange={setBase} />
+      <SelectField label="Weekly traffic scenario" value={pattern}
+        options={[
+          { value: "steady", label: "Steady traffic" },
+          { value: "daily", label: "Evening peak · 1.5×" },
+          { value: "weekly", label: "Daily peaks · half on weekends" },
+          { value: "launch", label: "Monday noon launch · 5×" },
+          { value: "growth", label: "Double over one week" },
+        ]} onChange={(v) => { setPattern(v); setHour(0); setPlaying(false); }} />
+      <strong>{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][Math.floor(hour / 24)]} {hour % 24}:00 · {number(requests)} requests/s</strong>
+      <input type="range" aria-label="Hour of simulated week" min={0} max={167} value={hour}
+        style={{ width: "100%" }} onChange={(e) => setHour(Number(e.target.value))} />
+      <button className="button secondary" onClick={() => {
+        if (hour === 167) setHour(0);
+        setPlaying(!playing);
+      }}>{playing ? "Pause" : "Play"}</button>{" "}
+      <button className="button secondary" onClick={() => { setHour(0); setPlaying(false); }}>Rewind</button>
+      <SelectField label="Playback speed" value={String(speed)}
+        options={[1, 4, 12].map((n) => ({ value: String(n), label: n + " hours / second" }))}
+        onChange={(v) => setSpeed(Number(v))} />
       <p>Traffic splits equally among next-hop services on shortest paths from the audience. Back edges and same-level links are ignored. Limits cap forwarded traffic. Zero means unlimited.</p>
       <p>Offline services are removed from routing. Remaining paths share the load, assuming automatic rerouting. Reachability alone cannot guarantee application availability.</p>
       {offline.size > 0 && <button className="button secondary" onClick={() => setOffline(new Set())}>Restore all services</button>}

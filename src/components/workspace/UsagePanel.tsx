@@ -72,6 +72,7 @@ export default function UsagePanel({ result }: { result: Estimate | null }) {
   const setProject = useWorkspace((s) => s.setProject);
   const changeUsage = useWorkspace((s) => s.changeUsage);
   const setNotice = useWorkspace((s) => s.setNotice);
+  const [simulating, setSimulating] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   return (
     <section className="usage-card" aria-labelledby="usage-title">
@@ -154,9 +155,9 @@ export default function UsagePanel({ result }: { result: Estimate | null }) {
           </div>
         </div>
       )}
-      <details className="cost-plan">
+      <details className="cost-plan" onToggle={(e) => setSimulating(e.currentTarget.open)}>
         <summary>Simulate request traffic</summary>
-        <Simulation />
+        <Simulation visible={simulating} />
       </details>
       <LLMUsage workload={w} onChange={changeUsage} />
     </section>
