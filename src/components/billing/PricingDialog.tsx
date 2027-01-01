@@ -1,4 +1,5 @@
 import { ArrowDownToLine, ExternalLink, Globe2 } from "lucide-react";
+import { regionalSnapshotDate } from "../../config/catalog";
 import { hoursPerMonth } from "../../config/values";
 import type { Estimate } from "../../models/model";
 import { serviceIds, services } from "../../models/model";
@@ -32,7 +33,8 @@ export default function PricingDialog({
       <div className="pricing-meta">
         <Globe2 size={18} />
         <span>Regional references · USD · editable planning assumptions</span>
-        <span>Snapshot: {rates?.checkedAt ?? "loading"}</span>
+        <span>Base snapshot · {rates?.checkedAt ?? "loading"}</span>
+        <span>Regional refresh · {regionalSnapshotDate}</span>
       </div>
       {reviews.length > 0 && (
         <details className="cost-plan">
@@ -50,7 +52,7 @@ export default function PricingDialog({
       <div className="pricing-coverage">
         <h3>Published reference coverage</h3>
         <p>
-          Regional SKU references are verified base rates, not complete
+          The regional refresh checks AWS RDS, Azure databases and Hetzner. Other sources keep separate review dates. Regional SKU references are verified base rates, not complete
           invoices. Other catalogue plans remain editable budgets. Custom-host
           software needs your own hardware/hosting quote. Account terms, setup,
           tax, backups, CPU credits, I/O and transfer allowances may change the
@@ -62,12 +64,20 @@ export default function PricingDialog({
               .filter((id) => services[id].provider === provider)
               .flatMap((id) => services[id].plans);
             const references = plans.filter((p) => p.references || p.llm);
+            const dates = references.flatMap((plan) => [
+              ...Object.values(plan.references ?? {}).map((r) => r.checkedAt),
+              ...(plan.llm ? [plan.llm.checkedAt] : []),
+            ]).sort();
+            const latest = dates[dates.length - 1];
             return (
               <p key={provider}>
                 <strong>{provider}</strong>
                 <span>
-                  {references.length} SKU references ·{" "}
+                  {dates.length} regional/model references ·{" "}
                   {plans.length - references.length} other plans / budgets
+                  {dates.length > 0 && <small style={{ display: "block" }}>
+                    Reviewed {dates[0]}{latest !== dates[0] && " – " + latest}
+                  </small>}
                 </span>
               </p>
             );

@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { categoryRows, categoryTotal } from "../../config/cost-categories";
-import { profileOf } from "../../config/catalog";
+import { profileOf, regionalSnapshotDate } from "../../config/catalog";
 import type { Project, Estimate, Rates } from "../../models/model";
 import { diagramSvg } from "../../utils/canvas/diagram-export";
 import { money, number } from "../../utils/format";
@@ -33,7 +33,7 @@ export function PrintReport({ project, result, rates }: Report) {
         }
       `}</style>
       <button onClick={(event) => event.currentTarget.ownerDocument.defaultView?.print()}>Print / Save as PDF</button>
-      <p>CostViz · Pricing snapshot {rates.checkedAt}</p>
+      <p>CostViz · Base snapshot {rates.checkedAt} · Regional refresh {regionalSnapshotDate}</p>
       <h1>{project.name || "Untitled stack"}</h1>
       <h2><strong>{money(result.total)} / month</strong> · USD planning estimate</h2>
       <p>{number(w.users)} users · {number(result.apiRequests)} API requests · {number(result.downloads)} downloads · {number(w.storageGB)} GB stored</p>

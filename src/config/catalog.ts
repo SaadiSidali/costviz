@@ -2,6 +2,7 @@ import { type Billing, type ManagementMode, type Task, type ValueOf, ProviderNam
 import referenceSnapshot from "../../public/provider-pricing.json";
 import llmSnapshot from "../../public/llm-pricing.json";
 import aiAdditions from "../../public/ai-additions.json";
+export const regionalSnapshotDate = referenceSnapshot.checkedAt;
 export const hostingProviders = [
   ProviderName.aws,
   ProviderName.azure,

@@ -1,3 +1,4 @@
+import { regionalSnapshotDate } from "../config/catalog";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PrintReport } from "../components/billing/PrintReport";
@@ -16,7 +17,8 @@ it("prints the current diagram and monthly totals with escaped stack names", () 
   expect(html).toContain("&lt;unsafe&gt;");
   expect(html).toContain("data:image/svg+xml");
   expect(html).toContain(money(result.total));
-  expect(html).toContain(rates.checkedAt);
+  expect(html).toContain("Base snapshot " + rates.checkedAt);
+  expect(html).toContain("Regional refresh " + regionalSnapshotDate);
 });
 
 it("exports routed connections and escapes user-supplied text", () => {
