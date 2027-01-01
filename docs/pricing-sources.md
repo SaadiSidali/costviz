@@ -19,7 +19,7 @@ Open [Refresh pricing](https://github.com/SaadiSidali/costviz/actions/workflows/
 
 Inspect the fetch log for changed rates and the review step for the full diff. Missing or additional region/SKU pairs require a deliberate coverage review. If main advances during the run, rerun from the latest main. The workflow never force-pushes. Use **Deploy GitHub Pages** separately to publish the new build.
 
-The OpenRouter models API supplies exact route prices including Meta Llama. Missing models or changed tier boundaries stop the refresh.
+The OpenRouter models API supplies exact route prices including Meta Llama. LiteLLM supplies the 23 direct model estimates. See [AI pricing assumptions](llm-pricing.md). Missing models or changed tier boundaries stop the refresh.
 
 ## Refresh locally
 

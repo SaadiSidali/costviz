@@ -35,7 +35,8 @@ export function googlePrices(html) {
   const text = plain(html);
   const cpu = text.match(/Enterprise edition - General Purpose machine series Iowa \(us-central1\).{0,2500}?Price \(USD\).{0,650}? vCPUs \$[^*]+/)?.[0] ?? "";
   const disk = (label) => {
-    const section = text.split(label + " Iowa (us-central1)")[1] ?? "";
+    const storage = text.split("HA Storage Iowa (us-central1)");
+    const section = label === "HA Storage" ? storage[1] ?? "" : storage[0].split("Storage Iowa (us-central1)")[1] ?? "";
     const hourly = rate(section.slice(0, 2400), /Price \(USD\) SSD storage capacity \$([\d.]+) \/ 1 gibibyte hour/);
     return Number((hourly * 730).toFixed(6));
   };

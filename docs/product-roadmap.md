@@ -144,7 +144,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 - [x] Show base and regional snapshot dates separately in the pricing dialog and printable report, with provider review ranges in the dialog.
 
-- [x] Run Refresh pricing on demand in GitHub Actions for AWS RDS, Azure database and Hetzner feeds. Preview changes or commit validated snapshots to main.
+- [x] Run Refresh pricing on demand in GitHub Actions for all six regional providers and 34 AI entries. Source configuration holds hardware metadata and links only. Preview changes or commit validated snapshots to main.
 
 - [x] Compare downloaded prices with existing coverage and reject missing, duplicate, stale or malformed regional rates before writing snapshots.
 

@@ -35,6 +35,9 @@ Open `http://localhost:4173/costviz/`. The ordinary development server still run
 
 ## What you can do
 
+- Open Templates → Architecture assistant to describe an app and preview monthly costs. CostViz uses an already available browser [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) model or local keyword matching. Check the selected design and sizing before loading.
+- Templates → Local project versions saves independent named copies in this browser. Preview a version before restoring, or download JSON to move it to a different device.
+
 - Open directly into your saved stack on a full-screen canvas. Services, usage, costs, comparisons, and service settings live in floating panels instead of a dashboard layout.
 - Drag panel headers, use their chevrons to collapse them, or close/reopen them from the bottom toolbar. Click a move handle for directional buttons, or focus it and use arrow keys (Shift for larger steps). Positions and collapse states stay local, with separate layouts for compact and desktop viewports.
 - Press **Ctrl+K** (or **Cmd+K**) to search services and commands. Arrow keys select an option; Enter runs it; Escape closes the menu. Choosing a new service enters placement mode: click the canvas to place it, press Enter to place at the cursor, or Escape to cancel. Right-clicking empty canvas also opens quick commands.

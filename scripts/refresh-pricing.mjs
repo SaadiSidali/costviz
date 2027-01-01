@@ -257,7 +257,7 @@ for (const [family, service, prefix] of [
   ["plus", "contaboperformance", "Cloud VPS Plus"],
   ["vds", "contabovds", "Cloud VDS"],
 ])
-  for (const [sku, , vcpu, ramGB, diskGB] of c[family])
+  for (const [sku, vcpu, ramGB, diskGB] of c[family])
     add(
       service,
       `official-${String(sku).toLowerCase()}`,
