@@ -1,5 +1,5 @@
 import { getText, contaboPrices, googlePrices, r2Prices } from "./provider-tables.mjs";
-import { refreshRoutes } from "./ai-prices.mjs";
+import { refreshRoutes, refreshDirect } from "./ai-prices.mjs";
 import { validateRefresh } from "./validate-pricing.mjs";
 import fs from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -304,7 +304,10 @@ const output = {
 const target = new URL("public/provider-pricing.json", root);
 const additionsTarget = new URL("public/ai-additions.json", root);
 const additions = JSON.parse(await fs.readFile(additionsTarget, "utf8"));
+const directTarget = new URL("public/llm-pricing.json", root);
+const direct = JSON.parse(await fs.readFile(directTarget, "utf8"));
 await refreshRoutes(additions, checkedAt);
+await refreshDirect(direct, additions, checkedAt);
 const previous = JSON.parse(await fs.readFile(target, "utf8"));
 const changes = validateRefresh(previous, output);
 console.log(`${entries.length} references checked for coverage; ${changes.length} changed rate fields.`);
@@ -325,7 +328,7 @@ if (process.argv.includes("--check")) {
   console.log("Validation only. No snapshots written.");
 } else {
   const primaryTarget = new URL("public/pricing.json", root);
-  const files = [[target, output], [primaryTarget, primary], [additionsTarget, additions]];
+  const files = [[target, output], [primaryTarget, primary], [additionsTarget, additions], [directTarget, direct]];
   for (const [url, data] of files)
     await fs.writeFile(new URL(url.href + ".tmp"), JSON.stringify(data, null, 2) + "\n");
   for (const [url] of files) await fs.rename(new URL(url.href + ".tmp"), url);

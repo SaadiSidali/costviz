@@ -52,7 +52,7 @@ export default function PricingDialog({
       <div className="pricing-coverage">
         <h3>Published reference coverage</h3>
         <p>
-          The regional refresh checks AWS RDS, Azure databases, Cloud SQL, Hetzner, Contabo and R2. Other sources keep separate review dates. Regional SKU references are verified base rates, not complete
+          The regional refresh checks AWS RDS, Azure databases, Cloud SQL, Hetzner, Contabo and R2. OpenRouter supplies route prices. Direct model estimates use the LiteLLM catalogue. Regional SKU references are verified base rates, not complete
           invoices. Other catalogue plans remain editable budgets. Custom-host
           software needs your own hardware/hosting quote. Account terms, setup,
           tax, backups, CPU credits, I/O and transfer allowances may change the

@@ -92,7 +92,7 @@ it("ships dated finite per-million rates for six providers and makes prices read
     "grok",
   ] as const)
     for (const plan of services[kind].plans) {
-      expect(plan.llm?.checkedAt).toBe("2026-12-30");
+      expect(plan.llm?.checkedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(planHighlights(plan)).toContain("/ 1M tokens");
       const p = makeLLMProject(kind, plan.id);
       expect(Number.isFinite(estimate(p, rates).total)).toBe(true);

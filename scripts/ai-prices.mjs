@@ -38,3 +38,55 @@ export async function refreshRoutes(additions, date) {
   }
   console.log("OpenRouter routes checked:", routes.length);
 }
+
+const providers = { OpenAI: "openai", Anthropic: "anthropic", "Google AI": "gemini",
+  DeepSeek: "deepseek", Mistral: "mistral", xAI: "xai" };
+
+export function directPrices(model, feed) {
+  const provider = model.service ?? providers[model.provider];
+  const id = model.id.replace(/-(off)?peak$/, "").replace(/^mistral-small-4-0-26-03$/, "mistral-small-2603");
+  const key = ["openai", "anthropic"].includes(provider) ? id : provider + "/" + id;
+  const row = feed[key];
+  assert(row && row.litellm_provider === provider, "Missing direct model: " + key);
+  const base = model.id.endsWith("-offpeak") ? row.off_peak_pricing : row;
+  assert(base, "Missing peak schedule: " + key);
+  const tiers = Object.keys(base).filter(k => /^input_cost_per_token_above_\d+k_tokens$/.test(k));
+  assert.equal(tiers.length, model.longContext ? 1 : 0, "Review long context: " + key);
+  function update(rates, suffix = "") {
+    const input = base["input_cost_per_token" + suffix];
+    const fields = {
+      inputToken: input,
+      outputToken: base["output_cost_per_token" + suffix],
+      cacheReadToken: base["cache_read_input_token_cost" + suffix],
+      cacheWriteToken: ["openai", "anthropic"].includes(provider)
+        ? base["cache_creation_input_token_cost" + suffix] : input,
+      imageInputToken: base.input_cost_per_image_token ?? (provider === "gemini" ? input : undefined),
+      imageOutputToken: base.output_cost_per_image_token,
+    };
+    for (const field of Object.keys(rates)) {
+      if (field === "outputToken" && rates.imageOutputToken && provider === "openai" && rates[field] === 0) continue;
+      rates[field] = amount(fields[field], 1e6, key + "/" + field + suffix);
+    }
+  }
+  update(model.rates);
+  if (model.longContext) {
+    const threshold = Math.floor(model.longContext.fromInputTokens / 1000);
+    update(model.longContext.rates, "_above_" + threshold + "k_tokens");
+  }
+}
+
+export async function refreshDirect(original, additions, date) {
+  const feed = JSON.parse(await getText("https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"));
+  const extra = additions.entries.filter(m => !["openrouter", "llama"].includes(m.service));
+  for (const model of [...original.models, ...extra]) {
+    const before = JSON.stringify([model.rates, model.longContext]);
+    directPrices(model, feed);
+    if (before !== JSON.stringify([model.rates, model.longContext])) console.log("Updated direct model", model.id);
+    if (model.service) model.checkedAt = date;
+    if (model.id === "mistral-small-4-0-26-03")
+      model.note = "Standard global tier. Cached reads use the catalogue cache rate. Regional inference and tools are additional.";
+  }
+  original.checkedAt = date;
+  original.note = "Direct API planning estimates via LiteLLM, USD per million tokens. Provider terms and cache eligibility require confirmation.";
+  console.log("Direct model tiers checked via LiteLLM:", original.models.length + extra.length);
+}

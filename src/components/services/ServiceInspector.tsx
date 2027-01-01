@@ -287,7 +287,7 @@ export default function ServiceInspector({
             <p className="pricing-reference">
               {p.provider === ProviderName.openRouter
                 ? "OpenRouter route"
-                : "Direct API"}{" "}
+                : "Direct API estimate via LiteLLM"}{" "}
               · USD / 1M tokens · reviewed {plan.llm?.checkedAt}
               <br />
               <a

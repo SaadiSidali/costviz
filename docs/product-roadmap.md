@@ -132,6 +132,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 13. Pricing engine
 
+- [x] Refresh direct text and image model prices via LiteLLM with provider checks, cache pricing, context tiers and DeepSeek peak periods.
+
 - [x] Fetch OpenRouter route prices, including Meta Llama, prompt/output, cache, search and long-context charges.
 
 - [x] Refresh Cloudflare R2 Standard pricing, allowances and subscription transition from the official pricing table.
