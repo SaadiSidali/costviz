@@ -10,6 +10,7 @@ import {
   parseRates,
 } from "../models/model";
 import type { ServiceId } from "../models/model";
+import { unitRates } from "../utils/pricing/billing";
 import snapshot from "../../public/pricing.json";
 const rates = parseRates(snapshot);
 function writer(kind: ServiceId = "postgres") {
@@ -64,7 +65,9 @@ describe("database roles and failure domains", () => {
     node.data.profile!.plan = "postgres-t4g-small-ha";
     node.data.config.vcpu = 2;
     node.data.config.ramGB = 2;
-    expect(estimate(project, rates).total).toBeCloseTo(730 * 0.065 + 20 * 0.23);
+    const ha = unitRates(node, rates);
+    const writerCost = 730 * ha.hourly! + 20 * ha.storage!;
+    expect(estimate(project, rates).total).toBeCloseTo(writerCost);
     expect(() =>
       addDatabaseReplicas(project, node.id, "standby", 1, ["standby"]),
     ).toThrow("provider HA plan");
@@ -72,8 +75,9 @@ describe("database roles and failure domains", () => {
       "reader",
     ]);
     expect(next.nodes[2].data.profile!.plan).toBe("postgres-t4g-small");
+    const reader = unitRates(next.nodes[2], rates);
     expect(estimate(next, rates).total).toBeCloseTo(
-      730 * (0.065 + 0.032) + 20 * (0.23 + 0.115),
+      writerCost + 730 * reader.hourly! + 20 * reader.storage!,
     );
   });
   it("does not charge RDS same-region replication like cross-zone VM traffic", () => {
@@ -176,7 +180,7 @@ describe("database roles and failure domains", () => {
     next.nodes[2].data.config.diskGB = 20;
     expect(
       estimate(next, rates).items.find((i) => i.id === "reader")!.storage,
-    ).toBeCloseTo(100 * 0.115);
+    ).toBeCloseTo(100 * unitRates(next.nodes[2], rates).storage!);
     expect(
       parseProject(JSON.parse(JSON.stringify(next))).nodes[1].data.profile!
         .standbyZone,

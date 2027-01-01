@@ -132,6 +132,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 13. Pricing engine
 
+- [x] Use each regional reference’s own verification date when deciding whether an announced rate is active.
+
 - [x] Inspect current stack pricing sources, reference age, planning assumptions and custom rates. Flag missing dates and references at least 90 days old. Editable PostgreSQL host rates have no catalogue verification date.
 
 - Synchronize rates, show individual verification dates, freshness, confidence and sources. Keep snapshots and notify about changes.

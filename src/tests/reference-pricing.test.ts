@@ -44,10 +44,12 @@ it("uses region-specific RDS prices, flags unknown regions and preserves custom 
   const n = makeNode("rds", { x: 0, y: 0 });
   n.data.profile = defaultProfile("rds");
   n.data.profile.plan = "postgres-t4g-micro";
-  expect(unitRates(n, rates).hourly).toBe(0.016);
+  const hourly = (region: string) => prices.entries.find((row) =>
+    row.service === "rds" && row.id === "postgres-t4g-micro" && row.region === region)!.rates.hourly;
+  expect(unitRates(n, rates).hourly).toBe(hourly("us-east-1"));
   n.data.profile.region = "eu-west-1";
   expect(isPlanning(n)).toBe(false);
-  expect(unitRates(n, rates).hourly).not.toBe(0.016);
+  expect(unitRates(n, rates).hourly).toBe(hourly("eu-west-1"));
   n.data.profile.region = "unpriced-region";
   expect(isPlanning(n)).toBe(true);
   n.data.profile.region = "constructor";
@@ -60,7 +62,8 @@ it("bills published disk minimums and separates current R2 from future subscript
     n = makeNode("rds", { x: 0, y: 0 });
   n.data.config.diskGB = 0;
   p.nodes.push(n);
-  expect(estimate(p, rates).items[0].storage).toBeCloseTo(20 * 0.115);
+  expect(estimate(p, rates).items[0].storage).toBeCloseTo(20 * unitRates(n, rates).storage!);
+  expect(defaultProfile("r2").plan).toBe("default");
   expect(rates.r2.storage).toBe(0.015);
   const r2 = makeNode("r2", { x: 0, y: 0 });
   r2.data.profile = { ...defaultProfile("r2"), plan: "standard-2027" };

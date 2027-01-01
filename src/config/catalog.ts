@@ -2,7 +2,6 @@ import { type Billing, type ManagementMode, type Task, type ValueOf, ProviderNam
 import referenceSnapshot from "../../public/provider-pricing.json";
 import llmSnapshot from "../../public/llm-pricing.json";
 import aiAdditions from "../../public/ai-additions.json";
-export const pricingReviewDate = referenceSnapshot.checkedAt;
 export const hostingProviders = [
   ProviderName.aws,
   ProviderName.azure,
@@ -2033,7 +2032,7 @@ for (const service of Object.values(catalog) as Definition[]) {
   const references = service.plans.filter(
     (p) =>
       p.references &&
-      Object.values(p.references).some((r) => r.effective <= pricingReviewDate),
+      Object.values(p.references).some((r) => r.effective <= r.checkedAt),
   );
   references.sort(
     (a, b) =>

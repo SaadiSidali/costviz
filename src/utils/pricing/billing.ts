@@ -4,7 +4,6 @@ import {
   services,
   regions,
   defaultHostResources,
-  pricingReviewDate,
 } from "../../config/catalog";
 import type { UnitRates } from "../../config/catalog";
 import type { Rates, StackNode } from "../../models/model";
@@ -129,7 +128,7 @@ export function isPlanning(node: StackNode): boolean {
       hostSizing(node).multiplier > 1) ||
     (!!plan?.references &&
       (!plan.references[p.region] ||
-        plan.references[p.region].effective > pricingReviewDate ||
+        plan.references[p.region].effective > plan.references[p.region].checkedAt ||
         (services[node.data.kind].billing === "host" && !plan.resources))) ||
     (plan?.legacy
       ? ["postgres", "eks"].includes(node.data.kind)
