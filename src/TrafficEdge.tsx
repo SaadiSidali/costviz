@@ -123,7 +123,7 @@ export default function TrafficEdge({
       {data?.showLabel !== false && <EdgeLabelRenderer>
         <button
           type="button"
-          className="traffic-edge-label nodrag nopan"
+          className={`traffic-edge-label nodrag nopan${Math.abs(targetX - sourceX) < 158 ? " compact-route" : ""}`}
           style={{
             transform: `translate(-50%, -100%) translate(${labelX}px,${labelY - 10}px)`,
           }}

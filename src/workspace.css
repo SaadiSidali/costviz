@@ -21,6 +21,7 @@
 .workspace-canvas .react-flow__controls {
   left: 20px;
   bottom: 22px;
+  flex-direction: row;
   margin: 0;
   display: flex;
   border: 1px solid #e1dce8;
@@ -1114,16 +1115,16 @@
   }
   .workspace-dock > button {
     width: 40px;
-    min-width: 40px;
+    min-width: 28px;
     height: 44px;
-    padding: 7px;
+    padding: 5px;
     font-size: 11px;
   }
   .workspace-dock > button > span {
     display: none;
   }
   .workspace-dock > i {
-    margin: 0 3px;
+    display: none;
   }
   .workspace-footer {
     bottom: 89px;
@@ -1607,7 +1608,7 @@
 .traffic-legend {
   position: fixed;
   z-index: 6;
-  left: 76px;
+  left: 106px;
   bottom: 20px;
   width: 250px;
   max-width: calc(100vw - 32px);
@@ -1762,13 +1763,21 @@
   background: #f0f1f5;
   color: #697183;
 }
+@media (max-width: 1199px) {
+  .traffic-legend:not([open]) {
+    width: auto;
+  }
+  .traffic-legend summary > span {
+    display: none;
+  }
+}
 @media (max-width: 899px) {
   .traffic-legend {
-    left: 16px;
-    bottom: 80px;
-    width: 250px;
+    left: 100px;
+    bottom: 88px;
   }
   .traffic-legend[open] {
+    left: 16px;
     bottom: 80px;
   }
 }
@@ -1978,6 +1987,17 @@
 }
 .traffic-edge-label {
   max-width: 150px;
+}
+.traffic-edge-label.compact-route:not(:hover):not(:focus-visible) {
+  padding: 4px;
+  max-width: 60px;
+  overflow-wrap: anywhere;
+}
+.compact-route:not(:hover):not(:focus-visible) .provider-crossing {
+  display: none;
+}
+.traffic-edge-label:hover, .traffic-edge-label:focus-visible {
+  z-index: 1;
 }
 .scene-route-label span {
   display: block;

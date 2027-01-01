@@ -332,7 +332,16 @@ export default function App() {
   const [twoWayPattern, setTwoWayPattern] =
     useState<BidirectionalPattern>("meet");
   const [advanced, setAdvanced] = useState(false);
-  const compactWorkspace = window.innerWidth < 900;
+  const [compactWorkspace, setCompactWorkspace] = useState(() => window.innerWidth < 900);
+  useEffect(() => {
+    const compact = window.matchMedia("(max-width: 899px)");
+    const update = () => {
+      setCompactWorkspace(compact.matches);
+      if (compact.matches) closeTool("usage");
+    };
+    compact.addEventListener("change", update);
+    return () => compact.removeEventListener("change", update);
+  }, []);
   const [tools, setTools] = useState({
     services: { open: true, reveal: 0 },
     usage: { open: !compactWorkspace, reveal: 0 },
@@ -1021,7 +1030,7 @@ export default function App() {
                 size={1.15}
                 color="#d7d8e4"
               />
-              <Controls showInteractive={false} position="bottom-left" />
+              <Controls showFitView={false} showInteractive={false} position="bottom-left" />
             </ReactFlow>
           ) : (
             <SceneErrorBoundary
@@ -1208,6 +1217,7 @@ export default function App() {
         </button>
       </div>
       <FloatingPanel
+        key={`services-${compactWorkspace}`}
         id="services"
         title="Services"
         icon={<Network size={16} />}
@@ -1354,6 +1364,7 @@ export default function App() {
         </div>
       </FloatingPanel>
       <FloatingPanel
+        key={`usage-${compactWorkspace}`}
         id="usage"
         title="Usage & traffic"
         icon={<SlidersHorizontal size={16} />}
@@ -1503,6 +1514,7 @@ export default function App() {
         </section>
       </FloatingPanel>
       <FloatingPanel
+        key={`costs-${compactWorkspace}`}
         id="costs"
         title="Cost estimate"
         icon={<Layers3 size={16} />}

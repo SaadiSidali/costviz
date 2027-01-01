@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defaultProfile } from "./catalog";
 import snapshot from "../public/pricing.json";
 import {
   estimate,
@@ -30,6 +31,27 @@ describe("cost estimates", () => {
       0,
     );
     expect(cached.total).toBeLessThan(direct.total);
+  });
+  it.each(["s3", "cloudfront"] as const)("shares %s tiers across nodes", (kind) => {
+    const p = makeProject();
+    p.workload.fileMB = 100;
+    if (kind === "s3") p.edges = [];
+    const single = estimate(p, rates);
+    p.nodes.push(makeNode(kind, { x: 0, y: 0 }, "second"));
+    if (kind === "cloudfront") {
+      expect(estimate(p, rates).items.find(i => i.id === "second")?.detail).toContain("Connect");
+      p.edges.push({ id: "extra", source: "second", target: "s3" });
+    }
+    expect(estimate(p, rates).total).toBeCloseTo(single.total, 8);
+  });
+  it("uses the CDN allowance once across custom and tiered rates", () => {
+    const p = makeProject();
+    const cdn = p.nodes.find(n => n.id === "cloudfront")!;
+    cdn.data.profile = { ...defaultProfile("cloudfront"), rates: { egress: 0.085 } };
+    const single = estimate(p, rates);
+    p.nodes.push(makeNode("cloudfront", { x: 0, y: 0 }, "second"));
+    p.edges.push({ id: "extra", source: "second", target: "s3" });
+    expect(estimate(p, rates).total).toBeCloseTo(single.total, 8);
   });
   it("cache hits reduce S3 reads, not viewer delivery", () => {
     const p = makeProject();

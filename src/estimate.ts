@@ -50,6 +50,12 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
     allowanceRemaining.set(key, remaining - used);
     return used;
   };
+  const tierUsage = new Map<string, number>();
+  const volumeCost = (key: string, gb: number, tiers: [number, number][]) => {
+    const previous = tierUsage.get(key) ?? 0;
+    tierUsage.set(key, previous + gb);
+    return tieredCost(previous + gb, tiers) - tieredCost(previous, tiers);
+  };
   const rounded = (key: string, usage: number) => {
     const previous = roundedUsage.get(key) ?? 0;
     roundedUsage.set(key, previous + usage);
@@ -85,6 +91,7 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
         ai = 0,
         bandwidth = 0;
       const legacy = plan.legacy && p.rates.egress === undefined;
+      let missingOrigin = false;
       switch (s.billing) {
         case "cfqueues": {
           const base = Math.max(0, (r.monthly ?? 0) - workersBase);
@@ -119,7 +126,7 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
           bandwidth = cdn
             ? 0
             : legacy
-              ? tieredCost(gb, [
+              ? volumeCost("s3:" + p.provider, gb, [
                   [10240, 0.09],
                   [40960, 0.085],
                   [102400, 0.07],
@@ -167,6 +174,7 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
               profileOf(b).viewerDelivery &&
               edges.some((e) => e.source === n.id && e.target === b.id),
           );
+          missingOrigin = origins.length === 0;
           const portion = origins.reduce(
             (sum, b) =>
               sum +
@@ -188,9 +196,8 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
             egressGB * portion,
           );
           bandwidth = legacy
-            ? tieredCost(egressGB * portion, [
-                [includedGB, 0],
-                [includedGB ? 9216 : 10240, 0.085],
+            ? volumeCost("cdn:" + p.provider, over(egressGB * portion, includedGB), [
+                [over(10240, free(r.freeEgress)), 0.085],
                 [40960, 0.08],
                 [102400, 0.06],
                 [358400, 0.04],
@@ -373,7 +380,7 @@ export function estimate(project: Project, rates: Rates, factor = 1): Estimate {
         bandwidth,
         total: storage + requests + compute + bandwidth + ai,
         detail:
-          s.billing === "cdn" && !cached
+          missingOrigin
             ? "Connect CloudFront → S3 to route traffic"
             : detail,
         planning: isPlanning(n),
