@@ -11,6 +11,7 @@ import { nodeLabel } from "../../utils/pricing/billing";
 import { ServiceIcon } from "../services/ServiceIcon";
 import { limits } from "../../config/defaults";
 import { NumberField, ToggleField } from "../shared/SettingsField";
+import Growth from "./Growth";
 import UnitCosts from "./UnitCosts";
 import BillingPeriod from "./BillingPeriod";
 import PricingError from "./PricingError";
@@ -100,6 +101,7 @@ export default function CostPanel({
           )}
         </div>
       </div>
+      {rates && <Growth project={project} rates={rates} />}
       {result && <UnitCosts result={result} />}
       <div className="cost-bar" aria-label="Cost by category">
         {costCategories

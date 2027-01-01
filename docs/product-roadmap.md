@@ -36,7 +36,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 - [x] Monthly budget with overspending warnings
 - [x] Cost per user, request, transaction and customer
-- [ ] Interactive cost vs. traffic charts
+- [x] Interactive cost vs. traffic charts
 - [ ] Growth forecasts over 12, 24 and 36 months
 - [ ] Cheapest configurations and architecture break-even points
 - [ ] Reserved instances, savings plans and spot pricing

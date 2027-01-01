@@ -598,6 +598,9 @@
   color: #9477a4;
   margin: 3px 0 19px;
 }
+.cost-chart svg, .cost-chart input { display: block; width: 100%; margin: 6px 0; cursor: pointer; }
+.cost-chart svg { color: #2685d4; }
+.cost-chart > div { display: flex; justify-content: space-between; }
 .cost-plan {
   border-top: 1px solid #8996a640;
   padding: 10px 0;
