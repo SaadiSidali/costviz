@@ -51,6 +51,7 @@ export function downloadEstimate(
     ["Low scenario", "", "", "", "", "", range.low.toFixed(4)],
     ["High scenario", "", "", "", "", "", range.high.toFixed(4)],
     ["Usage variation", `${w.uncertainty}%`],
+    ...(w.monthlyBudget ? [["Monthly budget (USD)", String(w.monthlyBudget)]] : []),
     [
       "AI action detail",
       "Quantity per month",

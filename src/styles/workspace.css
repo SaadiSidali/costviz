@@ -598,6 +598,14 @@
   color: #9477a4;
   margin: 3px 0 19px;
 }
+.cost-budget {
+  margin: 12px 0;
+  font-size: 12px;
+}
+.cost-budget strong {
+  display: block;
+  margin-top: 6px;
+}
 .workspace-cost-range {
   display: flex;
   justify-content: space-between;

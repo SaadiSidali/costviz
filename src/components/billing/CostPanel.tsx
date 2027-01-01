@@ -9,9 +9,17 @@ import { downloadEstimate, downloadStack } from "../../utils/downloads";
 import { money } from "../../utils/format";
 import { nodeLabel } from "../../utils/pricing/billing";
 import { ServiceIcon } from "../services/ServiceIcon";
-import { ToggleField } from "../shared/SettingsField";
+import { limits } from "../../config/defaults";
+import { NumberField, ToggleField } from "../shared/SettingsField";
 import BillingPeriod from "./BillingPeriod";
 import PricingError from "./PricingError";
+
+export function budgetStatus(budget: number, total: number) {
+  const remaining = Math.round(budget * 100) - Math.round(total * 100);
+  if (remaining < 0) return money(-remaining / 100) + " over monthly budget";
+  if (remaining === 0) return "Monthly budget reached";
+  return money(remaining / 100) + " left this month";
+}
 
 export default function CostPanel({
   result,
@@ -77,6 +85,20 @@ export default function CostPanel({
         </small>
       </div>
       <PricingError />
+      <div className="cost-budget">
+        <NumberField
+          label="Monthly budget (USD, 0 disables)"
+          value={w.monthlyBudget}
+          max={limits.monthlyBudget[1]}
+          step={limits.monthlyBudget[2]}
+          onChange={(value) => changeUsage("monthlyBudget", value)}
+        />
+        <div role="status">
+          {result && w.monthlyBudget > 0 && (
+            <strong>{budgetStatus(w.monthlyBudget, result.total)}</strong>
+          )}
+        </div>
+      </div>
       <div className="cost-bar" aria-label="Cost by category">
         {costCategories
           .filter((category) => category.value > 0)

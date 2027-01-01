@@ -10,6 +10,7 @@ export const limits = {
   uploads: [0, 10000000, 10000],
   cacheHit: [0, 100, 1],
   uncertainty: [0, 50, 5],
+  monthlyBudget: [0, 1e9, 0.01],
   llmCalls: [0, 1000, 1],
   inputTokens: [0, 1000000, 100],
   outputTokens: [0, 1000000, 100],
@@ -60,6 +61,7 @@ export const defaultWorkload: Workload = {
   uploads: 50000,
   cacheHit: 85,
   uncertainty: 20,
+  monthlyBudget: 0,
   freeTier: true,
 };
 export const defaultAIConfig = {
