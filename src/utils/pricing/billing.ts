@@ -142,11 +142,14 @@ export function priceReview(node: StackNode, rates: Rates, today: Date) {
   const plan = planOf(node.data.kind, profile);
   const reference = plan.references?.[profile.region];
   const override = Object.keys(profile.rates).length > 0;
-  const checked = plan.legacy ? rates.checkedAt : reference?.checkedAt ?? plan.llm?.checkedAt;
+  const manualHost = plan.legacy && node.data.kind === "postgres";
+  const checked = plan.legacy
+    ? manualHost ? undefined : rates.checkedAt
+    : reference?.checkedAt ?? plan.llm?.checkedAt;
   const days = checked ? Math.floor((today.getTime() - Date.parse(checked)) / 86400000) : NaN;
   const age = !Number.isFinite(days) || days < 0 ? undefined : days;
   return {
-    status: override ? "Custom rates" : isPlanning(node) ? "Planning estimate" : "Published base",
+    status: manualHost ? "Project host rates" : override ? "Custom rates" : isPlanning(node) ? "Planning estimate" : "Published base",
     source: reference?.source ?? plan.llm?.source ?? services[node.data.kind].source,
     checked, age,
     review: override || age === undefined || age >= 90 || isPlanning(node),

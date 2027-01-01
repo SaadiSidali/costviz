@@ -11,6 +11,10 @@ import { makeProject, parseProject, parseComparisons } from "../models/model";
 it("flags old references and overrides independently of the base review date", () => {
   const node = makeProject("aws").nodes.find(n => n.data.kind === "s3")!;
   const snapshot = { ...parseRates(rates), checkedAt: "2026-01-01" };
+  const postgres = makeProject("aws").nodes.find(n => n.data.kind === "postgres")!;
+  expect(priceReview(postgres, snapshot, new Date("2026-01-02"))).toMatchObject({
+    status: "Project host rates", checked: undefined, review: true,
+  });
   expect(priceReview(node, snapshot, new Date("2026-04-01"))).toMatchObject({ age: 90, review: true });
   node.data.profile = { ...defaultProfile("s3"), rates: { storage: 0.1 } };
   expect(priceReview(node, snapshot, new Date("2026-01-02"))).toMatchObject({ status: "Custom rates", review: true });

@@ -132,7 +132,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 13. Pricing engine
 
-- [x] Inspect current stack pricing sources, reference age, planning assumptions and custom rates. Flag missing dates and references at least 90 days old.
+- [x] Inspect current stack pricing sources, reference age, planning assumptions and custom rates. Flag missing dates and references at least 90 days old. Editable PostgreSQL host rates have no catalogue verification date.
 
 - Synchronize rates, show individual verification dates, freshness, confidence and sources. Keep snapshots and notify about changes.
 - Support regional pricing, shared allowances, progressive tiers, minimum durations, second/minute billing and calendar months.
