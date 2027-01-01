@@ -1,9 +1,15 @@
+import { crossover } from "../components/comparison/BreakEven";
 import { atUsers, forecast } from "../components/billing/Growth";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates } from "../models/model";
 import { expect, it } from "vitest";
 import { profitability, unitCost } from "../components/billing/UnitCosts";
 import { makeProject, parseProject } from "../models/model";
+
+it("brackets changes in the cheaper architecture across ties", () => {
+  expect(crossover((users) => users - 100, 400)).toEqual([90, 110]);
+  expect(crossover((users) => users, 400)).toBeUndefined();
+});
 
 it("shows gross losses and leaves margin undefined without revenue", () => {
   expect(profitability(10, 5, 60)).toEqual({ revenue: 50, profit: -10, margin: -20 });

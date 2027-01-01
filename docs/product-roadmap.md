@@ -38,7 +38,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Cost per user, request, transaction and customer
 - [x] Interactive cost vs. traffic charts
 - [x] Growth forecasts over 12, 24 and 36 months
-- [ ] Cheapest configurations and architecture break-even points
+- [x] Architecture break-even intervals and one-time migration payback in Compare stacks
+- [ ] Cheapest configurations
 - [ ] Reserved instances, savings plans and spot pricing
 - [ ] Multiple currencies, negotiated rates, credits, discounts, tax and VAT
 - [ ] Environment budgets and allocation by project, team and feature

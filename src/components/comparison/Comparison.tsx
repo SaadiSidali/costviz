@@ -48,6 +48,7 @@ import {
   needsPubSubUsage,
   stackAlternatives,
 } from "../../utils/pricing/stack-alternatives";
+import BreakEven from "./BreakEven";
 import BillingPeriod from "../billing/BillingPeriod";
 import PricingError from "../billing/PricingError";
 import ManagementBadge from "../services/ManagementBadge";
@@ -846,6 +847,9 @@ function ComparisonBody({
             )}
           </div>
         </div>
+      )}
+      {rates && !incomplete && (alternatives.length > 0 || snapshots.length > 0) && (
+        <BreakEven key={JSON.stringify([a.id, b.id, selected])} left={a.project} right={b.project} workload={w} rates={rates} />
       )}
       <div className="comparison-actions">
         <button className="button secondary" onClick={onConnections}>
