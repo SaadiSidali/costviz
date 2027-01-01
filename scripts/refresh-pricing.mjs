@@ -1,4 +1,4 @@
-import { getText, contaboPrices } from "./provider-tables.mjs";
+import { getText, contaboPrices, googlePrices } from "./provider-tables.mjs";
 import { validateRefresh } from "./validate-pricing.mjs";
 import fs from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -226,6 +226,7 @@ await Promise.all([
   hetzner(),
 ]);
 const g = reviewed.cloudsql;
+const sql = googlePrices(await getText(g.source));
 for (const engine of ["postgres", "mysql"])
   for (const ha of [false, true])
     add(
@@ -234,10 +235,10 @@ for (const engine of ["postgres", "mysql"])
       `${engine === "postgres" ? "PostgreSQL" : "MySQL"} · Enterprise N2 2 vCPU / 8 GiB · ${ha ? "HA" : "Zonal"}`,
       g.region,
       {
-        hourly: (2 * g.cpuHourly + 8 * g.ramGiBHourly) * (ha ? 2 : 1),
-        storage: g.ssdGiBMonth * (ha ? 2 : 1),
+        hourly: ha ? 2 * sql.haCpu + 8 * sql.haRam : 2 * sql.cpu + 8 * sql.ram,
+        storage: ha ? sql.haDisk : sql.disk,
         ingress: 0,
-        egress: g.internetEgressGiB,
+        egress: sql.egress,
       },
       g.source,
       "N2 custom 2 vCPU / 8 GiB",
@@ -246,8 +247,6 @@ for (const engine of ["postgres", "mysql"])
         minimumDiskGB: 10,
         haIncluded: ha,
         note: g.note,
-        checkedAt: reviewed.checkedAt,
-        effective: reviewed.checkedAt,
       },
     );
 const c = reviewed.contabo;

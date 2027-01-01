@@ -132,6 +132,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 13. Pricing engine
 
+- [x] Fetch Google Cloud SQL Iowa on-demand CPU, RAM, zonal and HA SSD rates and internet egress.
+
 - [x] Fetch Contabo monthly USD contracts from the official pricing overview. Keep hardware assumptions separate.
 
 - [x] Show base and regional snapshot dates separately in the pricing dialog and printable report, with provider review ranges in the dialog.
