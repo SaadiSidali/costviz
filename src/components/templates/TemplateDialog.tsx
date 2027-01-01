@@ -36,8 +36,8 @@ export default function TemplateDialog({
         </p>
         <fieldset className="host-container">
           <legend>Import a local file</legend>
-          <label>CostViz stack JSON
-            <input type="file" accept=".json" disabled={reading}
+          <label>CostViz JSON or Docker Compose (YAML / JSON)
+            <input type="file" accept=".json,.yaml,.yml" disabled={reading}
               style={{ display: "block", maxWidth: "100%" }}
               onChange={async (event) => {
                 const file = event.target.files?.[0];
@@ -55,6 +55,10 @@ export default function TemplateDialog({
                 }
               }} />
           </label>
+          <p>Compose imports up to 100 containers on one example Hetzner host. Only names, replica counts and CPU/RAM limits are used. Zero means unspecified here. Review disk, networking, pricing and host capacity before relying on the estimate.</p>
+          {pendingTemplate?.nodes.map((node) => node.data.containers?.length ? (
+            <p key={node.id}>{node.data.containers.length} containers · {node.data.containers.map((c) => c.name).join(", ")}</p>
+          ) : null)}
           {error && <p role="alert">{error}</p>}
           {reading && <p role="status">Reading locally…</p>}
         </fieldset>

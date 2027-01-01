@@ -146,7 +146,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 - [x] Validate and preview CostViz stack JSON locally in Templates before loading.
 
-- Import Terraform configuration and sanitized state, Compose, Kubernetes YAML, Helm, CloudFormation, Bicep, Mermaid, Draw.io, billing CSV, Prometheus, OpenTelemetry and read-only cloud inventories.
+- [x] Import Compose YAML or JSON into a single example VPS, using service names, replica counts and CPU/RAM limits. Review resource gaps and networking manually.
+- Import Terraform configuration and sanitized state, Kubernetes YAML, Helm, CloudFormation, Bicep, Mermaid, Draw.io, billing CSV, Prometheus, OpenTelemetry and read-only cloud inventories.
 - [x] Export static SVG diagrams with routed links and monthly costs from Costs.
 - Export PNG, PDF, Excel, Mermaid, Draw.io, Terraform, Compose, Kubernetes, Markdown, standalone HTML, slides and quotations. Require review before deploying generated configurations.
 
