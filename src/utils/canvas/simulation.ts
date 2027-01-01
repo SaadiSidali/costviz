@@ -1,5 +1,29 @@
 import type { Project } from "../../models/model";
 
+export function criticalPaths(project: Project) {
+  const outgoing = new Map<string, string[]>();
+  for (const { source, target } of project.edges) {
+    if (!outgoing.has(source)) outgoing.set(source, []);
+    outgoing.get(source)!.push(target);
+  }
+  function reachable(exclude?: string) {
+    const seen = new Set(["users"]);
+    for (const source of seen)
+      for (const target of outgoing.get(source) ?? [])
+        if (target !== exclude) seen.add(target);
+    return seen;
+  }
+  const baseline = reachable();
+  const failures = new Map<string, string[]>();
+  for (const id of baseline) {
+    if (id === "users" || !outgoing.has(id)) continue;
+    const remaining = reachable(id);
+    const lost = [...baseline].filter((n) => n !== id && !remaining.has(n));
+    if (lost.length) failures.set(id, lost);
+  }
+  return failures;
+}
+
 export function simulate(project: Project, requests: number, limits: Record<string, number>, offline = new Set<string>()) {
   const depth = new Map([["users", 0]]);
   const queue = ["users"];

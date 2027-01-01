@@ -95,6 +95,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 8. Architecture review
 
+- [x] Detect single points of failure by removing each reachable service and reporting downstream services that lose every audience path.
+
 - Check public databases, backups, single targets, expensive routes, missing caches, connection limits, unconsumed queues, storage, replica placement, disconnected services and autoscaling budgets.
 - Explain severity, impact and corrections. Publish scoring rules for efficiency, reliability, scalability, security, maintainability and overall score.
 

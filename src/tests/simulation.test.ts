@@ -1,10 +1,16 @@
 import { expect, it } from "vitest";
 import { makeProject } from "../models/model";
-import { simulate } from "../utils/canvas/simulation";
+import { criticalPaths, simulate } from "../utils/canvas/simulation";
 
 const project = makeProject("aws");
 project.edges = [["users", "a"], ["users", "b"], ["a", "c"], ["b", "c"], ["c", "a"]]
   .map(([source, target], i) => ({ source, target, id: String(i) }));
+
+it("only reports lost paths when no independent route survives", () => {
+  expect(criticalPaths(project).size).toBe(0);
+  const chain = { ...project, edges: project.edges.filter((e) => e.target !== "b") };
+  expect(criticalPaths(chain).get("a")).toEqual(["c"]);
+});
 
 it("redistributes traffic and distinguishes a lost path from zero demand", () => {
   const oneDown = simulate(project, 100, {}, new Set(["a"]));
