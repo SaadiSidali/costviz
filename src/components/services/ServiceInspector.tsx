@@ -61,6 +61,8 @@ import { planHighlights, providerChoices } from "./service-choices";
 import { aiPromptTokens } from "../../utils/ai/llm";
 import AIWorkflow from "../ai/AIWorkflow";
 
+import HostContainers from "./HostContainers";
+
 export default function ServiceInspector({
   node,
   rates,
@@ -351,6 +353,7 @@ export default function ServiceInspector({
         edges={edges}
         onAdd={onAddReplica}
       />
+      {s.billing === Billing.host && <HostContainers node={node} onChange={onChange} />}
       {s.billing === Billing.host && (
         <p className="sizing-note">
           <strong>

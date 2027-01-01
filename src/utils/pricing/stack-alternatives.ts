@@ -94,6 +94,10 @@ function replaceService(current: Project, source: StackNode, targetKind: Service
       replacement.data.profile.rates.hourly = (hostPlan.rates.hourly ?? 0) * scale;
       replacement.data.profile.rates.monthly = (hostPlan.rates.monthly ?? 0) * scale;
     }
+    if (member.data.containers?.length) {
+      if (services[targetKind].billing !== "host") return;
+      replacement.data.containers = member.data.containers;
+    }
     if (member.data.database) replacement.data.database = { ...member.data.database };
     project.nodes = project.nodes.map((n) => n.id === member.id ? replacement : n);
   }

@@ -96,7 +96,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 10. Self-hosting and VPS planning
 
-- Place multiple apps, databases and containers inside hosts. Allocate CPU, RAM and disk, include OS and container overhead, flag overcommitment and distribute workloads.
+- [x] Named containers inside each host with CPU, RAM and disk allocations, manual overhead reservations and overcommit warnings.
+- [ ] Distribute workloads automatically across hosts.
 - Compare Compose and Kubernetes, reverse proxies, shared databases and Redis, backup storage, maintenance and shared vs. dedicated hosts.
 - Model home and on-premises hardware, power, depreciation and break-even dates.
 

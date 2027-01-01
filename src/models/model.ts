@@ -14,6 +14,7 @@ export {
   defaultLLMWorkload,
   defaultAIConfig,
 } from "../config/defaults";
+import { parseContainers, type Container } from "../utils/containers";
 import { ProjectLimits } from "../config/values";
 import type { Edge, Node } from "@xyflow/react";
 
@@ -65,6 +66,7 @@ export type StackNode = Node<
     kind: Kind;
     config: ServiceConfig;
     profile?: ServiceProfile;
+    containers?: Container[];
     database?: DatabaseTopology;
     cost?: number;
     detail?: string;
@@ -486,6 +488,7 @@ export function parseProject(value: unknown): Project {
         kind: n.data.kind,
         config,
         ...(profile ? { profile } : {}),
+        ...(n.data.containers !== undefined ? { containers: parseContainers(n.data.containers) } : {}),
         ...(Object.hasOwn(n.data, "database")
           ? { database: parseDatabase(n.data.database) }
           : {}),

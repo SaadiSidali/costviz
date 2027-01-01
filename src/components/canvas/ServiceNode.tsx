@@ -73,7 +73,7 @@ function ServiceNode({ id, data, selected }: NodeProps<StackNode>) {
           {data.replicaCount === 1 ? "replica" : "replicas"} below
         </div>
       )}
-      <div className="node-detail">{data.detail}</div>
+      <div className="node-detail">{data.containers?.length ? data.containers.length + " containers · " : ""}{data.detail}</div>
       <ManagementBadge kind={data.kind} />
       <DatabaseBadge node={{ data }} />
       <div className="node-footer">
