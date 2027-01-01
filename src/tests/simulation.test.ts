@@ -6,6 +6,14 @@ const project = makeProject("aws");
 project.edges = [["users", "a"], ["users", "b"], ["a", "c"], ["b", "c"], ["c", "a"]]
   .map(([source, target], i) => ({ source, target, id: String(i) }));
 
+it("redistributes traffic and distinguishes a lost path from zero demand", () => {
+  const oneDown = simulate(project, 100, {}, new Set(["a"]));
+  expect(oneDown.get("b")).toBe(100);
+  expect(oneDown.get("c")).toBe(100);
+  expect(simulate(project, 100, {}, new Set(["a", "b"])).has("c")).toBe(false);
+  expect(simulate(project, 0, {}).get("c")).toBe(0);
+});
+
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {
   const load = simulate(project, 100, { a: 20 });
   expect(load.get("a")).toBe(50);
