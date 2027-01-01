@@ -86,3 +86,13 @@ export const useWorkspace = create<Workspace>((set, get) => ({
     }
   },
 }));
+
+export function saveAndReload() {
+  const { project, setNotice } = useWorkspace.getState();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+    window.location.reload();
+  } catch {
+    setNotice("Browser storage could not save your stack. Export JSON before reloading.");
+  }
+}

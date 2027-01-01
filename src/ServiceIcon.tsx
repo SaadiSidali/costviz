@@ -24,6 +24,7 @@ export function ServiceIcon({
       {service.icon ? (
         <img
           src={`${import.meta.env.BASE_URL}icons/${service.icon}`}
+          loading={small ? "lazy" : "eager"}
           alt=""
           aria-hidden="true"
           width={small ? 24 : 32}

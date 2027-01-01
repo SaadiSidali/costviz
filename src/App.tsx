@@ -30,21 +30,17 @@ import {
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { WorkspaceCommand } from "./CommandMenu";
 import CommandMenu from "./CommandMenu";
-import Comparison from "./Comparison";
-import Connections from "./Connections";
 import CostPanel from "./CostPanel";
+import FeatureBoundary from "./FeatureBoundary";
 import FloatingPanel from "./FloatingPanel";
 import HelpDialog from "./HelpDialog";
 import Modal from "./Modal";
-import PricingDialog from "./PricingDialog";
 import ProviderRegions from "./ProviderRegions";
 import SceneErrorBoundary from "./SceneErrorBoundary";
 import { ServiceIcon } from "./ServiceIcon";
-import ServiceInspector from "./ServiceInspector";
 import ServiceLibrary from "./ServiceLibrary";
 import { ConfigureContext, nodeTypes } from "./ServiceNode";
 import { ToggleField } from "./SettingsField";
-import TemplateDialog from "./TemplateDialog";
 import TrafficEdge from "./TrafficEdge";
 import TrafficLegend from "./TrafficLegend";
 import UsagePanel from "./UsagePanel";
@@ -73,8 +69,13 @@ import {
   parseViewSettings,
   viewSettingsKey,
 } from "./view-settings";
-import { STORAGE_KEY, useWorkspace } from "./workspace-store";
+import { saveAndReload, STORAGE_KEY, useWorkspace } from "./workspace-store";
 
+const Comparison = lazy(() => import("./Comparison"));
+const Connections = lazy(() => import("./Connections"));
+const PricingDialog = lazy(() => import("./PricingDialog"));
+const ServiceInspector = lazy(() => import("./ServiceInspector"));
+const TemplateDialog = lazy(() => import("./TemplateDialog"));
 const Scene3D = lazy(() => import("./Scene3D"));
 const edgeTypes = { traffic: TrafficEdge };
 
@@ -731,16 +732,7 @@ export default function App() {
           ) : (
             <SceneErrorBoundary
               on2D={() => setView("2d")}
-              onReload={() => {
-                try {
-                  localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
-                  window.location.reload();
-                } catch {
-                  setNotice(
-                    "Browser storage could not save your stack. Return to 2D and export JSON before reloading.",
-                  );
-                }
-              }}
+              onReload={saveAndReload}
             >
               <Suspense
                 fallback={
@@ -980,21 +972,26 @@ export default function App() {
         onActivate={() => setActivePanel("comparison")}
         onClose={() => setComparing(false)}
       >
-        <Comparison
-          current={project}
-          rates={rates}
-          resetKey={comparisonReveal}
-          onBuild={() => setComparing(false)}
-          onConnections={openConnections}
-          onApply={(alternative) => {
-            const next = parseProject(alternative);
-            applyLayout(next);
-            setSelected(null);
-            setSelectedEdge(null);
-            setComparing(false);
-          }}
-          onAdjustUsage={() => showTool("usage")}
-        />
+        {comparisonReveal > 0 && (
+          <FeatureBoundary>
+            <Comparison
+              current={project}
+              rates={rates}
+              open={comparing}
+              resetKey={comparisonReveal}
+              onBuild={() => setComparing(false)}
+              onConnections={openConnections}
+              onApply={(alternative) => {
+                const next = parseProject(alternative);
+                applyLayout(next);
+                setSelected(null);
+                setSelectedEdge(null);
+                setComparing(false);
+              }}
+              onAdjustUsage={() => showTool("usage")}
+            />
+          </FeatureBoundary>
+        )}
       </FloatingPanel>
       {selectedNode && selected && selected !== "users" && (
         <FloatingPanel
@@ -1008,46 +1005,48 @@ export default function App() {
           onActivate={() => setActivePanel("config")}
           onClose={() => setSelected(null)}
         >
-          <ServiceInspector
-            key={selectedNode.id}
-            node={selectedNode}
-            nodes={project.nodes}
-            edges={project.edges}
-            workload={w}
-            onWorkloadChange={changeUsage}
-            rates={rates}
-            cost={result?.items.find((i) => i.id === selected)}
-            onAddReplica={(role, count) => {
-              try {
-                const next = addDatabaseReplicas(
-                  project,
-                  selectedNode.id,
-                  role,
-                  count,
-                  Array.from(
-                    { length: count },
-                    () => `db-${crypto.randomUUID()}`,
-                  ),
-                );
-                applyLayout(next);
-                setNotice(
-                  `${count} ${role === "standby" ? "standby" : "read replica(s)"} added. Set replication GB in Connections.`,
-                );
-              } catch (error) {
-                setNotice(
-                  error instanceof Error
-                    ? error.message
-                    : "Could not add replicas.",
-                );
+          <FeatureBoundary>
+            <ServiceInspector
+              key={selectedNode.id}
+              node={selectedNode}
+              nodes={project.nodes}
+              edges={project.edges}
+              workload={w}
+              onWorkloadChange={changeUsage}
+              rates={rates}
+              cost={result?.items.find((i) => i.id === selected)}
+              onAddReplica={(role, count) => {
+                try {
+                  const next = addDatabaseReplicas(
+                    project,
+                    selectedNode.id,
+                    role,
+                    count,
+                    Array.from(
+                      { length: count },
+                      () => `db-${crypto.randomUUID()}`,
+                    ),
+                  );
+                  applyLayout(next);
+                  setNotice(
+                    `${count} ${role === "standby" ? "standby" : "read replica(s)"} added. Set replication GB in Connections.`,
+                  );
+                } catch (error) {
+                  setNotice(
+                    error instanceof Error
+                      ? error.message
+                      : "Could not add replicas.",
+                  );
+                }
+              }}
+              onChange={(node) =>
+                setProject((p) => ({
+                  ...p,
+                  nodes: p.nodes.map((n) => (n.id === node.id ? node : n)),
+                }))
               }
-            }}
-            onChange={(node) =>
-              setProject((p) => ({
-                ...p,
-                nodes: p.nodes.map((n) => (n.id === node.id ? node : n)),
-              }))
-            }
-          />
+            />
+          </FeatureBoundary>
           <div className="modal-actions">
             <button className="button danger" onClick={removeSelected}>
               <Trash2 size={15} />
@@ -1168,13 +1167,17 @@ export default function App() {
         </Modal>
       )}
       {panel === "templates" && (
-        <TemplateDialog
-          onClose={() => setPanel(null)}
-          onApply={applyTemplate}
-        />
+        <FeatureBoundary onClose={() => setPanel(null)}>
+          <TemplateDialog
+            onClose={() => setPanel(null)}
+            onApply={applyTemplate}
+          />
+        </FeatureBoundary>
       )}
       {panel === "pricing" && (
-        <PricingDialog result={result} onClose={() => setPanel(null)} />
+        <FeatureBoundary onClose={() => setPanel(null)}>
+          <PricingDialog result={result} onClose={() => setPanel(null)} />
+        </FeatureBoundary>
       )}
       {panel === "help" && <HelpDialog onClose={() => setPanel(null)} />}
       {panel === "connections" && (
@@ -1191,13 +1194,15 @@ export default function App() {
           onActivate={() => setActivePanel("connections")}
           onClose={() => setPanel(null)}
         >
-          <Connections
-            project={project}
-            result={result}
-            focusId={selectedEdge}
-            onChange={setProject}
-            onNotice={setNotice}
-          />
+          <FeatureBoundary>
+            <Connections
+              project={project}
+              result={result}
+              focusId={selectedEdge}
+              onChange={setProject}
+              onNotice={setNotice}
+            />
+          </FeatureBoundary>
         </FloatingPanel>
       )}
     </div>

@@ -9,8 +9,8 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import AITaskComparison from "./AITaskComparison";
+import { lazy, useEffect, useMemo, useState } from "react";
+import FeatureBoundary from "./FeatureBoundary";
 import { nodeLabel } from "./billing";
 import BillingPeriod from "./BillingPeriod";
 import { managementLabels, services } from "./catalog";
@@ -34,6 +34,7 @@ import type { ReplacementHosting, StackAlternative } from "./stack-alternatives"
 import { combineAlternatives, comparisonUsageIssues, needsPubSubUsage, stackAlternatives } from "./stack-alternatives";
 import { useWorkspace } from "./workspace-store";
 
+const AITaskComparison = lazy(() => import("./AITaskComparison"));
 const COMPARISONS_KEY = "costviz:comparisons:v1";
 function restoreComparisons() {
   try {
@@ -58,15 +59,7 @@ function restoreComparisons() {
   }
 }
 
-export default function Comparison({
-  current,
-  rates,
-  onBuild,
-  onApply,
-  onConnections,
-  onAdjustUsage,
-  resetKey,
-}: {
+type ComparisonProps = {
   current: Project;
   rates?: Rates;
   onBuild: () => void;
@@ -74,8 +67,33 @@ export default function Comparison({
   onConnections: () => void;
   onAdjustUsage: () => void;
   resetKey: number;
-}) {
+  open: boolean;
+};
+
+export default function Comparison(props: ComparisonProps) {
   const [initial] = useState(restoreComparisons);
+  const [snapshots, setSnapshots] = useState(initial.items);
+  // Keep unsaved snapshots across closes without pricing a hidden comparison.
+  if (!props.open) return null;
+  return (
+    <ComparisonBody
+      {...props}
+      key={props.resetKey}
+      snapshots={snapshots}
+      setSnapshots={setSnapshots}
+      warning={initial.warning}
+    />
+  );
+}
+
+function ComparisonBody({
+  current, rates, onBuild, onApply, onConnections, onAdjustUsage,
+  snapshots, setSnapshots, warning,
+}: ComparisonProps & {
+  snapshots: SavedComparison[];
+  setSnapshots: (items: SavedComparison[]) => void;
+  warning: string;
+}) {
   const period = useWorkspace(s => s.period);
   const error = useWorkspace(s => s.pricingError);
   const setNotice = useWorkspace(s => s.setNotice);
@@ -91,15 +109,11 @@ export default function Comparison({
       /* Mode remains available for this session. */
     }
   }, [sameTask]);
-  const [snapshots, setSnapshots] = useState(initial.items);
   const [left, setLeft] = useState("current");
   const [right, setRight] = useState("custom");
   const [selections, setSelections] = useState<Record<string, string>>({});
   const [sourceId, setSourceId] = useState("all");
   const [hosting, setHosting] = useState<ReplacementHosting>("all");
-  useEffect(() => {
-    setLeft("current"); setRight("custom"); setSelections({}); setSourceId("all"); setHosting("all"); setSameTask(false);
-  }, [resetKey]);
   const activeSource = current.nodes.some((n) => n.id === sourceId) ? sourceId : "all";
   const alternatives = useMemo(() => stackAlternatives(current, rates), [current, rates]);
   const billable = current.nodes.filter((n) => n.data.kind !== "users");
@@ -294,7 +308,7 @@ export default function Comparison({
     return (
       <>
         {modeSwitch}
-        <AITaskComparison />
+        <FeatureBoundary><AITaskComparison /></FeatureBoundary>
       </>
     );
   return (
@@ -630,9 +644,9 @@ export default function Comparison({
           <ArrowRight size={13} />
         </button>
       </div>
-      {initial.warning && (
+      {warning && (
         <p className="comparison-storage-warning" role="status">
-          {initial.warning}
+          {warning}
         </p>
       )}
     </section>

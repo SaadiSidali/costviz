@@ -52,10 +52,12 @@ it("keeps unknown managed roles and FIFO queues; movable software can change hos
 });
 it("shows only the current stack when no equivalent is detected, rather than a duplicate or unrelated proposal", () => {
   const noop = () => {};
-  const html = renderToStaticMarkup(createElement(Comparison, {
+  const props = {
     current: single("cloudfront"), rates, resetKey: 0, onBuild: noop,
     onAdjustUsage: noop, onApply: noop, onConnections: noop,
-  }));
+  };
+  expect(renderToStaticMarkup(createElement(Comparison, { ...props, open: false }))).toBe("");
+  const html = renderToStaticMarkup(createElement(Comparison, { ...props, open: true }));
   expect(html.match(/aria-label="Stack [AB]:/g)).toHaveLength(1);
   expect(html).toContain("No matched alternatives");
   expect(html).not.toContain("Cloudflare R2");
