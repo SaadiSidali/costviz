@@ -1,5 +1,9 @@
 import type { StackNode } from "../../models/model";
-import { allocated, maxContainers, resourceKeys, resources, type Container } from "../../utils/containers";
+import { useMemo } from "react";
+import { useWorkspace } from "../../store/workspace-store";
+import { estimate } from "../../models/model";
+import { money } from "../../utils/format";
+import { allocated, fitHost, maxContainers, resourceKeys, resources, type Container } from "../../utils/containers";
 import { NumberField, TextField } from "../shared/SettingsField";
 
 export default function HostContainers({ node, onChange }: {
@@ -7,6 +11,15 @@ export default function HostContainers({ node, onChange }: {
   onChange: (node: StackNode) => void;
 }) {
   const { containers = [], config } = node.data;
+  const project = useWorkspace((s) => s.project);
+  const rates = useWorkspace((s) => s.rates);
+  const offer = useMemo(() => {
+    const fitted = fitHost(node);
+    if (!rates || !fitted) return;
+    const nodes = project.nodes.map((n) => n.id === node.id ? fitted : n);
+    const savings = estimate(project, rates).total - estimate({ ...project, nodes }, rates).total;
+    if (savings >= 0.005) return { fitted, savings };
+  }, [node, project, rates]);
   const save = (items: Container[]) =>
     onChange({ ...node, data: { ...node.data, containers: items } });
   const update = (index: number, patch: Partial<Container>) =>
@@ -28,6 +41,14 @@ export default function HostContainers({ node, onChange }: {
           );
         })}
       </dl>
+      {offer && (
+        <div>
+          <strong>Potential savings · {money(offer.savings)}/mo</strong>
+          <p>{resourceKeys.map((key) => offer.fitted.data.config[key] + " " + resources[key]).join(" · ")}</p>
+          <p>Uses only listed reservations. Include all workloads, disk data and headroom before resizing this estimate.</p>
+          <button className="button secondary" onClick={() => onChange(offer.fitted)}>Use suggested size</button>
+        </div>
+      )}
       {containers.map((item, i) => (
         <fieldset key={i} className="host-container">
           <legend>Container {i + 1}</legend>

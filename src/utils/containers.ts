@@ -1,8 +1,24 @@
+import type { StackNode } from "../models/model";
+import { planOf, profileOf } from "../config/catalog";
+
 export const resources = { vcpu: "vCPU", ramGB: "RAM (GB)", diskGB: "Disk (GB)" };
 export type Resource = keyof typeof resources;
 export const resourceKeys = Object.keys(resources) as Resource[];
 export type Container = { name: string } & Record<Resource, number>;
 export const maxContainers = 100;
+
+export function fitHost(node: StackNode) {
+  const { containers, config, kind } = node.data;
+  if (!containers?.length) return;
+  const plan = planOf(kind, profileOf(node));
+  const next = { ...config };
+  for (const key of resourceKeys) {
+    const minimum = key === "diskGB" ? plan.minimumDiskGB ?? 0 : key === "ramGB" ? 0.5 : 1;
+    next[key] = Math.max(minimum, Math.ceil(allocated(containers, key)));
+    if (next[key] > config[key]) return;
+  }
+  return { ...node, data: { ...node.data, config: next } };
+}
 
 export function parseContainers(value: unknown): Container[] {
   if (!Array.isArray(value) || value.length > maxContainers) throw Error("Invalid container list.");

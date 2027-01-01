@@ -48,6 +48,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 2. Intelligent optimization
 
+- [x] Preview monthly savings and rightsize a host from its declared container reservations.
+
 - Detect oversized and underused resources from supplied utilization. Recommend equivalent providers, consolidation or separation, caching, storage lifecycle policies and cheaper transfer paths.
 - Compare serverless and dedicated hosting. Find minimum viable capacity and the lowest cost meeting reliability requirements.
 - Rank actions by savings and effort. Explain trade-offs, preview combined savings and support reversible application.
