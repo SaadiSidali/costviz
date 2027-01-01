@@ -12,6 +12,7 @@ import {
   Settings2,
   SlidersHorizontal,
 } from "lucide-react";
+import { editGroup } from "../utils/canvas/selection";
 import { useWorkspace } from "../store/workspace-store";
 import { ServiceIcon } from "../components/services/ServiceIcon";
 import type { WorkspaceCommand } from "../components/workspace/CommandMenu";
@@ -71,6 +72,19 @@ export function workspaceCommands({
       id: "redo", label: "Redo edit", description: "Ctrl/Cmd + Shift + Z",
       keywords: "history forward", icon: <Redo2 size={19} />, run: useWorkspace.getState().redo,
     },
+    ...(["group", "select", "ungroup"] as const).map((action) => ({
+      id: "selection-" + action,
+      label: { group: "Group selected nodes", select: "Select whole group", ungroup: "Ungroup nodes" }[action],
+      description: "Ctrl/Cmd-click nodes, then run this command",
+      keywords: "selection move together",
+      icon: <Layers3 size={19} />,
+      run: () => {
+        const { project, setProject, setNotice } = useWorkspace.getState();
+        const nodes = editGroup(project.nodes, action);
+        if (nodes === project.nodes) setNotice("Select nodes with Ctrl/Cmd-click first.");
+        else setProject({ ...project, nodes }, action !== "select");
+      },
+    })),
     ...serviceIds.map((kind) => ({
       id: "service-" + kind,
       label: "Add " + services[kind].name,

@@ -66,6 +66,7 @@ export type StackNode = Node<
     kind: Kind;
     config: ServiceConfig;
     profile?: ServiceProfile;
+    group?: number;
     containers?: Container[];
     database?: DatabaseTopology;
     cost?: number;
@@ -482,12 +483,16 @@ export function parseProject(value: unknown): Project {
     }
     // Older PostgreSQL drafts carried an unused cluster node count; their bill always represented one host.
     if (n.data.kind === "postgres" && !n.data.profile) config.nodeCount = 1;
+    const group = n.data.group;
+    if (group !== undefined && (!Number.isSafeInteger(group) || group < 1))
+      throw Error("Invalid selection group.");
     return {
       ...makeNode(n.data.kind, { x: n.position.x, y: n.position.y }, n.id),
       data: {
         kind: n.data.kind,
         config,
         ...(profile ? { profile } : {}),
+        ...(group ? { group } : {}),
         ...(n.data.containers !== undefined ? { containers: parseContainers(n.data.containers) } : {}),
         ...(Object.hasOwn(n.data, "database")
           ? { database: parseDatabase(n.data.database) }

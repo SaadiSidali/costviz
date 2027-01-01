@@ -658,7 +658,7 @@ export default function App() {
                     x: event.clientX,
                     y: event.clientY,
                   });
-                else if (node.data.kind !== Service.users) configure(node.id);
+                else if (!event.ctrlKey && !event.metaKey && node.data.kind !== Service.users) configure(node.id);
               }}
               onPaneClick={(event) => {
                 setTraceId("");
@@ -673,6 +673,7 @@ export default function App() {
                 cursor.current = { x: event.clientX, y: event.clientY };
                 openCommands();
               }}
+              multiSelectionKeyCode={["Control", "Meta"]}
               nodesDraggable={!pendingService}
               nodesConnectable={!pendingService}
               fitView
