@@ -33,6 +33,7 @@ export function workspaceCommands({
   openComparison,
   openConnections,
   arrangeByProvider,
+  arrangeByFlow,
   fit,
 }: {
   view: View;
@@ -43,6 +44,7 @@ export function workspaceCommands({
   openComparison: () => void;
   openConnections: () => void;
   arrangeByProvider: () => void;
+  arrangeByFlow: () => void;
   fit: () => void;
 }): WorkspaceCommand[] {
   return [
@@ -54,6 +56,14 @@ export function workspaceCommands({
       keywords: "configuration visibility clutter boundaries replicas",
       icon: <Settings2 size={19} />,
       run: () => setPanel(Panel.view),
+    },
+    {
+      id: "arrange-flow",
+      label: "Arrange by request flow",
+      description: "Lay out downstream services in columns from left to right",
+      icon: <LayoutGrid size={19} />,
+      keywords: "automatic layout connections dependencies",
+      run: arrangeByFlow,
     },
     {
       id: "arrange-providers",

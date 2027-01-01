@@ -1,4 +1,24 @@
-import type { StackNode } from "../../models/model";
+import type { Project, StackNode } from "../../models/model";
+
+export function arrangeByFlow({ nodes, edges }: Project) {
+  const queue = nodes.filter((n) => !edges.some((e) => e.target === n.id)).map((n) => n.id);
+  const depth = new Map(queue.map((id) => [id, 0]));
+  for (const id of queue) {
+    for (const edge of edges) {
+      if (edge.source !== id || depth.has(edge.target)) continue;
+      depth.set(edge.target, depth.get(id)! + 1);
+      queue.push(edge.target);
+    }
+  }
+  const orphan = Math.max(0, ...depth.values()) + 1;
+  const rows = new Map<number, number>();
+  return nodes.map((node) => {
+    const column = depth.get(node.id) ?? orphan;
+    const row = rows.get(column) ?? 0;
+    rows.set(column, row + 1);
+    return { ...node, position: { x: 40 + column * 340, y: 40 + row * 230 } };
+  });
+}
 
 export function replicaPrimary(node: StackNode, nodes: StackNode[]) {
   const relationship = node.data.database;

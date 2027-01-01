@@ -66,6 +66,7 @@ import {
 } from "../../models/model";
 import { saveAndReload, useWorkspace } from "../../store/workspace-store";
 import {
+  arrangeByFlow,
   avoidServiceOverlaps,
   replicaPrimary,
 } from "../../utils/canvas/canvas-layout";
@@ -1083,6 +1084,7 @@ export default function App() {
             openComparison,
             openConnections,
             arrangeByProvider,
+            arrangeByFlow: () => applyLayout({ ...project, nodes: arrangeByFlow(project) }),
             fit: () => setFitVersion((v) => v + 1),
           })}
           onClose={() => setCommandOpen(false)}
