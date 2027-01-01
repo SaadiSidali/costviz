@@ -6,7 +6,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 | Phase | Focus | Deliverables |
 | --- | --- | --- |
-| 1 | Financial planning | Monthly budgets, warnings, unit economics, growth charts and forecasts |
+| 1 | Financial planning | Monthly budgets, warnings, unit economics, growth charts, forecasts and SaaS profitability (complete) |
 | 2 | Self-hosting | Shared VPS, nested containers and resource allocation |
 | 3 | Optimization | Savings recommendations, rightsizing and break-even analysis |
 | 4 | Canvas productivity | Undo and redo, grouping, multi-select and automatic layout |
@@ -43,7 +43,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [ ] Multiple currencies, negotiated rates, credits, discounts, tax and VAT
 - [ ] Environment budgets and allocation by project, team and feature
 - [ ] Engineering, maintenance and migration costs
-- [ ] SaaS profitability and gross margin
+- [x] SaaS profitability and gross margin
 - [ ] Historical prices and actual vs. estimated spending
 
 ### 2. Intelligent optimization

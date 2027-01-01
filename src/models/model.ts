@@ -82,6 +82,8 @@ export type Workload = {
   uploads: number;
   cacheHit: number;
   uncertainty: number;
+  subscriptionPrice: number;
+  directCosts: number;
   transactions: number;
   customers: number;
   monthlyBudget: number;
@@ -553,7 +555,7 @@ export function parseProject(value: unknown): Project {
     const raw = p.workload[key as keyof typeof limits];
     const val =
       raw === undefined &&
-      (["transactions", "customers", "monthlyBudget"].includes(key) || Object.hasOwn(defaultLLMWorkload, key))
+      (["subscriptionPrice", "directCosts", "transactions", "customers", "monthlyBudget"].includes(key) || Object.hasOwn(defaultLLMWorkload, key))
         ? defaultWorkload[key as keyof typeof limits]
         : raw;
     if (

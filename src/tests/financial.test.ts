@@ -2,8 +2,13 @@ import { atUsers, forecast } from "../components/billing/Growth";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates } from "../models/model";
 import { expect, it } from "vitest";
-import { unitCost } from "../components/billing/UnitCosts";
+import { profitability, unitCost } from "../components/billing/UnitCosts";
 import { makeProject, parseProject } from "../models/model";
+
+it("shows gross losses and leaves margin undefined without revenue", () => {
+  expect(profitability(10, 5, 60)).toEqual({ revenue: 50, profit: -10, margin: -20 });
+  expect(profitability(0, 10, 20).margin).toBeNull();
+});
 
 it("keeps small unit costs visible and skips undefined ratios", () => {
   expect(unitCost(1, 100000)).toBe("$0.00001");
