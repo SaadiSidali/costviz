@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWorkspace } from "../../store/workspace-store";
-import { fullAt, scheduledRate, type Benchmark, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, replay, trafficAt } from "../../utils/canvas/simulation";
+import { userCapacity, fullAt, scheduledRate, type Benchmark, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, replay, trafficAt } from "../../utils/canvas/simulation";
 import { hoursPerMonth } from "../../config/values";
 import { estimate } from "../../models/model";
 import { money, number } from "../../utils/format";
@@ -217,6 +217,15 @@ export default function Simulation({ visible }: { visible: boolean }) {
                 onChange={retries => change({ retries })} />
               <p>Independent timeouts retry locally. Capacity limits total attempts. Only successful requests continue downstream.</p>
               {value !== undefined && <p>{number(attempts)} attempts/s · {number(served)} successful/s · {number(value - served)} unfinished/s</p>}
+            </details>
+            <details>
+              <summary>Database & active users</summary>
+              <NumberField label="Measured queries per second" value={bench.qps ?? 0} onChange={qps => change({ qps })} />
+              <NumberField label="Mean queries per attempt" value={bench.queries ?? 0} onChange={queries => change({ queries })} />
+              {value !== undefined && !!bench.queries && <p>Required queries/s · {number(attempts * bench.queries)}</p>}
+              <NumberField label="Requests/s per active user at this service" value={bench.perUser ?? 0} onChange={perUser => change({ perUser })} />
+              <p>Enter per-user traffic before retries. The estimate uses this service’s tightest limit and the retry policy.</p>
+              {userCapacity(bench) !== null && <p>Active user capacity · {number(userCapacity(bench)!)}</p>}
             </details>
             <details>
               <summary>CPU & working memory</summary>

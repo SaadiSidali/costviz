@@ -77,7 +77,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 - [x] Show required Mbps and IOPS from average request size and disk operations. Apply measured network and disk limits alongside request and connection capacity.
 - [x] Estimate average CPU and working memory demand and cap throughput using measured CPU time, service duration and memory per attempt.
-- Estimate user limits and database throughput.
+- [x] Limit database demand by measured query throughput and show active user capacity per service, including retry overhead.
 - Simulate autoscaling and cold starts.
 - [x] Flag bottlenecks, remaining capacity and predicted storage exhaustion in the simulator.
 - Use editable benchmarks and uncertainty ranges. Hardware specifications alone cannot establish throughput.

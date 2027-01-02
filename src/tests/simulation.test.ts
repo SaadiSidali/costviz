@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { defaultProfile } from "../config/catalog";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates, makeProject } from "../models/model";
-import { fullAt, replay, scheduledRate, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
+import { userCapacity, fullAt, replay, scheduledRate, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
 
 it("imports ordered hourly CSV readings and rejects gaps, invalid rates and extra weeks", () => {
   expect(parseTrafficCsv("\uFEFFhour,rps\r\n0,0\r\n1,25.5\n")).toEqual([0,25.5]);
@@ -151,6 +151,14 @@ it("derives CPU and memory limits only from paired measurements", () => {
   const a = { ...cpu, ...memory, latency: 400 };
   expect(throughput(a)).toBe(20);
   expect(simulate(project, 100, { a }).load.get("c")).toBe(70);
+});
+
+it("caps database demand and accounts for retries in user capacity", () => {
+  const db = { qps: 120, queries: 4, perUser: 0.5 };
+  expect(userCapacity({ perUser: 1 })).toBeNull();
+  expect(userCapacity(db)).toBe(60);
+  expect(userCapacity({ ...db, timeoutPercent: 50, retries: 1 })).toBe(40);
+  expect(simulate(project, 100, { a: db }).load.get("c")).toBe(80);
 });
 
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {

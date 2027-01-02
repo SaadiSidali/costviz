@@ -74,6 +74,7 @@ export function criticalPaths(project: Project) {
 }
 
 export type Benchmark = {
+  qps?: number; queries?: number; perUser?: number;
   cores?: number; cpuMs?: number; memoryMiB?: number; requestMiB?: number;
   transit?: number;
   diskGB?: number; usedGB?: number; growthGB?: number;
@@ -84,25 +85,35 @@ export type Benchmark = {
 };
 
 export function throughput({ capacity = 0, latency = 0, concurrency = 0,
-  cores = 0, cpuMs = 0, memoryMiB = 0, requestMiB = 0,
+  qps = 0, queries = 0, cores = 0, cpuMs = 0, memoryMiB = 0, requestMiB = 0,
   mbps = 0, kb = 0, iops = 0, operations = 0 }: Benchmark) {
   const cpu = cores && cpuMs ? cores * 1000 / cpuMs : 0;
   const memory = requestMiB && latency ? memoryMiB * 1000 / (requestMiB * latency) : 0;
   const pool = latency && concurrency ? concurrency * 1000 / latency : 0;
   const bandwidth = mbps && kb ? mbps * 1000 / (8 * kb) : 0;
   const disk = iops && operations ? iops / operations : 0;
-  const limits = [capacity, pool, bandwidth, disk, cpu, memory].filter(value => value > 0);
+  const database = queries ? qps / queries : 0;
+  const limits = [capacity, pool, bandwidth, disk, cpu, memory, database].filter(value => value > 0);
   return limits.length ? Math.min(...limits) : 0;
 }
 
-export function retryLoad(incoming: number, bench: Benchmark) {
+function attemptMultiplier(bench: Benchmark) {
   const failure = (bench.timeoutPercent ?? 0) / 100;
   let multiplier = 1;
   for (let i = 0; i < (bench.retries ?? 0); i++) multiplier = 1 + failure * multiplier;
-  const attempts = incoming * multiplier;
+  return multiplier;
+}
+
+export function userCapacity(bench: Benchmark) {
+  const capacity = throughput(bench);
+  return capacity && bench.perUser ? Math.floor(capacity / (bench.perUser * attemptMultiplier(bench))) : null;
+}
+
+export function retryLoad(incoming: number, bench: Benchmark) {
+  const attempts = incoming * attemptMultiplier(bench);
   const limit = throughput(bench);
   const processed = limit > 0 ? Math.min(attempts, limit) : attempts;
-  const served = Math.min(incoming, processed * (1 - failure));
+  const served = Math.min(incoming, processed * (1 - (bench.timeoutPercent ?? 0) / 100));
   return { attempts, served };
 }
 
