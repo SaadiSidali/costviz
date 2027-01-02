@@ -1,3 +1,4 @@
+import { allocate } from "../components/billing/Allocation";
 import { billVariance, captureUnits } from "../components/comparison/Comparison";
 import { monthlyQuote } from "../components/billing/Quotation";
 import { ownership } from "../components/billing/Ownership";
@@ -10,6 +11,20 @@ import { estimate, parseRates } from "../models/model";
 import { expect, it } from "vitest";
 import { profitability, unitCost } from "../components/billing/UnitCosts";
 import { makeProject, parseProject, parseComparisons } from "../models/model";
+
+it("reconciles service allocations and validates saved budgets", () => {
+  const project = makeProject("aws");
+  project.nodes[1].data.allocation = { Team: "Edge", Environment: "Production" };
+  project.environmentBudgets = { Production: 100 };
+  const restored = parseProject(project);
+  const result = estimate(restored, parseRates(rates));
+  const teams = allocate(restored, result, "Team");
+  expect(teams.has("Edge")).toBe(true);
+  expect(teams.has("")).toBe(true);
+  expect([...teams.values()].reduce((a,b) => a+b, 0)).toBeCloseTo(result.total);
+  expect(restored.environmentBudgets).toEqual(project.environmentBudgets);
+  expect(() => parseProject({ ...project, environmentBudgets: { Production: -1 } })).toThrow();
+});
 
 it("keeps per-service price history independent of later changes and drops invalid rates", () => {
   const project = makeProject("aws");

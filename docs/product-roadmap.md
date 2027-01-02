@@ -42,7 +42,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [ ] Cheapest configurations
 - [ ] Reserved instances, savings plans and spot pricing
 - [x] Model monthly quotes in ten currencies using supplied exchange rates, negotiated percentage discounts, credits and tax or VAT.
-- [ ] Environment budgets and allocation by project, team and feature
+- [x] Allocate monthly charges by environment, project, team or feature, including unassigned costs. Save per-environment budgets and show overruns.
 - [x] Include engineering rates, one-time migration hours and monthly maintenance on both sides in Compare stacks.
 - [x] SaaS profitability and gross margin
 - [x] Record historical monthly estimates for new comparison snapshots and reprice the original workload against current rates.

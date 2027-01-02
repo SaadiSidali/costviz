@@ -61,12 +61,16 @@ export type ServiceConfig = {
   aiSearchPrice: number;
   aiOverheadPercent: number;
 };
+export const allocationKeys = ["Environment", "Project", "Team", "Feature"] as const;
+export type AllocationKey = typeof allocationKeys[number];
+
 export type StackNode = Node<
   {
     kind: Kind;
     config: ServiceConfig;
     profile?: ServiceProfile;
     group?: number;
+    allocation?: Partial<Record<AllocationKey, string>>;
     containers?: Container[];
     database?: DatabaseTopology;
     cost?: number;
@@ -103,6 +107,7 @@ export type Project = {
   nodes: StackNode[];
   edges: Edge[];
   workload: Workload;
+  environmentBudgets?: Record<string, number>;
 };
 export type Rates = {
   checkedAt: string;
@@ -504,6 +509,11 @@ export function parseProject(value: unknown): Project {
     }
     // Older PostgreSQL drafts carried an unused cluster node count; their bill always represented one host.
     if (n.data.kind === "postgres" && !n.data.profile) config.nodeCount = 1;
+    const allocation = n.data.allocation;
+    if (allocation !== undefined && (!allocation || typeof allocation !== "object" || Array.isArray(allocation) ||
+      Object.entries(allocation).some(([key, label]) => !allocationKeys.some(k => k === key) ||
+        typeof label !== "string" || label.length > 60 || label.trim() !== label)))
+      throw Error("Invalid cost allocation.");
     const group = n.data.group;
     if (group !== undefined && (!Number.isSafeInteger(group) || group < 1))
       throw Error("Invalid selection group.");
@@ -514,6 +524,7 @@ export function parseProject(value: unknown): Project {
         config,
         ...(profile ? { profile } : {}),
         ...(group ? { group } : {}),
+        ...(allocation ? { allocation: { ...allocation } } : {}),
         ...(n.data.containers !== undefined ? { containers: parseContainers(n.data.containers) } : {}),
         ...(Object.hasOwn(n.data, "database")
           ? { database: parseDatabase(n.data.database) }
@@ -620,7 +631,12 @@ export function parseProject(value: unknown): Project {
         : {}),
     };
   });
-  return { version: 1, name: p.name, nodes, edges, workload };
+  const budgets = p.environmentBudgets;
+  if (budgets !== undefined && (!budgets || typeof budgets !== "object" || Array.isArray(budgets) ||
+      Object.keys(budgets).length > ProjectLimits.nodes || Object.entries(budgets).some(([key, value]) =>
+        !key || key.length > 60 || key.trim() !== key || !Number.isFinite(value) || value < 0 || value > limits.monthlyBudget[1])))
+    throw Error("Invalid environment budget.");
+  return { version: 1, name: p.name, nodes, edges, workload, ...(budgets ? { environmentBudgets: { ...budgets } } : {}) };
 }
 
 function parseDatabase(value: unknown): DatabaseTopology {
