@@ -13,6 +13,7 @@ import { nodeLabel } from "../../utils/pricing/billing";
 import { ServiceIcon } from "../services/ServiceIcon";
 import { limits } from "../../config/defaults";
 import { NumberField, ToggleField } from "../shared/SettingsField";
+import PurchaseOptions from "./PurchaseOptions";
 import Allocation from "./Allocation";
 import Quotation from "./Quotation";
 import Ownership from "./Ownership";
@@ -111,6 +112,7 @@ export default function CostPanel({
       {result && <UnitCosts result={result} />}
       {result && <Allocation project={project} result={result} />}
       {result && rates && <Quotation project={project} result={result} rates={rates} />}
+      {result && <PurchaseOptions result={result} />}
       {result && <Ownership cloud={result.total} />}
       <div className="cost-bar" aria-label="Cost by category">
         {costCategories

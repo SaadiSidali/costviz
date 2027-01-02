@@ -1,3 +1,4 @@
+import { purchaseCost } from "../components/billing/PurchaseOptions";
 import { allocate } from "../components/billing/Allocation";
 import { cheapestSwaps, billVariance, captureUnits } from "../components/comparison/Comparison";
 import { monthlyQuote } from "../components/billing/Quotation";
@@ -11,6 +12,13 @@ import { estimate, parseRates } from "../models/model";
 import { expect, it } from "vitest";
 import { profitability, unitCost } from "../components/billing/UnitCosts";
 import { makeProject, parseProject, parseComparisons } from "../models/model";
+
+it("limits purchase discounts to eligible spend and charges unused commitments", () => {
+  expect(purchaseCost(150, 100, 100, "reserved", 600, 12, 0, 0)).toBe(100);
+  expect(purchaseCost(150, 100, 50, "savings", 0, 12, 0.1, 0)).toBe(123);
+  expect(purchaseCost(150, 100, 50, "spot", 0, 12, 0, 20)).toBe(110);
+  expect(purchaseCost(150, 100, 50, "spot", 0, 12, 0, 100)).toBe(150);
+});
 
 it("ranks only priced, complete swaps matching the selected service", () => {
   const entry = { project: makeProject("edge"), sourceId: "bucket", description: "", id: "one", total: 1 };

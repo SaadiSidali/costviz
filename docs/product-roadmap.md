@@ -41,7 +41,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Architecture break-even intervals and one-time migration payback in Compare stacks
 - [x] Preview the three lowest-priced complete single-service replacements matching service and hosting filters, ranked by whole-stack monthly cost.
 - [ ] Optimize combinations under capacity and reliability constraints.
-- [ ] Reserved instances, savings plans and spot pricing
+- [x] Preview reserved compute, savings commitments and spot fallback using user-supplied eligibility, discounts and contract terms. Assumes steady usage.
 - [x] Model monthly quotes in ten currencies using supplied exchange rates, negotiated percentage discounts, credits and tax or VAT.
 - [x] Allocate monthly charges by environment, project, team or feature, including unassigned costs. Save per-environment budgets and show overruns.
 - [x] Include engineering rates, one-time migration hours and monthly maintenance on both sides in Compare stacks.
