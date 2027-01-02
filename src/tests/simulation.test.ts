@@ -2,7 +2,14 @@ import { expect, it } from "vitest";
 import { defaultProfile } from "../config/catalog";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates, makeProject } from "../models/model";
-import { criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
+import { parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
+
+it("imports ordered hourly CSV readings and rejects gaps, invalid rates and extra weeks", () => {
+  expect(parseTrafficCsv("\uFEFFhour,rps\r\n0,0\r\n1,25.5\n")).toEqual([0,25.5]);
+  for (const input of ["", "0,-1", "1,1", "0,NaN", "0,1000000001", "0,1\n0,2",
+    Array.from({ length: 169 }, (_, i) => i + ",1").join("\n")])
+    expect(() => parseTrafficCsv("hour,rps\n" + input)).toThrow();
+});
 
 it("separates regions and groups equivalent zone names without the audience", () => {
   const p = makeProject("aws");

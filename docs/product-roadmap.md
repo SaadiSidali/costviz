@@ -64,7 +64,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 - [x] Play, pause, rewind and scrub a week of hourly traffic with daily peaks, weekend dips, launch spikes or gradual growth at three playback speeds.
 - [x] Simulate exponential viral growth with a configurable doubling time and peak requests per second.
-- Model concurrency. Import actual metrics.
+- [x] Replay 1–168 consecutive hourly request rates from a local hour,rps CSV and project costs at the selected hour.
+- Model concurrency.
 - Propagate requests downstream with read/write ratios, cache hits, queues, connection pools, bandwidth, retries, timeouts and scheduled jobs.
 - [x] Live monthly cost at the selected hour’s sustained API request rate, with other workload inputs held constant.
 - Trace users through CDN, load balancer, API replicas, cache and database.

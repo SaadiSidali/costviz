@@ -2,6 +2,18 @@ import { profileOf } from "../../config/catalog";
 import { canonicalZone } from "../locations";
 import type { Project } from "../../models/model";
 
+export function parseTrafficCsv(text: string) {
+  const [header, ...rows] = text.trim().split(/\r?\n/);
+  if (header.trim().toLowerCase() !== "hour,rps" || !rows.length || rows.length > 168)
+    throw Error("Expected hour,rps and 1–168 hourly readings.");
+  return rows.map((row, i) => {
+    const match = /^(\d+),(\d+(?:\.\d+)?)$/.exec(row.trim());
+    if (!match || Number(match[1]) !== i || Number(match[2]) > 1e9)
+      throw Error("Check CSV line " + (i + 2) + ". Expected hour " + i + " and 0–1 billion requests/s.");
+    return Number(match[2]);
+  });
+}
+
 export function trafficAt(base: number, pattern: string, hour: number, doublingHours = 24, ceiling = 1e9) {
   const time = hour % 24;
   const daily = time < 7 ? 0.25 : time < 18 ? 1 : time < 22 ? 1.5 : 0.5;

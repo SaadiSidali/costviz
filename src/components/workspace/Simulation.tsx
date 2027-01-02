@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWorkspace } from "../../store/workspace-store";
-import { criticalPaths, outageGroups, simulate, trafficAt } from "../../utils/canvas/simulation";
+import { parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../../utils/canvas/simulation";
 import { hoursPerMonth } from "../../config/values";
 import { estimate } from "../../models/model";
 import { money, number } from "../../utils/format";
@@ -19,25 +19,52 @@ export default function Simulation({ visible }: { visible: boolean }) {
   const [hour, setHour] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
-  const requests = trafficAt(base, pattern, hour, doubling, ceiling);
+  const [samples, setSamples] = useState<number[]>([]);
+  const [reading, setReading] = useState(false);
+  const [error, setError] = useState("");
+  const last = pattern === "measured" ? samples.length - 1 : 167;
+  const requests = pattern === "measured" ? samples[hour] : trafficAt(base, pattern, hour, doubling, ceiling);
   const projection = useMemo(() => visible && rates
     ? estimate(project, rates, 1, Math.round(requests * hoursPerMonth * 3600))
     : null, [visible, project, rates, requests]);
   useEffect(() => {
-    if (!visible || hour >= 167) setPlaying(false);
-    if (!visible || !playing || hour >= 167) return;
+    if (!visible || hour >= last) setPlaying(false);
+    if (!visible || !playing || hour >= last) return;
     const timer = window.setTimeout(() => setHour(hour + 1), 1000 / speed);
     return () => window.clearTimeout(timer);
-  }, [hour, playing, speed, visible]);
+  }, [hour, last, playing, speed, visible]);
   const [limits, setLimits] = useState<Record<string, number>>({});
   const [offline, setOffline] = useState(new Set<string>());
   const baseline = simulate(project, requests, limits);
   const load = offline.size ? simulate(project, requests, limits, offline) : baseline;
   return (
     <div className="cost-plan">
-      <NumberField label="Base requests per second" value={base} onChange={setBase} />
+      <details>
+        <summary>Import hourly traffic CSV</summary>
+        <p>Use hour,rps as the header. Add up to 168 rows starting at Monday midnight, such as 0,50 then 1,72.5 on the next line. Read locally for this session.</p>
+        <input type="file" aria-label="Hourly request rates" accept=".csv" disabled={reading}
+          style={{ maxWidth: "100%" }} onChange={async event => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (!file) return;
+            setReading(true);
+            setError("");
+            try {
+              if (file.size > 65536) throw Error("Choose a CSV up to 64 KB.");
+              const next = parseTrafficCsv(await file.text());
+              setSamples(next);
+              setHour(0);
+              setPlaying(false);
+              setPattern("measured");
+            } catch (err) { setError(err instanceof Error ? err.message : "Could not read CSV."); }
+            finally { setReading(false); }
+          }} />
+        {error && <p role="alert">{error}</p>}
+      </details>
+      {pattern !== "measured" && <NumberField label="Base requests per second" value={base} onChange={setBase} />}
       <SelectField label="Weekly traffic scenario" value={pattern}
         options={[
+          ...(samples.length ? [{ value: "measured", label: "Imported CSV · " + samples.length + " hours" }] : []),
           { value: "steady", label: "Steady traffic" },
           { value: "daily", label: "Evening peak · 1.5×" },
           { value: "weekly", label: "Daily peaks · half on weekends" },
@@ -55,10 +82,10 @@ export default function Simulation({ visible }: { visible: boolean }) {
         <p><strong>{money(projection.total)} / month</strong> if this hour’s incoming API rate held for {hoursPerMonth} hours.
           Other usage stays fixed. Outages and capacity limits affect routing only.</p>
       )}
-      <input type="range" aria-label="Hour of simulated week" min={0} max={167} value={hour}
+      <input type="range" aria-label="Hour of simulated week" min={0} max={last} value={hour} disabled={!last}
         style={{ width: "100%" }} onChange={(e) => setHour(Number(e.target.value))} />
-      <button className="button secondary" onClick={() => {
-        if (hour === 167) setHour(0);
+      <button className="button secondary" disabled={!last} onClick={() => {
+        if (hour === last) setHour(0);
         setPlaying(!playing);
       }}>{playing ? "Pause" : "Play"}</button>{" "}
       <button className="button secondary" onClick={() => { setHour(0); setPlaying(false); }}>Rewind</button>
