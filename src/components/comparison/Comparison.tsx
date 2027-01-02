@@ -57,7 +57,7 @@ import ManagementBadge from "../services/ManagementBadge";
 import { ServiceIcon } from "../services/ServiceIcon";
 import FeatureBoundary from "../shared/FeatureBoundary";
 import RichSelect from "../shared/RichSelect";
-import { SelectField, ToggleField } from "../shared/SettingsField";
+import { NumberField, SelectField, ToggleField } from "../shared/SettingsField";
 
 const AITaskComparison = lazy(() => import("./AITaskComparison"));
 function restoreComparisons() {
@@ -109,6 +109,16 @@ export function captureUnits(project: Project, rates: Rates) {
   return Object.fromEntries(project.nodes.filter(n => n.id !== "users").map(node => [
     node.id, unitRates(node, rates, aiPromptTokens(node, project.workload)),
   ]));
+}
+
+function InvoiceAmount({ actual, save }: { actual?: number; save: (amount?: number) => void }) {
+  const [amount, setAmount] = useState(actual ?? 0);
+  return <form onSubmit={event => { event.preventDefault(); save(amount); }}>
+    <NumberField label="Actual monthly bill (USD)" value={amount} step={0.01} onChange={setAmount} />
+    <button className="button secondary">Save bill</button>
+    {actual !== undefined && <button className="button secondary" type="button"
+      onClick={() => { setAmount(0); save(undefined); }}>Clear bill</button>}
+  </form>;
 }
 
 export function billVariance(monthly: number, actual: number) {
@@ -954,20 +964,10 @@ function ComparisonBody({
                         </div>;
                       })}
                     </details>}
-                    <form onSubmit={event => {
-                      event.preventDefault();
-                      const value = new FormData(event.currentTarget).get("actual");
-                      const actual = value === "" ? undefined : Number(value);
-                      if (actual !== undefined && (!Number.isFinite(actual) || actual < 0)) return;
+                    <InvoiceAmount actual={quote.actual} save={actual => {
                       if (updateSnapshots(snapshots.map(s => s.id === id ? { ...s, quote: { ...quote, actual } } : s)))
                         setNotice(actual === undefined ? "Invoice amount cleared." : "Invoice amount saved locally.");
-                    }}>
-                      <label>Actual monthly bill (USD)
-                        <input className="form-control" type="number" name="actual" min={0} step={0.01}
-                          placeholder="Clear to remove" defaultValue={quote.actual} />
-                      </label>
-                      <button className="button secondary">Save bill</button>
-                    </form>
+                    }} />
                     {quote.actual !== undefined && <p role="status">
                       Actual {money(quote.actual)} · {billVariance(quote.monthly, quote.actual)}
                     </p>}
