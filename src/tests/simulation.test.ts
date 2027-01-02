@@ -67,7 +67,7 @@ it("applies the tighter measured or concurrent limit before forwarding", () => {
   expect(throughput(pool)).toBe(15);
   expect(throughput({ ...pool, capacity: 10 })).toBe(10);
   expect(throughput({ concurrency: 2 })).toBe(0);
-  expect(simulate(project, 100, { a: throughput(pool) }).load.get("c")).toBe(65);
+  expect(simulate(project, 100, { a: pool }).load.get("c")).toBe(65);
 });
 
 it("cuts one directed link without taking its destination offline", () => {
@@ -80,8 +80,19 @@ it("cuts one directed link without taking its destination offline", () => {
   expect(simulate(project, 100, {}).flows.get("2")).toBe(50);
 });
 
+it("serves only cacheable reads and preserves the write share across a merge", () => {
+  const { load, flows, reads, hits } = simulate(project, 100, {
+    a: { hitRate: 100 }, b: { capacity: 25, hitRate: 50 },
+  }, undefined, undefined, 80);
+  expect(hits.get("a")).toBe(40);
+  expect(flows.get("2")).toBe(10);
+  expect(reads.get("c")).toBe(10);
+  expect(load.get("c")).toBe(25);
+  expect(simulate(project, 0, {}).reads.get("c")).toBe(0);
+});
+
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {
-  const { load } = simulate(project, 100, { a: 20 });
+  const { load } = simulate(project, 100, { a: { capacity: 20 } });
   expect(load.get("a")).toBe(50);
   expect(load.get("c")).toBe(70);
   expect(simulate(project, 100, {}).load.get("c")).toBe(100);

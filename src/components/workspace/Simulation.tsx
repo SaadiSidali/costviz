@@ -34,13 +34,14 @@ export default function Simulation({ visible }: { visible: boolean }) {
     return () => window.clearTimeout(timer);
   }, [hour, last, playing, speed, visible]);
   const [benchmarks, setBenchmarks] = useState<Record<string, Benchmark>>({});
-  const limits = Object.fromEntries(Object.entries(benchmarks).map(([id, bench]) => [id, throughput(bench)]));
+  const [readPercent, setReadPercent] = useState(100);
   const [offline, setOffline] = useState(new Set<string>());
   const [broken, setBroken] = useState(new Set<string>());
   const [traceOpen, setTraceOpen] = useState(false);
   const labels = new Map(project.nodes.map(n => [n.id, nodeLabel(n)]));
-  const baseline = simulate(project, requests, limits);
-  const { load, flows } = offline.size || broken.size ? simulate(project, requests, limits, offline, broken) : baseline;
+  const baseline = simulate(project, requests, benchmarks, undefined, undefined, readPercent);
+  const { load, flows, reads, hits } = offline.size || broken.size
+    ? simulate(project, requests, benchmarks, offline, broken, readPercent) : baseline;
   return (
     <div className="cost-plan">
       <details>
@@ -96,6 +97,8 @@ export default function Simulation({ visible }: { visible: boolean }) {
       <SelectField label="Playback speed" value={String(speed)}
         options={[1, 4, 12].map((n) => ({ value: String(n), label: n + " hours / second" }))}
         onChange={(v) => setSpeed(Number(v))} />
+      <NumberField label="Incoming reads (%)" max={100} value={readPercent} onChange={setReadPercent} />
+      <p>Writes bypass caches. Each service applies its capacity proportionally to reads and writes before serving cache hits locally.</p>
       <p>Traffic splits equally among next-hop services on shortest paths from the audience. Back edges and same-level links are ignored. Limits cap forwarded traffic. Zero means unlimited.</p>
       <p>Offline services are removed from routing. Remaining paths share the load, assuming automatic rerouting. Reachability alone cannot guarantee application availability.</p>
       {groups.size > 0 && <SelectField label="Add regional or zone outage" value=""
@@ -145,7 +148,8 @@ export default function Simulation({ visible }: { visible: boolean }) {
         const change = (patch: Benchmark) => setBenchmarks(prev => ({
           ...prev, [n.id]: { ...prev[n.id], ...patch },
         }));
-        const limit = limits[n.id] ?? 0;
+        const limit = throughput(bench);
+        const read = reads.get(n.id) ?? 0;
         return (
           <fieldset key={n.id} className="host-container">
             <legend>{nodeLabel(n)}</legend>
@@ -158,6 +162,9 @@ export default function Simulation({ visible }: { visible: boolean }) {
             <strong>{failed ? "Offline" : value === undefined
               ? before === undefined ? "No audience path" : "Lost audience path"
               : number(value) + " requests/s"}</strong>
+            {value !== undefined && <p>{number(read)} reads/s · {number(Math.max(0, value - read))} writes/s · {number(hits.get(n.id) ?? 0)} cache hits/s</p>}
+            <NumberField label="Read cache hit rate (%)" max={100} value={bench.hitRate ?? 0}
+              onChange={hitRate => change({ hitRate })} />
             {before !== undefined && before !== value && <p>Healthy baseline · {number(before)} requests/s</p>}
             {value !== undefined && limit > 0 && value > limit &&
               <p role="status">Bottleneck · {number(value - limit)} requests/s above capacity</p>}

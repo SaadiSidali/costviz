@@ -69,14 +69,17 @@ export function criticalPaths(project: Project) {
   return failures;
 }
 
-export type Benchmark = { capacity?: number; latency?: number; concurrency?: number };
+export type Benchmark = { hitRate?: number; capacity?: number; latency?: number; concurrency?: number };
 
 export function throughput({ capacity = 0, latency = 0, concurrency = 0 }: Benchmark) {
   const pool = latency && concurrency ? concurrency * 1000 / latency : 0;
   return capacity && pool ? Math.min(capacity, pool) : capacity || pool;
 }
 
-export function simulate(project: Project, requests: number, limits: Record<string, number>, offline = new Set<string>(), broken = new Set<string>()) {
+export function simulate(project: Project, requests: number, benchmarks: Record<string, Benchmark>,
+  offline = new Set<string>(), broken = new Set<string>(), readPercent = 100) {
+  const reads = new Map([["users", requests * readPercent / 100]]);
+  const hits = new Map<string, number>();
   const flows = new Map<string, number>();
   const depth = new Map([["users", 0]]);
   const queue = ["users"];
@@ -86,15 +89,22 @@ export function simulate(project: Project, requests: number, limits: Record<stri
     const targets = project.edges.filter((e) => e.source === id && !broken.has(e.id) && !offline.has(e.target) &&
       (!depth.has(e.target) || depth.get(e.target) === level));
     const incoming = load.get(id)!;
-    const served = limits[id] > 0 ? Math.min(incoming, limits[id]) : incoming;
+    const bench = benchmarks[id] ?? {};
+    const limit = throughput(bench);
+    const served = limit > 0 ? Math.min(incoming, limit) : incoming;
+    const servedReads = incoming ? Math.min(served, reads.get(id)! / incoming * served) : 0;
+    const cached = servedReads * ((bench.hitRate ?? 0) / 100);
+    hits.set(id, cached);
     for (const { target, id: edgeId } of targets) {
-      flows.set(edgeId, served / targets.length);
+      const forwarded = (served - cached) / targets.length;
+      flows.set(edgeId, forwarded);
+      reads.set(target, (reads.get(target) ?? 0) + (servedReads - cached) / targets.length);
       if (!depth.has(target)) {
         depth.set(target, level);
         queue.push(target);
       }
-      load.set(target, (load.get(target) ?? 0) + served / targets.length);
+      load.set(target, (load.get(target) ?? 0) + forwarded);
     }
   }
-  return { load, flows };
+  return { load, flows, reads, hits };
 }
