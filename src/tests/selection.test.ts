@@ -1,7 +1,7 @@
 import { it, expect } from "vitest";
 import { makeProject, parseProject } from "../models/model";
 import { arrangeByFlow } from "../utils/canvas/canvas-layout";
-import { copySelection, pasteSelection, editGroup, lineUp } from "../utils/canvas/selection";
+import { setDragLock, copySelection, pasteSelection, editGroup, lineUp } from "../utils/canvas/selection";
 
 it("spaces selected cards by measured size without moving unrelated cards", () => {
   const nodes = makeProject("aws").nodes.slice(0, 3);
@@ -32,6 +32,15 @@ it("duplicates internal connections and groups without mutating the original or 
   expect(next.nodes.filter(n => n.selected)).toHaveLength(2);
   expect(clip.nodes[0].id).toBe(p.nodes[1].id);
   expect(pasteSelection(next, clip, true).nodes).toHaveLength(7);
+});
+
+it("saves drag locks but leaves pasted copies movable", () => {
+  const p = makeProject("edge");
+  p.nodes[1].selected = true;
+  p.nodes = setDragLock(p.nodes, true, true);
+  expect(parseProject(p).nodes[1].data.dragLocked).toBe(true);
+  expect(pasteSelection(p, copySelection(p), true).nodes[3].data.dragLocked).toBeUndefined();
+  expect(parseProject({ ...p, nodes: setDragLock(p.nodes, false, true) }).nodes[1].data.dragLocked).toBeUndefined();
 });
 
 it("lays out downstream services even with a cycle", () => {

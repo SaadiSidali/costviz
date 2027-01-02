@@ -44,6 +44,7 @@ function ServiceNode({ id, data, selected }: NodeProps<StackNode>) {
         <ServiceIcon kind={data.kind} />
         <div>
           <span className="node-provider">
+            {data.dragLocked && "Pinned · "}
             {data.group && "G" + data.group + " · "}
             {data.kind === Service.users
               ? "Audience"

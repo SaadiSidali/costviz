@@ -70,6 +70,7 @@ export type StackNode = Node<
     config: ServiceConfig;
     profile?: ServiceProfile;
     group?: number;
+    dragLocked?: boolean;
     allocation?: Partial<Record<AllocationKey, string>>;
     containers?: Container[];
     database?: DatabaseTopology;
@@ -514,6 +515,8 @@ export function parseProject(value: unknown): Project {
       Object.entries(allocation).some(([key, label]) => !allocationKeys.some(k => k === key) ||
         typeof label !== "string" || label.length > 60 || label.trim() !== label)))
       throw Error("Invalid cost allocation.");
+    if (n.data.dragLocked !== undefined && typeof n.data.dragLocked !== "boolean")
+      throw Error("Invalid drag lock.");
     const group = n.data.group;
     if (group !== undefined && (!Number.isSafeInteger(group) || group < 1))
       throw Error("Invalid selection group.");
@@ -524,6 +527,7 @@ export function parseProject(value: unknown): Project {
         config,
         ...(profile ? { profile } : {}),
         ...(group ? { group } : {}),
+        ...(n.data.dragLocked ? { dragLocked: true } : {}),
         ...(allocation ? { allocation: { ...allocation } } : {}),
         ...(n.data.containers !== undefined ? { containers: parseContainers(n.data.containers) } : {}),
         ...(Object.hasOwn(n.data, "database")

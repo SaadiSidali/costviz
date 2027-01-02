@@ -270,8 +270,11 @@ export default function App() {
     const counts = new Map<string, number>();
     for (const primary of primaries.values())
       if (primary) counts.set(primary.id, (counts.get(primary.id) ?? 0) + 1);
+    const pinned = new Set(project.nodes.filter(n => n.data.dragLocked).map(n => primaries.get(n.id)?.id ?? n.id));
     return project.nodes.map((n) => ({
       ...n,
+      draggable: n.data.dragLocked || (viewSettings.stackReplicas && pinned.has(primaries.get(n.id)?.id ?? n.id))
+        ? false : undefined,
       data: {
         ...n.data,
         cost: items.get(n.id)?.total,

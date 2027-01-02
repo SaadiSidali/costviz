@@ -28,6 +28,7 @@ export function pasteSelection(project: Project, selection: Selection, stackRepl
   for (const n of nodes) {
     n.id = ids.get(n.id)!;
     n.selected = true;
+    delete n.data.dragLocked;
     n.position.x += n.position.x > 99500 ? -300 : 300;
     const db = n.data.database;
     if (db?.primaryId) db.primaryId = ids.get(db.primaryId)!;
@@ -52,6 +53,13 @@ export function pasteSelection(project: Project, selection: Selection, stackRepl
   };
   parseProject(next);
   return next;
+}
+
+export function setDragLock(nodes: StackNode[], locked: boolean, stackReplicas: boolean) {
+  const key = (n: StackNode) => stackReplicas ? replicaPrimary(n, nodes)?.id ?? n.id : n.id;
+  const roots = new Set(nodes.filter(n => n.selected).map(key));
+  if (!roots.size) return nodes;
+  return nodes.map(n => roots.has(key(n)) ? { ...n, data: { ...n.data, dragLocked: locked } } : n);
 }
 
 export function lineUp(nodes: StackNode[], axis: "x" | "y", stackReplicas: boolean) {

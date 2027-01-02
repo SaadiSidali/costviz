@@ -90,7 +90,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Toggle 24 px grid snapping for 2D dragging in View settings. Overlap prevention takes priority.
 - [x] Align and distribute selected cards in a row or column with equal gaps. Reject colliding layouts without changing the stack.
 - [x] Copy, paste and duplicate selected services and internal links with Ctrl/Cmd+C, V or D. The clipboard stays in this tab. Include required database writers and gateways.
-- Bulk edits and locks.
+- [x] Lock and unlock selected nodes against dragging, including stacked database families. Explicit layout commands still apply.
+- Bulk edits.
 - [x] Search existing services in Quick command by label, ID, provider or region and zoom to the matching node in 2D.
 - Colors, notes, headings, resizable and collapsible containers, nested diagrams, reusable groups, linked canvases, layers, cost minimap and presentation mode.
 - Editable paths and bends, dense routing, merged parallel links, ports, HTTP, gRPC, TCP, WebSocket, messaging, payloads, transfer costs, end-to-end traces and synchronous vs. asynchronous links.

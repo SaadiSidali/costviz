@@ -13,7 +13,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { nodeLabel } from "../utils/pricing/billing";
-import { editGroup, lineUp } from "../utils/canvas/selection";
+import { editGroup, lineUp, setDragLock } from "../utils/canvas/selection";
 import { useWorkspace } from "../store/workspace-store";
 import { ServiceIcon } from "../components/services/ServiceIcon";
 import type { WorkspaceCommand } from "../components/workspace/CommandMenu";
@@ -96,6 +96,20 @@ export function workspaceCommands({
       description: "Ctrl/Cmd + " + { copy: "C", paste: "V", duplicate: "D" }[action] + " · Services and internal links in this tab",
       icon: <Layers3 size={19} />,
       run: () => selectionAction(action),
+    })),
+    ...[true, false].map(locked => ({
+      id: locked ? "pin" : "unpin",
+      label: locked ? "Lock selection against dragging" : "Unlock selection for dragging",
+      description: "Applies to stacked families. Layout commands still move nodes.",
+      keywords: "pin unpin drag position",
+      icon: <Layers3 size={19} />,
+      run: () => {
+        const { project, setProject, setNotice, readOnly } = useWorkspace.getState();
+        if (readOnly) return setNotice("This project is read-only.");
+        const nodes = setDragLock(project.nodes, locked, stackReplicas);
+        if (nodes === project.nodes) return setNotice("Select nodes first.");
+        setProject({ ...project, nodes });
+      },
     })),
     ...(["x", "y"] as const).map(axis => ({
       id: "align-" + axis,
