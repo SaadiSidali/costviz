@@ -208,7 +208,7 @@ export default function Simulation({ visible }: { visible: boolean }) {
               <summary>Scaling budget</summary>
               <NumberField label="USD per replica-hour" value={bench.replicaRate ?? 0}
                 onChange={replicaRate => change({ replicaRate })} />
-              <NumberField label="Hourly service budget (USD, 0 disables)" value={bench.hourlyBudget ?? 0}
+              <NumberField label="Hourly service budget (USD, 0 disables)" step={0.01} value={bench.hourlyBudget ?? 0}
                 onChange={hourlyBudget => change({ hourlyBudget })} />
               <p>Full-hour replica charge including startup. Excludes other services, traffic and discounts. Separate from the stack estimate.</p>
               {!!bench.replicaRate && <p role="status">

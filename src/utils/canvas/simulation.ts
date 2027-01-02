@@ -132,9 +132,9 @@ export function retryLoad(incoming: number, bench: Benchmark, warm = 1) {
 
 export function scalingExposure(bench: Benchmark, replicas: number) {
   const rate = bench.replicaRate ?? 0;
-  const current = rate * replicas;
-  const peak = rate * (bench.maxReplicas ?? 1);
-  const budget = bench.hourlyBudget ?? 0;
+  const current = Math.round(rate * replicas * 100) / 100;
+  const peak = Math.round(rate * (bench.maxReplicas ?? 1) * 100) / 100;
+  const budget = Math.round((bench.hourlyBudget ?? 0) * 100) / 100;
   return { current, peak, warning: !budget ? "" : current > budget ? "Current replicas exceed budget"
     : peak > budget ? "Replica ceiling exceeds budget" : "Within budget at maximum scale" };
 }

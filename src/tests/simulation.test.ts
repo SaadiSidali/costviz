@@ -180,6 +180,7 @@ it("replays scale-up, warm throughput, scale-down and repeat cold starts", () =>
 
 it("distinguishes current replica costs from budget exposure at maximum scale", () => {
   const bench = { maxReplicas: 5, replicaRate: 0.5, hourlyBudget: 1 };
+  expect(scalingExposure({ maxReplicas: 3, replicaRate: 0.1, hourlyBudget: 0.3 }, 3).warning).toContain("Within");
   expect(scalingExposure(bench, 2)).toEqual({ current: 1, peak: 2.5, warning: "Replica ceiling exceeds budget" });
   expect(scalingExposure(bench, 3).warning).toContain("Current");
   expect(scalingExposure({ ...bench, hourlyBudget: 0 }, 3).warning).toBe("");
