@@ -35,3 +35,24 @@ it("isolates accounts, validates stacks and rejects stale versions", async () =>
   const again = (await api("login", login)).data.token;
   expect((await api("read", { id }, again)).data.project).toEqual(project);
 }, 20000);
+
+it("enforces invitation permissions, wakes listeners and supports revocation", async () => {
+  const password = "local-test-only";
+  const owner = (await api("register", { name: "lead", password })).data.token;
+  const other = (await api("register", { name: "peer", password })).data.token;
+  const project = makeProject("edge");
+  const { id } = (await api("create", { project }, owner)).data;
+  const { token } = (await api("invite", { id, role: "viewer", password }, owner)).data;
+  expect((await api("join", { token, password: "wrong" }, other)).status).toBe(403);
+  expect((await api("join", { token, password }, other)).data.id).toBe(id);
+  expect((await api("save", { id, rev: 1, project }, other)).status).toBe(403);
+  expect((await api("member", { id, name: "peer", role: "editor" }, owner)).status).toBe(200);
+  const watch = api("wait", { id, role: "owner", rev: 1 }, owner);
+  expect((await api("save", { id, rev: 1, project }, other)).data.rev).toBe(2);
+  expect((await watch).data.refresh).toBe(true);
+  expect((await api("history", { id }, owner)).data[0].author).toBe("peer");
+  await api("revokeLinks", { id }, owner);
+  await api("member", { id, name: "peer", role: "remove" }, owner);
+  expect((await api("join", { token, password }, other)).status).toBe(403);
+  expect((await api("read", { id }, other)).status).toBe(403);
+}, 20000);
