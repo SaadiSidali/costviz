@@ -41,7 +41,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Architecture break-even intervals and one-time migration payback in Compare stacks
 - [ ] Cheapest configurations
 - [ ] Reserved instances, savings plans and spot pricing
-- [ ] Multiple currencies, negotiated rates, credits, discounts, tax and VAT
+- [x] Model monthly quotes in ten currencies using supplied exchange rates, negotiated percentage discounts, credits and tax or VAT.
 - [ ] Environment budgets and allocation by project, team and feature
 - [x] Include engineering rates, one-time migration hours and monthly maintenance on both sides in Compare stacks.
 - [x] SaaS profitability and gross margin

@@ -1,3 +1,4 @@
+import { monthlyQuote } from "../components/billing/Quotation";
 import { ownership } from "../components/billing/Ownership";
 import { priceReview } from "../utils/pricing/billing";
 import { defaultProfile } from "../config/catalog";
@@ -8,6 +9,12 @@ import { estimate, parseRates } from "../models/model";
 import { expect, it } from "vitest";
 import { profitability, unitCost } from "../components/billing/UnitCosts";
 import { makeProject, parseProject, parseComparisons } from "../models/model";
+
+it("caps credits and applies tax after discounts and credits", () => {
+  expect(monthlyQuote(100, 15, 5, 19)).toEqual({ reduction: 15, applied: 5, subtotal: 80, vat: 15.2, total: 95.2 });
+  expect(monthlyQuote(10, 50, 100, 10)).toMatchObject({ applied: 5, total: 0 });
+  expect(monthlyQuote(9.99, 10, 0, 5).total).toBe(9.44);
+});
 
 it("counts hardware once and uses cash savings for payback", () => {
   expect(ownership(110, 900, 30, 100, 0.1, 2.7)).toEqual({
