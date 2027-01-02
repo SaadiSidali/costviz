@@ -2,7 +2,8 @@ import { useState } from "react";
 import { limits } from "../../config/defaults";
 import type { Project, Rates } from "../../models/model";
 import { useWorkspace } from "../../store/workspace-store";
-import { editArchitecture, architectureOptions, matchArchitecture } from "../../utils/ai/architecture";
+import { downloadFile } from "../../utils/downloads";
+import { reviewArchitecture, editArchitecture, architectureOptions, matchArchitecture } from "../../utils/ai/architecture";
 import { money } from "../../utils/format";
 import { NumberField, TextField, ToggleField } from "../shared/SettingsField";
 
@@ -10,6 +11,7 @@ export default function ArchitectureAssistant({ rates, choose }: {
   rates: Rates; choose: (project: Project) => void;
 }) {
   const project = useWorkspace(s => s.project);
+  const [report, setReport] = useState<ReturnType<typeof reviewArchitecture> & { source: Project; rates: Rates }>();
   const [description, setDescription] = useState("");
   const [users, setUsers] = useState(1000);
   const [budget, setBudget] = useState(100);
@@ -33,6 +35,14 @@ export default function ArchitectureAssistant({ rates, choose }: {
   return (
     <details className="cost-plan">
       <summary>Architecture assistant</summary>
+      <button className="button secondary" onClick={() => {
+        setReport({ ...reviewArchitecture(project, rates), source: project, rates });
+      }}>Review current stack</button>
+      {report && report.source === project && report.rates === rates && <>
+        <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{report.text}</p>
+        <button className="button secondary" onClick={() => downloadFile("architecture.txt", report.text, "text/plain")}>Download review</button>
+        {report.candidate && <button className="button secondary" onClick={() => choose(report.candidate!.project)}>Preview replacement</button>}
+      </>}
       <form onSubmit={event => {
         event.preventDefault();
         try {

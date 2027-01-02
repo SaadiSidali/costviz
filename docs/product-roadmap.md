@@ -188,7 +188,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Match descriptions to starter designs using installed browser AI with keyword fallback. Compare costs, set user and budget assumptions, filter managed HA options and preview before loading.
 
 - [x] Preview constrained edits to the current stack using plain-language user counts, monthly budgets and flow layout. Confirm before publishing a replacement to a shared canvas.
-- Explain diagrams and charges, suggest assumptions, optimize, organize, review, plan migrations, tutor and generate documentation.
+- [x] Explain traffic paths and monthly charge components, check budgets, download a text review and preview a lower-cost replacement for the largest charge when comparable usage is available.
+- Add interactive tutoring and workload-specific assumption suggestions.
 
 ### 17. Templates
 

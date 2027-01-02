@@ -1,5 +1,8 @@
 import { architectureVariants, breakdownProblems, makeBreakdownProject } from "../../config/system-design-templates";
 import { planOf, profileOf } from "../../config/catalog";
+import { money } from "../format";
+import { nodeLabel } from "../pricing/billing";
+import { stackAlternatives } from "../pricing/stack-alternatives";
 import { arrangeByFlow } from "../canvas/canvas-layout";
 import { estimate, parseProject, type Project, type Rates } from "../../models/model";
 
@@ -15,6 +18,37 @@ export function editArchitecture(current: Project, description: string) {
     else throw Error("Try 10k users, set budget to $200, arrange by flow. Use whole user counts without thousands separators.");
   }
   return parseProject(project);
+}
+
+export function reviewArchitecture(project: Project, rates: Rates) {
+  const bill = estimate(project, rates);
+  const labels = new Map(project.nodes.map(n => [n.id, nodeLabel(n)]));
+  const { users, monthlyBudget, storageGB } = project.workload;
+  const lines = [
+    project.name + " · " + money(bill.total) + " per month",
+    users + " active users · " + storageGB + " GB stored · " + bill.egressGB.toFixed(2) + " GB egress",
+    monthlyBudget ? money(Math.abs(monthlyBudget - bill.total)) +
+      (bill.total > monthlyBudget ? " over budget" : " remaining") : "No monthly budget set",
+    "", "Traffic paths",
+    ...project.edges.map(e => labels.get(e.source) + " → " + labels.get(e.target)),
+    "", "Monthly charges, highest first",
+  ];
+  const fields = ["compute", "requests", "storage", "bandwidth", "ai"] as const;
+  for (const item of bill.items.sort((a,b) => b.total - a.total)) {
+    const parts = fields.filter(k => item[k]).map(k => k + " " + money(item[k]));
+    lines.push(labels.get(item.id) + " · " + money(item.total) + (item.planning ? " (planning estimate)" : ""),
+      parts.join(", "), item.detail);
+  }
+  const top = bill.items[0];
+  const candidate = top && stackAlternatives(project, rates, top.id)
+    .find(c => !c.incomplete && c.total !== undefined && c.total < bill.total);
+  lines.push("", "Checks before changing providers",
+    "Verify traffic in both directions, peak load and redundancy. A lower estimate does not establish equivalent capacity.");
+  if (candidate) lines.push("Compare " + labels.get(top.id) + " with " + candidate.label +
+    " · projected stack " + money(candidate.total!) + " per month.", candidate.description,
+    "Test a copy under peak load, verify data consistency, then shift traffic gradually. Keep the original available for rollback.");
+  else lines.push("No lower-priced complete alternative found for the largest charge.");
+  return { text: lines.join("\n"), candidate };
 }
 
 type BrowserModel = {

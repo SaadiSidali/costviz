@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { editArchitecture, architectureOptions, matchArchitecture } from "../utils/ai/architecture";
+import { reviewArchitecture, editArchitecture, architectureOptions, matchArchitecture } from "../utils/ai/architecture";
 import { makeProject, parseProject, parseRates } from "../models/model";
 import snapshot from "../../public/pricing.json";
 
@@ -11,6 +11,16 @@ it("previews bounded edits and rejects partial commands", () => {
   expect(current).toEqual(before);
   expect(() => editArchitecture(current, "5 users and delete everything")).toThrow();
   expect(() => editArchitecture(current, "5000k users")).toThrow();
+});
+
+it("documents routing, charges and the monthly budget", () => {
+  const current = makeProject("edge");
+  current.workload.monthlyBudget = 100;
+  const report = reviewArchitecture(current, parseRates(snapshot));
+  expect(report.text).toContain("→");
+  expect(report.text).toMatch(/remaining|over budget/);
+  expect(report.text).toContain("Monthly charges");
+  expect(report.candidate?.incomplete).not.toBe(true);
 });
 
 it("accepts only known designs from local AI and releases the model", async () => {
