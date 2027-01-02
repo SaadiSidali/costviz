@@ -115,7 +115,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Named containers inside each host with CPU, RAM and disk allocations, manual overhead reservations and overcommit warnings.
 - [ ] Distribute workloads automatically across hosts.
 - Compare Compose and Kubernetes, reverse proxies, shared databases and Redis, backup storage, maintenance and shared vs. dedicated hosts.
-- Model home and on-premises hardware, power, depreciation and break-even dates.
+- [x] Compare the whole stack with owned hardware, including power, upkeep, depreciation, lifetime savings and cash break-even month.
 
 ### 11. AI and LLM planning
 

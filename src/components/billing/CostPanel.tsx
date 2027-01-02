@@ -13,6 +13,7 @@ import { nodeLabel } from "../../utils/pricing/billing";
 import { ServiceIcon } from "../services/ServiceIcon";
 import { limits } from "../../config/defaults";
 import { NumberField, ToggleField } from "../shared/SettingsField";
+import Ownership from "./Ownership";
 import Growth from "./Growth";
 import UnitCosts from "./UnitCosts";
 import BillingPeriod from "./BillingPeriod";
@@ -106,6 +107,7 @@ export default function CostPanel({
       </div>
       {rates && <Growth project={project} rates={rates} />}
       {result && <UnitCosts result={result} />}
+      {result && <Ownership cloud={result.total} />}
       <div className="cost-bar" aria-label="Cost by category">
         {costCategories
           .filter((category) => category.value > 0)

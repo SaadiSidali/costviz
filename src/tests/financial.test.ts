@@ -1,3 +1,4 @@
+import { ownership } from "../components/billing/Ownership";
 import { priceReview } from "../utils/pricing/billing";
 import { defaultProfile } from "../config/catalog";
 import { crossover, migrationReturn } from "../components/comparison/BreakEven";
@@ -7,6 +8,13 @@ import { estimate, parseRates } from "../models/model";
 import { expect, it } from "vitest";
 import { profitability, unitCost } from "../components/billing/UnitCosts";
 import { makeProject, parseProject, parseComparisons } from "../models/model";
+
+it("counts hardware once and uses cash savings for payback", () => {
+  expect(ownership(110, 900, 30, 100, 0.1, 2.7)).toEqual({
+    kwh: 73, power: 7.3, depreciation: 30, monthly: 40, savings: 2100, payback: 9,
+  });
+  expect(ownership(10, 900, 30, 100, 0.1, 2.7).payback).toBeNull();
+});
 
 it("calculates migration payback in cents and avoids undefined returns", () => {
   expect(migrationReturn(2500, 10000, 12)).toEqual({ net: 200, payback: 4, roi: 200 });
