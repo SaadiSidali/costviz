@@ -16,6 +16,7 @@ import {
 import type { Estimate } from "../../models/model";
 import { useWorkspace } from "../../store/workspace-store";
 import { compact, dataSize, number } from "../../utils/format";
+import Recovery from "./Recovery";
 import Simulation from "./Simulation";
 import LLMUsage from "../ai/LLMUsage";
 
@@ -159,6 +160,7 @@ export default function UsagePanel({ result }: { result: Estimate | null }) {
         <summary>Simulate request traffic</summary>
         <Simulation visible={simulating} />
       </details>
+      <Recovery />
       <LLMUsage workload={w} onChange={changeUsage} />
     </section>
   );

@@ -168,6 +168,19 @@ export function replay(project: Project, incoming: (hour: number) => number, hou
   return simulate(project, incoming(hour), benchmarks, outages(hour), broken, readPercent, pending, warm);
 }
 
+export function outageImpact(healthy: ReturnType<typeof simulate>, current: ReturnType<typeof simulate>,
+  benchmarks: Record<string, Benchmark>) {
+  return [...healthy.load].flatMap(([id, before]) => {
+    if (id === "users") return [];
+    const lostPath = !current.load.has(id);
+    const redirected = Math.max(0, (current.load.get(id) ?? 0) - before);
+    const missing = Math.max(0, healthy.performance.get(id)!.served - (current.performance.get(id)?.served ?? 0));
+    if (!lostPath && !redirected && !missing) return [];
+    const perUser = benchmarks[id]?.perUser;
+    return [{ id, lostPath, redirected, missing, users: missing && perUser ? missing / perUser : null }];
+  });
+}
+
 export function simulate(project: Project, requests: number, benchmarks: Record<string, Benchmark>,
   offline = new Set<string>(), broken = new Set<string>(), readPercent = 100, previous?: Backlog, warm?: Map<string, number>) {
   const replicas = new Map<string, number>();

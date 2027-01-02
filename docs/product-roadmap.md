@@ -106,7 +106,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Cut or restore individual network links and recompute shortest surviving routes independently of service outages.
 - [x] Forecast disk exhaustion from occupied capacity and net growth. Reroute from the first full hour and compare with the healthy baseline.
 - [x] Trace minimum and maximum cumulative service and network times over active shortest audience paths. Excludes queue and retry delays.
-- Show affected users, dependencies and failover. Detect single points of failure and recommend redundancy.
+- [x] Show lost dependencies, extra failover traffic and per-service user equivalents from supplied request rates. Report single points of failure and suggest independent routes.
 - [x] Compare active-active and active-passive assumptions against recovery time and data-loss targets. Estimate annual availability, downtime exposure and incremental recovery costs.
 
 ### 8. Architecture review

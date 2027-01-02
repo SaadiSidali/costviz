@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import Recovery from "./Recovery";
 import { useWorkspace } from "../../store/workspace-store";
-import { scalingExposure, capacityRange, userCapacity, fullAt, scheduledRate, type Benchmark, retryLoad, parseTrafficCsv, criticalPaths, outageGroups, replay, trafficAt } from "../../utils/canvas/simulation";
+import { outageImpact, scalingExposure, capacityRange, userCapacity, fullAt, scheduledRate, type Benchmark, retryLoad, parseTrafficCsv, criticalPaths, outageGroups, replay, trafficAt } from "../../utils/canvas/simulation";
 import { hoursPerMonth } from "../../config/values";
 import { estimate } from "../../models/model";
 import { money, number } from "../../utils/format";
@@ -50,8 +49,10 @@ export default function Simulation({ visible }: { visible: boolean }) {
   const labels = new Map(project.nodes.map(n => [n.id, nodeLabel(n)]));
   const baseline = replay(project, incoming, hour, benchmarks, readPercent);
   const diskFailure = Object.values(benchmarks).some(b => fullAt(b) <= hour);
-  const { load, flows, reads, hits, pending, delays, performance } = offline.size || broken.size || diskFailure
+  const scenario = offline.size || broken.size || diskFailure
     ? replay(project, incoming, hour, benchmarks, readPercent, offline, broken, true) : baseline;
+  const { load, flows, reads, hits, pending, delays, performance } = scenario;
+  const impacts = scenario === baseline ? [] : outageImpact(baseline, scenario, benchmarks);
   return (
     <div className="cost-plan">
       <details>
@@ -118,7 +119,18 @@ export default function Simulation({ visible }: { visible: boolean }) {
       <p>Writes bypass caches. Each service applies its capacity proportionally to reads and writes before serving cache hits locally.</p>
       <p>Traffic splits equally among next-hop services on shortest paths from the audience. Back edges and same-level links are ignored. Limits cap forwarded traffic. Zero means unlimited.</p>
       <p>Offline services are removed from routing. Remaining paths share the load, assuming automatic rerouting. Reachability alone cannot guarantee application availability.</p>
-      <Recovery />
+      {scenario !== baseline && <details open>
+        <summary>Outage impact · {impacts.length} services changed</summary>
+        <p>Compared with healthy routing at the same hour. User equivalents divide lost successful requests/s by the supplied per-user rate. A user may depend on several services. Rerouting may restore service elsewhere.</p>
+        {impacts.map(({ id, lostPath, redirected, missing, users }) => <p key={id}>
+          <strong>{labels.get(id)}</strong>
+          {lostPath && " · No surviving path"}
+          {redirected > 0 && " · " + number(redirected) + " extra requests/s"}
+          {missing > 0 && " · " + number(missing) + " fewer successful requests/s"}
+          {users !== null && " · " + number(users) + " active user equivalents"}
+        </p>)}
+        {!impacts.length && <p>No loss of reachability or successful throughput detected.</p>}
+      </details>}
       {groups.size > 0 && <SelectField label="Add regional or zone outage" value=""
         options={[{ value: "", label: "Choose a location to take offline" },
           ...Array.from(groups, ([value, group]) => ({

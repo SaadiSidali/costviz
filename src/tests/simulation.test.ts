@@ -3,7 +3,7 @@ import { recovery } from "../components/workspace/Recovery";
 import { defaultProfile } from "../config/catalog";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates, makeProject } from "../models/model";
-import { scalingExposure, capacityRange, userCapacity, fullAt, replay, scheduledRate, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
+import { outageImpact, scalingExposure, capacityRange, userCapacity, fullAt, replay, scheduledRate, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
 
 it("imports ordered hourly CSV readings and rejects gaps, invalid rates and extra weeks", () => {
   expect(parseTrafficCsv("\uFEFFhour,rps\r\n0,0\r\n1,25.5\n")).toEqual([0,25.5]);
@@ -194,6 +194,16 @@ it("separates recovery objectives and annual downtime exposure", () => {
   });
   expect(recovery(plan, 0, 100, 20, 5)).toMatchObject({ availability: 100, annual: 600, meetsTime: false, meetsData: true });
   expect(recovery(plan, 1e6, 100, 20, 5).availability).toBe(0);
+});
+
+it("separates lost service demand from failover traffic without counting recovered dependencies", () => {
+  const bench = { a: { perUser: 2 } };
+  const healthy = simulate(project, 100, bench);
+  const failed = simulate(project, 100, bench, new Set(["a"]));
+  expect(outageImpact(healthy, failed, bench)).toEqual([
+    { id: "a", lostPath: true, redirected: 0, missing: 50, users: 25 },
+    { id: "b", lostPath: false, redirected: 50, missing: 0, users: null },
+  ]);
 });
 
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {
