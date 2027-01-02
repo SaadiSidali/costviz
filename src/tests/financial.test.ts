@@ -1,5 +1,5 @@
 import { purchaseCost } from "../components/billing/PurchaseOptions";
-import { allocate } from "../components/billing/Allocation";
+import { allocate, labelSelection } from "../components/billing/Allocation";
 import { cheapestSwaps, billVariance, captureUnits } from "../components/comparison/Comparison";
 import { monthlyQuote } from "../components/billing/Quotation";
 import { ownership } from "../components/billing/Ownership";
@@ -26,6 +26,18 @@ it("ranks only priced, complete swaps matching the selected service", () => {
     { ...entry, total: 3, incomplete: true }, { ...entry, total: undefined }];
   expect(cheapestSwaps(choices, "bucket", "all")).toEqual([entry]);
   expect(cheapestSwaps(choices, "all", "all")).toHaveLength(2);
+});
+
+it("changes one allocation dimension across selected services only", () => {
+  const project = makeProject("aws");
+  project.nodes.slice(0, 3).forEach(n => n.selected = true);
+  project.nodes[1].data.allocation = { Team: "Web" };
+  const updated = labelSelection(project, "Environment", " Production ");
+  expect(updated.nodes[0].data.allocation).toBeUndefined();
+  expect(updated.nodes[1].data.allocation).toEqual({ Team: "Web", Environment: "Production" });
+  expect(updated.nodes[2].data.allocation?.Environment).toBe("Production");
+  expect(updated.nodes[3].data.allocation).toBeUndefined();
+  expect(project.nodes[1].data.allocation).toEqual({ Team: "Web" });
 });
 
 it("reconciles service allocations and validates saved budgets", () => {
