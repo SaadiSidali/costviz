@@ -36,8 +36,11 @@ export default function Simulation({ visible }: { visible: boolean }) {
   const [benchmarks, setBenchmarks] = useState<Record<string, Benchmark>>({});
   const limits = Object.fromEntries(Object.entries(benchmarks).map(([id, bench]) => [id, throughput(bench)]));
   const [offline, setOffline] = useState(new Set<string>());
+  const [broken, setBroken] = useState(new Set<string>());
+  const [traceOpen, setTraceOpen] = useState(false);
+  const labels = new Map(project.nodes.map(n => [n.id, nodeLabel(n)]));
   const baseline = simulate(project, requests, limits);
-  const load = offline.size ? simulate(project, requests, limits, offline) : baseline;
+  const { load, flows } = offline.size || broken.size ? simulate(project, requests, limits, offline, broken) : baseline;
   return (
     <div className="cost-plan">
       <details>
@@ -113,10 +116,30 @@ export default function Simulation({ visible }: { visible: boolean }) {
             .filter((target) => failures.get(n.id)!.includes(target.id)).map(nodeLabel).join(", ")}</p>
         ))}
       </details>
+      <details onToggle={event => setTraceOpen(event.currentTarget.open)}>
+        <summary>Link traffic & outages · {broken.size} offline</summary>
+        <p>Each row shows requests per second along one directed link. Cutting a link recalculates the shortest remaining paths.</p>
+        {!!broken.size && <button className="button secondary" onClick={() => setBroken(new Set())}>Restore all links</button>}
+        {traceOpen && project.edges.map(edge => {
+          const rate = flows.get(edge.id);
+          const normal = baseline.flows.get(edge.id);
+          return <fieldset className="host-container" key={edge.id}>
+            <legend>{labels.get(edge.source)} → {labels.get(edge.target)}</legend>
+            <strong>{broken.has(edge.id) ? "Offline" : rate === undefined ? "Unused path" : number(rate) + " requests/s"}</strong>
+            {normal !== rate && <p>Healthy baseline · {number(normal ?? 0)} requests/s</p>}
+            <ToggleField label="Cut this link" checked={broken.has(edge.id)} onChange={down => {
+              const next = new Set(broken);
+              if (down) next.add(edge.id);
+              else next.delete(edge.id);
+              setBroken(next);
+            }} />
+          </fieldset>;
+        })}
+      </details>
       <p>This session-only scenario leaves the bill unchanged.</p>
       {project.nodes.filter((n) => n.id !== "users").map((n) => {
         const value = load.get(n.id);
-        const before = baseline.get(n.id);
+        const before = baseline.load.get(n.id);
         const failed = offline.has(n.id);
         const bench = benchmarks[n.id] ?? {};
         const change = (patch: Benchmark) => setBenchmarks(prev => ({

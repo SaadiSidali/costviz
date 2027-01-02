@@ -68,7 +68,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Estimate concurrent demand from mean service time. Apply the tighter of measured throughput and connection pool capacity and display spare requests/s.
 - Propagate requests downstream with read/write ratios, cache hits, queues, connection pools, bandwidth, retries, timeouts and scheduled jobs.
 - [x] Live monthly cost at the selected hour’s sustained API request rate, with other workload inputs held constant.
-- Trace users through CDN, load balancer, API replicas, cache and database.
+- [x] Trace directed per-link request rates through the stack with healthy baselines.
 
 ### 4. Performance and capacity
 
@@ -97,7 +97,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Take individual services offline, compare healthy traffic, flag lost paths and restore services in the request simulator.
 
 - [x] Add provider-specific regional or availability-zone outages to the current simulation.
-- Simulate network failures, latency, disk exhaustion and queue backlogs.
+- [x] Cut or restore individual network links and recompute shortest surviving routes independently of service outages.
+- Simulate latency, disk exhaustion and queue backlogs.
 - Show affected users, dependencies and failover. Detect single points of failure and recommend redundancy.
 - Estimate availability, downtime exposure and disaster recovery costs. Set recovery time and recovery point objectives. Compare active-active and active-passive designs.
 

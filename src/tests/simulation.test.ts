@@ -55,11 +55,11 @@ it("only reports lost paths when no independent route survives", () => {
 });
 
 it("redistributes traffic and distinguishes a lost path from zero demand", () => {
-  const oneDown = simulate(project, 100, {}, new Set(["a"]));
+  const { load: oneDown } = simulate(project, 100, {}, new Set(["a"]));
   expect(oneDown.get("b")).toBe(100);
   expect(oneDown.get("c")).toBe(100);
-  expect(simulate(project, 100, {}, new Set(["a", "b"])).has("c")).toBe(false);
-  expect(simulate(project, 0, {}).get("c")).toBe(0);
+  expect(simulate(project, 100, {}, new Set(["a", "b"])).load.has("c")).toBe(false);
+  expect(simulate(project, 0, {}).load.get("c")).toBe(0);
 });
 
 it("applies the tighter measured or concurrent limit before forwarding", () => {
@@ -67,12 +67,22 @@ it("applies the tighter measured or concurrent limit before forwarding", () => {
   expect(throughput(pool)).toBe(15);
   expect(throughput({ ...pool, capacity: 10 })).toBe(10);
   expect(throughput({ concurrency: 2 })).toBe(0);
-  expect(simulate(project, 100, { a: throughput(pool) }).get("c")).toBe(65);
+  expect(simulate(project, 100, { a: throughput(pool) }).load.get("c")).toBe(65);
+});
+
+it("cuts one directed link without taking its destination offline", () => {
+  const { flows, load } = simulate(project, 100, {}, new Set(), new Set(["2"]));
+  expect(flows.get("0")).toBe(50);
+  expect(flows.has("2")).toBe(false);
+  expect(flows.get("3")).toBe(50);
+  expect(load.get("c")).toBe(50);
+  expect(flows.has("4")).toBe(false);
+  expect(simulate(project, 100, {}).flows.get("2")).toBe(50);
 });
 
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {
-  const load = simulate(project, 100, { a: 20 });
+  const { load } = simulate(project, 100, { a: 20 });
   expect(load.get("a")).toBe(50);
   expect(load.get("c")).toBe(70);
-  expect(simulate(project, 100, {}).get("c")).toBe(100);
+  expect(simulate(project, 100, {}).load.get("c")).toBe(100);
 });
