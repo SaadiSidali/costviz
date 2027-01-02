@@ -1,7 +1,7 @@
 import { regionalSnapshotDate } from "../config/catalog";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PrintReport } from "../components/billing/PrintReport";
+import { PrintReport, standaloneReport } from "../components/billing/PrintReport";
 import { money } from "../utils/format";
 import { it, expect } from "vitest";
 import snapshot from "../../public/pricing.json";
@@ -14,7 +14,11 @@ it("prints the current diagram and monthly totals with escaped stack names", () 
   const rates = parseRates(snapshot);
   const result = estimate(project, rates);
   const html = renderToStaticMarkup(createElement(PrintReport, { project, rates, result }));
-  expect(html).toContain("&lt;unsafe&gt;");
+  const offline = standaloneReport(html.slice(html.indexOf("<main>")));
+  expect(offline).toContain("&lt;unsafe&gt;");
+  expect(offline).toContain("default-src 'none'");
+  expect(offline).toContain("data:image/svg+xml");
+  expect(offline).not.toMatch(/<button|<script|<unsafe>/);
   expect(html).toContain("data:image/svg+xml");
   expect(html).toContain(money(result.total));
   expect(html).toContain("Base snapshot " + rates.checkedAt);

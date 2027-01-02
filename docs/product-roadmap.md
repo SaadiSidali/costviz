@@ -181,7 +181,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - Import native Terraform HCL, Kubernetes YAML, Helm, CloudFormation, Bicep, Mermaid, Draw.io, billing CSV, Prometheus, OpenTelemetry and read-only cloud inventories.
 - [x] Export static SVG diagrams with routed links and monthly costs from Costs.
 - [x] Print an architecture report or save it to PDF through the browser, including workload assumptions and monthly charges by service.
-- Export PNG, Excel, Mermaid, Draw.io, Terraform, Compose, Kubernetes, Markdown, standalone HTML, slides and quotations. Require review before deploying generated configurations.
+- [x] Download a self-contained HTML report from print preview with embedded diagram, usage and pricing dates.
+- Export PNG, Excel, Mermaid, Draw.io, Terraform, Compose, Kubernetes, Markdown, slides and quotations. Require review before deploying generated configurations.
 
 ### 16. Architecture assistant
 

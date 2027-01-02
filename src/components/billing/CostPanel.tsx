@@ -174,7 +174,7 @@ export default function CostPanel({
         onClick={() => {
           if (result && rates && !openReport({ project, result, rates }))
             setNotice("Allow pop-ups to open the printable report.");
-        }}>Print / PDF report</button>
+        }}>Print / PDF / HTML report</button>
       <button className="workspace-assumptions" onClick={onPricing}>
         <CircleHelp size={14} />
         Pricing & assumptions

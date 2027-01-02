@@ -3,15 +3,26 @@ import { categoryRows, categoryTotal } from "../../config/cost-categories";
 import { profileOf, regionalSnapshotDate } from "../../config/catalog";
 import type { Project, Estimate, Rates } from "../../models/model";
 import { diagramSvg } from "../../utils/canvas/diagram-export";
+import { downloadFile } from "../../utils/downloads";
 import { money, number } from "../../utils/format";
 import { nodeLabel } from "../../utils/pricing/billing";
 
 type Report = { project: Project; result: Estimate; rates: Rates };
 
+export function standaloneReport(main: string) {
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><title>CostViz report</title><body>${main}</body></html>`;
+}
+
 export function PrintReport({ project, result, rates }: Report) {
   const w = project.workload;
   const nodes = new Map(project.nodes.map((node) => [node.id, node]));
   return (
+    <>
+      <button onClick={event => {
+        const main = event.currentTarget.ownerDocument.querySelector("main")!;
+        downloadFile("costviz-report.html", standaloneReport(main.outerHTML), "text/html");
+      }}>Download HTML</button>
+      <button onClick={(event) => event.currentTarget.ownerDocument.defaultView?.print()}>Print / Save as PDF</button>
     <main>
       <style>{`
         body { margin: 5%; color: #15243d; font: 14px/1.5 Arial, sans-serif; overflow-wrap: anywhere; }
@@ -32,7 +43,6 @@ export function PrintReport({ project, result, rates }: Report) {
           img { max-height: 45vh; }
         }
       `}</style>
-      <button onClick={(event) => event.currentTarget.ownerDocument.defaultView?.print()}>Print / Save as PDF</button>
       <p>CostViz · Base snapshot {rates.checkedAt} · Regional refresh {regionalSnapshotDate}</p>
       <h1>{project.name || "Untitled stack"}</h1>
       <h2><strong>{money(result.total)} / month</strong> · USD planning estimate</h2>
@@ -57,6 +67,7 @@ export function PrintReport({ project, result, rates }: Report) {
       </table>
       <p>Based on configured plans, prices and usage. Check provider terms, discounts, tax and unmodeled charges before purchasing.</p>
     </main>
+    </>
   );
 }
 
