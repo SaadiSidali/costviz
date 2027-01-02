@@ -31,6 +31,9 @@ it("models daily peaks, weekend reductions, launch spikes and growth", () => {
   expect(trafficAt(100, "weekly", 138)).toBe(75);
   expect(trafficAt(100, "launch", 12)).toBe(500);
   expect(trafficAt(100, "launch", 13)).toBe(100);
+  expect(trafficAt(100, "viral", 12, 6, 500)).toBe(400);
+  expect(trafficAt(100, "viral", 167, 1, 500)).toBe(500);
+  expect(trafficAt(0, "viral", 48)).toBe(0);
   expect(trafficAt(100, "growth", 167)).toBe(200);
 });
 

@@ -63,7 +63,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Interactive requests per second, equal splits over shortest audience paths and per-service bottleneck limits in Usage.
 
 - [x] Play, pause, rewind and scrub a week of hourly traffic with daily peaks, weekend dips, launch spikes or gradual growth at three playback speeds.
-- Model concurrency and viral growth. Import actual metrics.
+- [x] Simulate exponential viral growth with a configurable doubling time and peak requests per second.
+- Model concurrency. Import actual metrics.
 - Propagate requests downstream with read/write ratios, cache hits, queues, connection pools, bandwidth, retries, timeouts and scheduled jobs.
 - [x] Live monthly cost at the selected hour’s sustained API request rate, with other workload inputs held constant.
 - Trace users through CDN, load balancer, API replicas, cache and database.

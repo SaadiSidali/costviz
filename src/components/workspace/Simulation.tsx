@@ -14,10 +14,12 @@ export default function Simulation({ visible }: { visible: boolean }) {
   const failures = useMemo(() => criticalPaths(project), [project]);
   const [base, setBase] = useState(100);
   const [pattern, setPattern] = useState("steady");
+  const [doubling, setDoubling] = useState(24);
+  const [ceiling, setCeiling] = useState(100000);
   const [hour, setHour] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
-  const requests = trafficAt(base, pattern, hour);
+  const requests = trafficAt(base, pattern, hour, doubling, ceiling);
   const projection = useMemo(() => visible && rates
     ? estimate(project, rates, 1, Math.round(requests * hoursPerMonth * 3600))
     : null, [visible, project, rates, requests]);
@@ -40,8 +42,14 @@ export default function Simulation({ visible }: { visible: boolean }) {
           { value: "daily", label: "Evening peak · 1.5×" },
           { value: "weekly", label: "Daily peaks · half on weekends" },
           { value: "launch", label: "Monday noon launch · 5×" },
+          { value: "viral", label: "Viral growth with a ceiling" },
           { value: "growth", label: "Double over one week" },
         ]} onChange={(v) => { setPattern(v); setHour(0); setPlaying(false); }} />
+      {pattern === "viral" && <>
+        <NumberField label="Hours to double traffic" min={1} max={168} value={doubling} onChange={setDoubling} />
+        <NumberField label="Peak requests per second" value={ceiling} onChange={setCeiling} />
+        {ceiling < base && <p>The peak caps traffic from the first hour.</p>}
+      </>}
       <strong>{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][Math.floor(hour / 24)]} {hour % 24}:00 · {number(requests)} requests/s</strong>
       {projection && (
         <p><strong>{money(projection.total)} / month</strong> if this hour’s incoming API rate held for {hoursPerMonth} hours.

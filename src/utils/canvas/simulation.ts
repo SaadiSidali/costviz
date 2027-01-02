@@ -2,13 +2,14 @@ import { profileOf } from "../../config/catalog";
 import { canonicalZone } from "../locations";
 import type { Project } from "../../models/model";
 
-export function trafficAt(base: number, pattern: string, hour: number) {
+export function trafficAt(base: number, pattern: string, hour: number, doublingHours = 24, ceiling = 1e9) {
   const time = hour % 24;
   const daily = time < 7 ? 0.25 : time < 18 ? 1 : time < 22 ? 1.5 : 0.5;
   switch (pattern) {
     case "daily": return base * daily;
     case "weekly": return base * daily * (hour >= 120 ? 0.5 : 1);
     case "launch": return base * (hour === 12 ? 5 : 1);
+    case "viral": return Math.min(ceiling, base * 2 ** (hour / doublingHours));
     case "growth": return base * (1 + hour / 167);
     default: return base;
   }
