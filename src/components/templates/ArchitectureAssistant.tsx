@@ -3,7 +3,7 @@ import { limits } from "../../config/defaults";
 import type { Project, Rates } from "../../models/model";
 import { useWorkspace } from "../../store/workspace-store";
 import { downloadFile } from "../../utils/downloads";
-import { reviewArchitecture, editArchitecture, architectureOptions, matchArchitecture } from "../../utils/ai/architecture";
+import { workloadLesson, reviewArchitecture, editArchitecture, architectureOptions, matchArchitecture } from "../../utils/ai/architecture";
 import { money } from "../../utils/format";
 import { NumberField, TextField, ToggleField } from "../shared/SettingsField";
 
@@ -11,6 +11,7 @@ export default function ArchitectureAssistant({ rates, choose }: {
   rates: Rates; choose: (project: Project) => void;
 }) {
   const project = useWorkspace(s => s.project);
+  const [lesson, setLesson] = useState<ReturnType<typeof workloadLesson> & { source: Project; rates: Rates }>();
   const [report, setReport] = useState<ReturnType<typeof reviewArchitecture> & { source: Project; rates: Rates }>();
   const [description, setDescription] = useState("");
   const [users, setUsers] = useState(1000);
@@ -35,6 +36,22 @@ export default function ArchitectureAssistant({ rates, choose }: {
   return (
     <details className="cost-plan">
       <summary>Architecture assistant</summary>
+      <details>
+        <summary>What changes when usage grows?</summary>
+        <p>Start with {project.workload.users.toLocaleString()} users. Predict which service changes most, then test another user count.</p>
+        <form onSubmit={e => {
+          e.preventDefault();
+          const count = Number(new FormData(e.currentTarget).get("users"));
+          setLesson({ ...workloadLesson(project, rates, count), source: project, rates });
+        }}>
+          <label>Scenario users<input type="number" name="users" required className="form-control" min={0} max={limits.users[1]} step={1} /></label>
+          <button className="button secondary">Explain the difference</button>
+        </form>
+        {lesson && lesson.source === project && lesson.rates === rates && <>
+          <p role="status">{lesson.text}</p>
+          <button className="button secondary" onClick={() => choose(lesson.scenario)}>Preview scenario</button>
+        </>}
+      </details>
       <button className="button secondary" onClick={() => {
         setReport({ ...reviewArchitecture(project, rates), source: project, rates });
       }}>Review current stack</button>

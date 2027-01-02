@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { reviewArchitecture, editArchitecture, architectureOptions, matchArchitecture } from "../utils/ai/architecture";
+import { workloadLesson, reviewArchitecture, editArchitecture, architectureOptions, matchArchitecture } from "../utils/ai/architecture";
 import { makeProject, parseProject, parseRates } from "../models/model";
 import snapshot from "../../public/pricing.json";
 
@@ -21,6 +21,15 @@ it("documents routing, charges and the monthly budget", () => {
   expect(report.text).toMatch(/remaining|over budget/);
   expect(report.text).toContain("Monthly charges");
   expect(report.candidate?.incomplete).not.toBe(true);
+});
+
+it("teaches demand calculations without changing the project", () => {
+  const project = makeProject("aws");
+  project.workload.requests = 5;
+  const lesson = workloadLesson(project, parseRates(snapshot), 10);
+  expect(lesson.text).toContain("50 API requests");
+  expect(lesson.scenario.workload.users).toBe(10);
+  expect(project.workload.users).not.toBe(10);
 });
 
 it("accepts only known designs from local AI and releases the model", async () => {

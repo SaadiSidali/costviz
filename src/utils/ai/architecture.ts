@@ -20,6 +20,28 @@ export function editArchitecture(current: Project, description: string) {
   return parseProject(project);
 }
 
+export function workloadLesson(project: Project, rates: Rates, users: number) {
+  const scenario = parseProject({ ...project, workload: { ...project.workload, users } });
+  const before = estimate(project, rates);
+  const after = estimate(scenario, rates);
+  const { requests, downloads, fileMB } = scenario.workload;
+  const changes = after.items.map((item, i) => ({
+    id: item.id, delta: item.total - before.items[i].total,
+  })).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+  const driver = changes[0];
+  const advice = driver && Math.abs(driver.delta) >= 0.005
+    ? nodeLabel(project.nodes.find(n => n.id === driver.id)!) + " changes most (" + money(driver.delta) +
+      "). Check its usage against real traffic and included allowances."
+    : "No material change per service. Check fixed plans, included allowances and capacity before assuming growth is free.";
+  return { scenario, text: [
+    money(before.total) + " → " + money(after.total) + " per month.",
+    users + " users × " + requests + " requests = " + after.apiRequests.toLocaleString() + " API requests.",
+    users + " × " + downloads + " downloads × " + fileMB + " MB ÷ 1024 = " + after.egressGB.toFixed(2) + " GB of download demand.",
+    advice,
+    "Use monthly request logs divided by active users to refine the request count. Service sizes and explicit connection volumes stay fixed.",
+  ].join(" ") };
+}
+
 export function reviewArchitecture(project: Project, rates: Rates) {
   const bill = estimate(project, rates);
   const labels = new Map(project.nodes.map(n => [n.id, nodeLabel(n)]));

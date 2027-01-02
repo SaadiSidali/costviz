@@ -189,7 +189,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 - [x] Preview constrained edits to the current stack using plain-language user counts, monthly budgets and flow layout. Confirm before publishing a replacement to a shared canvas.
 - [x] Explain traffic paths and monthly charge components, check budgets, download a text review and preview a lower-cost replacement for the largest charge when comparable usage is available.
-- Add interactive tutoring and workload-specific assumption suggestions.
+- [x] Explore user growth interactively. Explain request and download demand, identify the largest charge change and suggest assumptions to verify against logs.
 
 ### 17. Templates
 
