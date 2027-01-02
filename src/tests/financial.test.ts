@@ -1,4 +1,4 @@
-import { billVariance } from "../components/comparison/Comparison";
+import { billVariance, captureUnits } from "../components/comparison/Comparison";
 import { monthlyQuote } from "../components/billing/Quotation";
 import { ownership } from "../components/billing/Ownership";
 import { priceReview } from "../utils/pricing/billing";
@@ -10,6 +10,20 @@ import { estimate, parseRates } from "../models/model";
 import { expect, it } from "vitest";
 import { profitability, unitCost } from "../components/billing/UnitCosts";
 import { makeProject, parseProject, parseComparisons } from "../models/model";
+
+it("keeps per-service price history independent of later changes and drops invalid rates", () => {
+  const project = makeProject("aws");
+  const snapshot = parseRates(structuredClone(rates));
+  const units = captureUnits(project, snapshot);
+  const original = snapshot.s3.storage;
+  const quote = { date: "2026-12-01", monthly: 100, units };
+  const saved = parseComparisons([{ id: "saved:cost", project, quote }])[0];
+  snapshot.s3.storage += 1;
+  expect(saved.quote?.units?.s3.storage).toBe(original);
+  expect(captureUnits(project, snapshot).s3.storage).toBe(original + 1);
+  units.s3.storage = -1;
+  expect(parseComparisons([{ id: "saved:cost", project, quote }])[0].quote?.units?.s3.storage).toBeUndefined();
+});
 
 it("preserves zero bills and measures variance against the original quote", () => {
   const saved = { id: "saved:bill", project: makeProject("edge"), quote: { date: "2026-12-01", monthly: 100, actual: 0 } };

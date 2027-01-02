@@ -47,7 +47,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] SaaS profitability and gross margin
 - [x] Record historical monthly estimates for new comparison snapshots and reprice the original workload against current rates.
 - [x] Record, change or clear a monthly bill on a saved comparison and measure dollar and percentage variance from its original estimate.
-- [ ] Historical unit prices
+- [x] Save service unit prices and allowances with new comparison quotes and highlight changes at the original usage. Excludes tier schedules and route-specific rates.
 
 ### 2. Intelligent optimization
 

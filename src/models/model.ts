@@ -29,7 +29,7 @@ import {
   defaultHostResources,
   hostingProviders,
 } from "../config/catalog";
-import type { Kind, ServiceId, ServiceProfile } from "../config/catalog";
+import type { Kind, ServiceId, ServiceProfile, UnitRates } from "../config/catalog";
 import { parseRoute } from "../utils/pricing/network";
 import { databaseEngine, readReplicaLimit } from "../utils/database";
 import type { DatabaseTopology } from "../utils/database";
@@ -347,7 +347,7 @@ export function compareStacks(
 export type SavedComparison = {
   id: string;
   project: Project;
-  quote?: { date: string; monthly: number; actual?: number };
+  quote?: { date: string; monthly: number; actual?: number; units?: Record<string, Partial<UnitRates>> };
 };
 export function parseComparisons(value: unknown): SavedComparison[] {
   if (!Array.isArray(value)) throw new Error("Saved comparisons are invalid.");
@@ -369,6 +369,16 @@ export function parseComparisons(value: unknown): SavedComparison[] {
       saved.quote = { date: quote.date, monthly: quote.monthly };
     if (saved.quote && Number.isFinite(quote.actual) && quote.actual >= 0)
       saved.quote.actual = quote.actual;
+    if (saved.quote && quote.units && typeof quote.units === "object") {
+      const units = Object.fromEntries(saved.project.nodes.flatMap(node => {
+        const row = quote.units[node.id];
+        if (!row || typeof row !== "object" || Array.isArray(row)) return [];
+        const fields = Object.entries(row).filter(([key, price]) =>
+          Object.hasOwn(rateLabels, key) && typeof price === "number" && Number.isFinite(price) && price >= 0);
+        return fields.length ? [[node.id, Object.fromEntries(fields)]] : [];
+      }));
+      if (Object.keys(units).length) saved.quote.units = units;
+    }
     return saved;
   });
 }

@@ -9,7 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { lazy, useEffect, useMemo, useState } from "react";
-import { managementLabels, Service, services } from "../../config/catalog";
+import { managementLabels, rateLabels, Service, services } from "../../config/catalog";
 import {
   hostingOptions,
   keepOptions,
@@ -38,7 +38,8 @@ import {
 import { useWorkspace } from "../../store/workspace-store";
 import { downloadFile } from "../../utils/downloads";
 import { compact, dataSize, money, number } from "../../utils/format";
-import { nodeLabel } from "../../utils/pricing/billing";
+import { aiPromptTokens } from "../../utils/ai/llm";
+import { nodeLabel, unitRates } from "../../utils/pricing/billing";
 import type {
   ReplacementHosting,
   StackAlternative,
@@ -92,6 +93,12 @@ type ComparisonProps = {
   resetKey: number;
   open: boolean;
 };
+
+export function captureUnits(project: Project, rates: Rates) {
+  return Object.fromEntries(project.nodes.filter(n => n.id !== "users").map(node => [
+    node.id, unitRates(node, rates, aiPromptTokens(node, project.workload)),
+  ]));
+}
 
 export function billVariance(monthly: number, actual: number) {
   const base = Math.round(monthly * 100);
@@ -232,7 +239,7 @@ function ComparisonBody({
   }
   function captureQuote() {
     if (rates && !needsPubSubUsage(current))
-      return { date: new Date().toISOString().slice(0, 10), monthly: estimate(current, rates).total };
+      return { date: new Date().toISOString().slice(0, 10), monthly: estimate(current, rates).total, units: captureUnits(current, rates) };
   }
   function saveCurrent() {
     const snapshot = {
@@ -898,9 +905,28 @@ function ComparisonBody({
               {snapshots.map(({ id, project, quote }) => {
                 if (!quote) return null;
                 const now = estimate(project, rates).total;
+                const currentUnits = quote.units && captureUnits(project, rates);
                 return (
                   <section key={id}><strong>{project.name || "Untitled stack"}</strong><br />
                     {quote.date} · {money(quote.monthly)} → now {money(now)} ({money(now - quote.monthly)} change)
+                    {quote.units && currentUnits && <details>
+                      <summary>Unit prices and allowances · saved → current</summary>
+                      <p>Uses the saved workload and overrides. Tier schedules and network routes are excluded.</p>
+                      {project.nodes.map(node => {
+                        const old = quote.units?.[node.id];
+                        if (!old || !Object.hasOwn(quote.units!, node.id)) return null;
+                        const latest = currentUnits[node.id];
+                        return <div key={node.id}><strong>{nodeLabel(node)}</strong>
+                          <dl>{(Object.keys(rateLabels) as (keyof typeof rateLabels)[]).map(key => {
+                            const before = old[key], after = latest?.[key];
+                            if (before === undefined && after === undefined) return null;
+                            return <div key={key}><dt>{rateLabels[key]}</dt><dd>
+                              {before ?? "—"} → {after ?? "—"} {before !== after && <strong>Changed</strong>}
+                            </dd></div>;
+                          })}</dl>
+                        </div>;
+                      })}
+                    </details>}
                     <form onSubmit={event => {
                       event.preventDefault();
                       const value = new FormData(event.currentTarget).get("actual");
