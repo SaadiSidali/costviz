@@ -94,6 +94,17 @@ type ComparisonProps = {
   open: boolean;
 };
 
+function matchesHosting(choice: StackAlternative, hosting: ReplacementHosting) {
+  return hosting === Filter.all || (hosting === ManagementMode.selfHosted) ===
+    (services[choice.targetKind!].management === ManagementMode.selfHosted);
+}
+
+// stackAlternatives returns complete options in ascending whole-stack cost order.
+export function cheapestSwaps(choices: StackAlternative[], source: string, hosting: ReplacementHosting) {
+  return choices.filter(choice => !choice.incomplete && choice.total !== undefined &&
+    (source === Filter.all || choice.sourceId === source) && matchesHosting(choice, hosting)).slice(0, 3);
+}
+
 export function captureUnits(project: Project, rates: Rates) {
   return Object.fromEntries(project.nodes.filter(n => n.id !== "users").map(node => [
     node.id, unitRates(node, rates, aiPromptTokens(node, project.workload)),
@@ -166,6 +177,8 @@ function ComparisonBody({
     () => stackAlternatives(current, rates),
     [current, rates],
   );
+  const ranked = cheapestSwaps(alternatives, activeSource, hosting);
+  const baseline = rates && ranked.length ? estimate(current, rates).total : 0;
   const billable = current.nodes.filter((n) => n.data.kind !== Service.users);
   const selected = Object.values(selections).filter(Boolean);
   const proposal = useMemo(() => {
@@ -497,6 +510,23 @@ function ComparisonBody({
         {!alternatives.length &&
           " No matched alternatives. All services are kept."}
       </p>
+      {!!ranked.length && <details className="cost-plan">
+        <summary>Lowest monthly costs · single replacements</summary>
+        <p>Current stack {money(baseline)}/month. Preview replaces the comparison selections only. Verify capacity, pricing assumptions and compatibility.</p>
+        {ranked.map(choice => {
+          const source = billable.find(n => n.id === choice.sourceId)!;
+          const difference = Math.round(baseline * 100) - Math.round(choice.total! * 100);
+          return <p key={choice.id}>
+            {nodeLabel(source)} → {choice.label} · {money(choice.total!)} per month · {difference === 0
+              ? "same cost" : money(Math.abs(difference) / 100) + (difference > 0 ? " less" : " more")}{" "}
+            <button className="button secondary" onClick={() => {
+              setSelections({ [source.id]: choice.id });
+              setLeft(ComparisonId.current);
+              setRight(ComparisonId.custom);
+            }}>Preview swap</button>
+          </p>;
+        })}
+      </details>}
       <div className="comparison-swaps">
         {billable
           .filter((n) => activeSource === Filter.all || n.id === activeSource)
@@ -505,10 +535,7 @@ function ComparisonBody({
             const visible = choices.filter(
               (a) =>
                 a.id === selections[node.id] ||
-                hosting === Filter.all ||
-                (hosting === ManagementMode.selfHosted) ===
-                  (services[a.targetKind!].management ===
-                    ManagementMode.selfHosted),
+                matchesHosting(a, hosting),
             );
             const primary = current.nodes.find(
               (n) => n.id === node.data.database?.primaryId,

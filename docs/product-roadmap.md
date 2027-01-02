@@ -39,7 +39,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Interactive cost vs. traffic charts
 - [x] Growth forecasts over 12, 24 and 36 months
 - [x] Architecture break-even intervals and one-time migration payback in Compare stacks
-- [ ] Cheapest configurations
+- [x] Preview the three lowest-priced complete single-service replacements matching service and hosting filters, ranked by whole-stack monthly cost.
+- [ ] Optimize combinations under capacity and reliability constraints.
 - [ ] Reserved instances, savings plans and spot pricing
 - [x] Model monthly quotes in ten currencies using supplied exchange rates, negotiated percentage discounts, credits and tax or VAT.
 - [x] Allocate monthly charges by environment, project, team or feature, including unassigned costs. Save per-environment budgets and show overruns.

@@ -1,5 +1,5 @@
 import { allocate } from "../components/billing/Allocation";
-import { billVariance, captureUnits } from "../components/comparison/Comparison";
+import { cheapestSwaps, billVariance, captureUnits } from "../components/comparison/Comparison";
 import { monthlyQuote } from "../components/billing/Quotation";
 import { ownership } from "../components/billing/Ownership";
 import { priceReview } from "../utils/pricing/billing";
@@ -11,6 +11,14 @@ import { estimate, parseRates } from "../models/model";
 import { expect, it } from "vitest";
 import { profitability, unitCost } from "../components/billing/UnitCosts";
 import { makeProject, parseProject, parseComparisons } from "../models/model";
+
+it("ranks only priced, complete swaps matching the selected service", () => {
+  const entry = { project: makeProject("edge"), sourceId: "bucket", description: "", id: "one", total: 1 };
+  const choices = [entry, { ...entry, total: 2, sourceId: "other" },
+    { ...entry, total: 3, incomplete: true }, { ...entry, total: undefined }];
+  expect(cheapestSwaps(choices, "bucket", "all")).toEqual([entry]);
+  expect(cheapestSwaps(choices, "all", "all")).toHaveLength(2);
+});
 
 it("reconciles service allocations and validates saved budgets", () => {
   const project = makeProject("aws");
