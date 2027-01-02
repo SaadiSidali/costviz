@@ -93,6 +93,14 @@ type ComparisonProps = {
   open: boolean;
 };
 
+export function billVariance(monthly: number, actual: number) {
+  const base = Math.round(monthly * 100);
+  const delta = Math.round(actual * 100) - base;
+  if (!delta) return "Matches the original estimate";
+  return money(Math.abs(delta) / 100) + (base ? " (" + (100 * Math.abs(delta) / base).toFixed(1) + "%)" : "") +
+    (delta > 0 ? " above" : " below") + " the original estimate";
+}
+
 export default function Comparison(props: ComparisonProps) {
   const [initial] = useState(restoreComparisons);
   const [snapshots, setSnapshots] = useState(initial.items);
@@ -891,9 +899,26 @@ function ComparisonBody({
                 if (!quote) return null;
                 const now = estimate(project, rates).total;
                 return (
-                  <p key={id}><strong>{project.name || "Untitled stack"}</strong><br />
+                  <section key={id}><strong>{project.name || "Untitled stack"}</strong><br />
                     {quote.date} · {money(quote.monthly)} → now {money(now)} ({money(now - quote.monthly)} change)
-                  </p>
+                    <form onSubmit={event => {
+                      event.preventDefault();
+                      const value = new FormData(event.currentTarget).get("actual");
+                      const actual = value === "" ? undefined : Number(value);
+                      if (actual !== undefined && (!Number.isFinite(actual) || actual < 0)) return;
+                      if (updateSnapshots(snapshots.map(s => s.id === id ? { ...s, quote: { ...quote, actual } } : s)))
+                        setNotice(actual === undefined ? "Invoice amount cleared." : "Invoice amount saved locally.");
+                    }}>
+                      <label>Actual monthly bill (USD)
+                        <input className="form-control" type="number" name="actual" min={0} step={0.01}
+                          placeholder="Clear to remove" defaultValue={quote.actual} />
+                      </label>
+                      <button className="button secondary">Save bill</button>
+                    </form>
+                    {quote.actual !== undefined && <p role="status">
+                      Actual {money(quote.actual)} · {billVariance(quote.monthly, quote.actual)}
+                    </p>}
+                  </section>
                 );
               })}
             </details>

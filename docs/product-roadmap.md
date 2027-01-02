@@ -46,7 +46,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Include engineering rates, one-time migration hours and monthly maintenance on both sides in Compare stacks.
 - [x] SaaS profitability and gross margin
 - [x] Record historical monthly estimates for new comparison snapshots and reprice the original workload against current rates.
-- [ ] Historical unit prices and actual vs. estimated spending
+- [x] Record, change or clear a monthly bill on a saved comparison and measure dollar and percentage variance from its original estimate.
+- [ ] Historical unit prices
 
 ### 2. Intelligent optimization
 

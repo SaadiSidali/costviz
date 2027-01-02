@@ -347,7 +347,7 @@ export function compareStacks(
 export type SavedComparison = {
   id: string;
   project: Project;
-  quote?: { date: string; monthly: number };
+  quote?: { date: string; monthly: number; actual?: number };
 };
 export function parseComparisons(value: unknown): SavedComparison[] {
   if (!Array.isArray(value)) throw new Error("Saved comparisons are invalid.");
@@ -367,6 +367,8 @@ export function parseComparisons(value: unknown): SavedComparison[] {
     if (quote && typeof quote.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(quote.date) &&
         Number.isFinite(quote.monthly) && quote.monthly >= 0)
       saved.quote = { date: quote.date, monthly: quote.monthly };
+    if (saved.quote && Number.isFinite(quote.actual) && quote.actual >= 0)
+      saved.quote.actual = quote.actual;
     return saved;
   });
 }

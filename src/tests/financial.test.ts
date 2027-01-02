@@ -1,3 +1,4 @@
+import { billVariance } from "../components/comparison/Comparison";
 import { monthlyQuote } from "../components/billing/Quotation";
 import { ownership } from "../components/billing/Ownership";
 import { priceReview } from "../utils/pricing/billing";
@@ -9,6 +10,16 @@ import { estimate, parseRates } from "../models/model";
 import { expect, it } from "vitest";
 import { profitability, unitCost } from "../components/billing/UnitCosts";
 import { makeProject, parseProject, parseComparisons } from "../models/model";
+
+it("preserves zero bills and measures variance against the original quote", () => {
+  const saved = { id: "saved:bill", project: makeProject("edge"), quote: { date: "2026-12-01", monthly: 100, actual: 0 } };
+  expect(parseComparisons([saved])[0].quote?.actual).toBe(0);
+  saved.quote.actual = -1;
+  expect(parseComparisons([saved])[0].quote?.actual).toBeUndefined();
+  expect(billVariance(100, 75)).toContain("25.0%) below");
+  expect(billVariance(0, 5)).toBe("$5.00 above the original estimate");
+  expect(billVariance(1.999, 2)).toContain("Matches");
+});
 
 it("caps credits and applies tax after discounts and credits", () => {
   expect(monthlyQuote(100, 15, 5, 19)).toEqual({ reduction: 15, applied: 5, subtotal: 80, vat: 15.2, total: 95.2 });
