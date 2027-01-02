@@ -187,7 +187,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Download Markdown reports with workload assumptions, embedded Mermaid diagrams and monthly service costs.
 - [x] Export a PNG of the routed cost diagram, up to 4096 pixels on the longer side.
 - [x] Export uncompressed Draw.io XML with editable nodes, canvas positions and directed connectors.
-- Export Excel, Terraform, Compose, Kubernetes, slides and quotations. Require review before deploying generated configurations.
+- [x] Export host containers as a Compose draft with CPU and memory limits. Image variables require explicit configuration.
+- Export Excel, Terraform, Kubernetes, slides and quotations. Require review before deploying generated configurations.
 
 ### 16. Architecture assistant
 

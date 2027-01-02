@@ -7,6 +7,7 @@ import { estimateRange } from "../../models/model";
 import { useWorkspace } from "../../store/workspace-store";
 import { diagramDrawio, diagramMermaid, diagramPng, diagramSvg, markdownReport } from "../../utils/canvas/diagram-export";
 import { downloadEstimate, downloadFile, downloadStack } from "../../utils/downloads";
+import { composeManifest } from "../../utils/manifest-export";
 import { money } from "../../utils/format";
 import { nodeLabel } from "../../utils/pricing/billing";
 import { ServiceIcon } from "../services/ServiceIcon";
@@ -168,6 +169,13 @@ export default function CostPanel({
       </div>
       <details className="cost-plan">
         <summary>More export formats</summary>
+        {project.nodes.some(n => n.data.containers?.length) && <>
+          <p>Container drafts only. Review images, storage, networking and host placement before deploying.</p>
+          <button className="button secondary" onClick={async () => {
+            try { downloadFile("compose.yaml", await composeManifest(project), "application/yaml"); }
+            catch { setNotice("Could not create the Compose draft."); }
+          }}>Compose draft</button>
+        </>}
         <button className="button secondary" disabled={!result} onClick={async () => {
           if (!result) return;
           try { downloadFile("costviz-diagram.png", await diagramPng(project, result), "image/png"); }

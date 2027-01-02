@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { makeProject } from "../models/model";
+import { composeManifest } from "../utils/manifest-export";
 import { importStack } from "../utils/import-stack";
 
 it("imports static counts and reports unsupported and unresolved Terraform types", async () => {
@@ -62,6 +63,18 @@ data: {token: private-data}`;
   expect(skipped).toEqual(["Secret"]);
   expect(JSON.stringify(stack)).not.toContain("private-data");
   await expect(importStack(new File([yaml.replace("replicas: 2", "replicas: 101")], "app.yml"))).rejects.toThrow();
+});
+
+it("exports distinct Compose services with required images and resource limits", async () => {
+  const project = makeProject("aws");
+  const item = { name: "API $TOKEN", vcpu: 0.25, ramGB: 0.5, diskGB: 0 };
+  project.nodes[1].data.containers = [item, item];
+  const text = await composeManifest(project);
+  expect(text).toContain("${IMAGE_1:?");
+  expect(text).not.toContain("$TOKEN");
+  const copy = await importStack(new File([text], "compose.yaml"));
+  expect(copy.nodes[1].data.containers).toHaveLength(2);
+  expect(copy.nodes[1].data.containers?.[1]).toMatchObject({ vcpu: 0.25, ramGB: 0.5 });
 });
 
 it("imports saved stacks and rejects incomplete or oversized files", async () => {
