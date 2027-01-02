@@ -408,6 +408,7 @@ export default function App() {
     setFitVersion((v) => v + 1);
   }
   function applyTemplate(template: Project) {
+    if (connected && !window.confirm("Replace the latest shared canvas and publish this stack to all members?")) return;
     setTraceId("");
     applyLayout(template);
     setPanel(null);

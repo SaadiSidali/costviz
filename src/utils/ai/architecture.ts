@@ -1,6 +1,21 @@
 import { architectureVariants, breakdownProblems, makeBreakdownProject } from "../../config/system-design-templates";
 import { planOf, profileOf } from "../../config/catalog";
-import { estimate, type Rates } from "../../models/model";
+import { arrangeByFlow } from "../canvas/canvas-layout";
+import { estimate, parseProject, type Project, type Rates } from "../../models/model";
+
+export function editArchitecture(current: Project, description: string) {
+  const project = parseProject(current);
+  for (const command of description.toLowerCase().split(/\s*(?:,|\band\b)\s*/)) {
+    const text = command.trim().replace(/^set (?:the )?/, "");
+    const users = /^(?:users (?:to )?(\d+k?)|(\d+k?) (?:active )?users)$/.exec(text);
+    const budget = /^(?:monthly )?budget (?:to )?\$?(\d+(?:\.\d{1,2})?)$/.exec(text);
+    if (users) project.workload.users = Number((users[1] ?? users[2]).replace(/k$/, "000"));
+    else if (budget) project.workload.monthlyBudget = Number(budget[1]);
+    else if (/^(?:arrange|organize) by flow$/.test(text)) project.nodes = arrangeByFlow(project);
+    else throw Error("Try 10k users, set budget to $200, arrange by flow. Use whole user counts without thousands separators.");
+  }
+  return parseProject(project);
+}
 
 type BrowserModel = {
   availability(): Promise<string>;

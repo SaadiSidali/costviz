@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { limits } from "../../config/defaults";
 import type { Project, Rates } from "../../models/model";
-import { architectureOptions, matchArchitecture } from "../../utils/ai/architecture";
+import { useWorkspace } from "../../store/workspace-store";
+import { editArchitecture, architectureOptions, matchArchitecture } from "../../utils/ai/architecture";
 import { money } from "../../utils/format";
 import { NumberField, TextField, ToggleField } from "../shared/SettingsField";
 
 export default function ArchitectureAssistant({ rates, choose }: {
   rates: Rates; choose: (project: Project) => void;
 }) {
+  const project = useWorkspace(s => s.project);
   const [description, setDescription] = useState("");
   const [users, setUsers] = useState(1000);
   const [budget, setBudget] = useState(100);
@@ -31,6 +33,17 @@ export default function ArchitectureAssistant({ rates, choose }: {
   return (
     <details className="cost-plan">
       <summary>Architecture assistant</summary>
+      <form onSubmit={event => {
+        event.preventDefault();
+        try {
+          choose(editArchitecture(project, String(new FormData(event.currentTarget).get("changes"))));
+          setError("");
+        } catch (err) { setError(err instanceof Error ? err.message : "Check usage limits."); }
+      }}>
+        <label>Edit the current stack<input className="form-control" name="changes" required maxLength={200}
+          placeholder="10k users, set budget to $200, arrange by flow" /></label>
+        <button className="button secondary">Preview edits</button>
+      </form>
       <p>Describe your app to match one of 16 designs. Uses installed browser AI or keyword matching. Set the user count, budget and database requirements below.</p>
       <fieldset disabled={busy} className="host-container">
         <TextField label="What are you building?" placeholder="A private chat app" maxLength={400}

@@ -22,6 +22,7 @@ export default function TemplateDialog({
   onApply: (template: Project) => void;
 }) {
   const project = useWorkspace((s) => s.project);
+  const readOnly = useWorkspace(s => s.readOnly);
   const rates = useWorkspace((s) => s.rates);
   const [skipped, setSkipped] = useState<string[]>([]);
   const [reading, setReading] = useState(false);
@@ -84,7 +85,7 @@ export default function TemplateDialog({
         </fieldset>
         {preview && <section ref={previewRef} className="cost-plan" aria-label="Stack preview" tabIndex={-1}>
             <strong>{preview.name || "Untitled"} · {costs ? money(costs.total) + " / month" : "Pricing unavailable"}</strong>
-            <p>Workload · {preview.workload.users.toLocaleString("en-US")} users · {preview.workload.storageGB} GB stored. Compose and Terraform use example usage until you edit it.</p>
+            <p>Workload · {preview.workload.users.toLocaleString("en-US")} users · {preview.workload.storageGB} GB stored · {preview.workload.monthlyBudget ? money(preview.workload.monthlyBudget) + " monthly budget" : "No budget set"}. Compose and Terraform use example usage until you edit it.</p>
             <dl>{preview.nodes.filter(n => n.id !== "users").map((node) => {
               const item = costs?.items.find(i => i.id === node.id);
               return <div key={node.id}>
@@ -145,7 +146,7 @@ export default function TemplateDialog({
         </button>
         <button
           className="button primary"
-          disabled={reading || !pendingTemplate}
+          disabled={readOnly || reading || !pendingTemplate}
           onClick={() => pendingTemplate && onApply(pendingTemplate)}
         >
           Load stack

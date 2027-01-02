@@ -1,7 +1,17 @@
 import { expect, it, vi } from "vitest";
-import { architectureOptions, matchArchitecture } from "../utils/ai/architecture";
-import { parseProject, parseRates } from "../models/model";
+import { editArchitecture, architectureOptions, matchArchitecture } from "../utils/ai/architecture";
+import { makeProject, parseProject, parseRates } from "../models/model";
 import snapshot from "../../public/pricing.json";
+
+it("previews bounded edits and rejects partial commands", () => {
+  const current = makeProject("edge");
+  const before = structuredClone(current);
+  const next = editArchitecture(current, "10k users and set budget to $55.25, arrange by flow");
+  expect(next.workload).toMatchObject({ users: 10000, monthlyBudget: 55.25 });
+  expect(current).toEqual(before);
+  expect(() => editArchitecture(current, "5 users and delete everything")).toThrow();
+  expect(() => editArchitecture(current, "5000k users")).toThrow();
+});
 
 it("accepts only known designs from local AI and releases the model", async () => {
   const destroy = vi.fn();
