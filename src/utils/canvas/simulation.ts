@@ -74,6 +74,7 @@ export function criticalPaths(project: Project) {
 }
 
 export type Benchmark = {
+  cores?: number; cpuMs?: number; memoryMiB?: number; requestMiB?: number;
   transit?: number;
   diskGB?: number; usedGB?: number; growthGB?: number;
   queueSize?: number;
@@ -83,11 +84,14 @@ export type Benchmark = {
 };
 
 export function throughput({ capacity = 0, latency = 0, concurrency = 0,
+  cores = 0, cpuMs = 0, memoryMiB = 0, requestMiB = 0,
   mbps = 0, kb = 0, iops = 0, operations = 0 }: Benchmark) {
+  const cpu = cores && cpuMs ? cores * 1000 / cpuMs : 0;
+  const memory = requestMiB && latency ? memoryMiB * 1000 / (requestMiB * latency) : 0;
   const pool = latency && concurrency ? concurrency * 1000 / latency : 0;
   const bandwidth = mbps && kb ? mbps * 1000 / (8 * kb) : 0;
   const disk = iops && operations ? iops / operations : 0;
-  const limits = [capacity, pool, bandwidth, disk].filter(value => value > 0);
+  const limits = [capacity, pool, bandwidth, disk, cpu, memory].filter(value => value > 0);
   return limits.length ? Math.min(...limits) : 0;
 }
 

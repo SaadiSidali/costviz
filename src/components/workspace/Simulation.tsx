@@ -219,6 +219,17 @@ export default function Simulation({ visible }: { visible: boolean }) {
               {value !== undefined && <p>{number(attempts)} attempts/s · {number(served)} successful/s · {number(value - served)} unfinished/s</p>}
             </details>
             <details>
+              <summary>CPU & working memory</summary>
+              <NumberField label="Available CPU cores" value={bench.cores ?? 0} onChange={cores => change({ cores })} />
+              <NumberField label="Measured CPU ms per attempt" value={bench.cpuMs ?? 0} onChange={cpuMs => change({ cpuMs })} />
+              <NumberField label="Available working memory (MiB)" value={bench.memoryMiB ?? 0} onChange={memoryMiB => change({ memoryMiB })} />
+              <NumberField label="Mean MiB per active attempt" value={bench.requestMiB ?? 0} onChange={requestMiB => change({ requestMiB })} />
+              <p>Use available resources after overhead. Memory uses mean service time from Latency & concurrency. Zero disables each limit. Averages cannot predict individual allocation failures.</p>
+              {value !== undefined && !!bench.cpuMs && <p>CPU needed · {number(attempts * bench.cpuMs / 1000)} cores</p>}
+              {value !== undefined && !!bench.requestMiB && !!bench.latency &&
+                <p>Working memory needed · {number(attempts * bench.requestMiB * bench.latency / 1000)} MiB</p>}
+            </details>
+            <details>
               <summary>Bandwidth & disk operations</summary>
               <NumberField label="Available bandwidth (Mbps)" value={bench.mbps ?? 0}
                 onChange={mbps => change({ mbps })} />

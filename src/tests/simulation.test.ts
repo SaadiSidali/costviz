@@ -143,6 +143,16 @@ it("tracks the fastest and slowest active paths and excludes fully cached links"
   expect(simulate(project, 0, bench).delays.has("c")).toBe(false);
 });
 
+it("derives CPU and memory limits only from paired measurements", () => {
+  const cpu = { cores: 2, cpuMs: 50 };
+  expect(throughput(cpu)).toBe(40);
+  const memory = { memoryMiB: 128, requestMiB: 16 };
+  expect(throughput(memory)).toBe(0);
+  const a = { ...cpu, ...memory, latency: 400 };
+  expect(throughput(a)).toBe(20);
+  expect(simulate(project, 100, { a }).load.get("c")).toBe(70);
+});
+
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {
   const { load } = simulate(project, 100, { a: { capacity: 20 } });
   expect(load.get("a")).toBe(50);
