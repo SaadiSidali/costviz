@@ -7,6 +7,26 @@ export function workloads(project: Project) {
   });
 }
 
+export async function kubernetesManifest(project: Project) {
+  const { stringify } = await import("yaml");
+  return "# Planning draft. Review images, replicas, permissions, storage and networking before applying.\n" +
+    workloads(project).map(({ name, vcpu, ramGB }) => {
+      const labels = { app: name };
+      const requests = {
+        ...(vcpu ? { cpu: Math.ceil(vcpu * 1000) + "m" } : {}),
+        ...(ramGB ? { memory: Math.ceil(ramGB * 1024) + "Mi" } : {}),
+      };
+      const container = { name, image: "<replace-with-reviewed-image>", resources: { requests } };
+      return stringify({
+        apiVersion: "apps/v1", kind: "Deployment", metadata: { name },
+        spec: {
+          replicas: 1, selector: { matchLabels: labels },
+          template: { metadata: { labels }, spec: { containers: [container] } },
+        },
+      }, { aliasDuplicateObjects: false });
+    }).join("---\n");
+}
+
 export async function composeManifest(project: Project) {
   const { stringify } = await import("yaml");
   const services = Object.fromEntries(workloads(project).map(({ name, vcpu, ramGB }, i) => {

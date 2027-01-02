@@ -7,7 +7,7 @@ import { estimateRange } from "../../models/model";
 import { useWorkspace } from "../../store/workspace-store";
 import { diagramDrawio, diagramMermaid, diagramPng, diagramSvg, markdownReport } from "../../utils/canvas/diagram-export";
 import { downloadEstimate, downloadFile, downloadStack } from "../../utils/downloads";
-import { composeManifest } from "../../utils/manifest-export";
+import { composeManifest, kubernetesManifest } from "../../utils/manifest-export";
 import { money } from "../../utils/format";
 import { nodeLabel } from "../../utils/pricing/billing";
 import { ServiceIcon } from "../services/ServiceIcon";
@@ -175,6 +175,10 @@ export default function CostPanel({
             try { downloadFile("compose.yaml", await composeManifest(project), "application/yaml"); }
             catch { setNotice("Could not create the Compose draft."); }
           }}>Compose draft</button>
+          <button className="button secondary" onClick={async () => {
+            try { downloadFile("deployments.yaml", await kubernetesManifest(project), "application/yaml"); }
+            catch { setNotice("Could not create the Kubernetes draft."); }
+          }}>Kubernetes draft</button>
         </>}
         <button className="button secondary" disabled={!result} onClick={async () => {
           if (!result) return;

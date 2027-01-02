@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { makeProject } from "../models/model";
-import { composeManifest } from "../utils/manifest-export";
+import { composeManifest, kubernetesManifest } from "../utils/manifest-export";
 import { importStack } from "../utils/import-stack";
 
 it("imports static counts and reports unsupported and unresolved Terraform types", async () => {
@@ -75,6 +75,18 @@ it("exports distinct Compose services with required images and resource limits",
   const copy = await importStack(new File([text], "compose.yaml"));
   expect(copy.nodes[1].data.containers).toHaveLength(2);
   expect(copy.nodes[1].data.containers?.[1]).toMatchObject({ vcpu: 0.25, ramGB: 0.5 });
+});
+
+it("round trips Kubernetes draft requests with one deployment per container", async () => {
+  const project = makeProject("edge");
+  const item = { name: "Backend", vcpu: 0.125, ramGB: 0.75, diskGB: 0 };
+  project.nodes[1].data.containers = [item, item];
+  const text = await kubernetesManifest(project);
+  expect(text).toContain("<replace-with-reviewed-image>");
+  expect(text).toContain("125m");
+  const copy = await importStack(new File([text], "deployments.yaml"));
+  expect(copy.nodes[1].data.containers).toHaveLength(2);
+  expect(copy.nodes[1].data.containers?.[1]).toMatchObject({ vcpu: 0.125, ramGB: 0.75 });
 });
 
 it("imports saved stacks and rejects incomplete or oversized files", async () => {
