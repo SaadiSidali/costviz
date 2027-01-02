@@ -43,7 +43,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [ ] Reserved instances, savings plans and spot pricing
 - [ ] Multiple currencies, negotiated rates, credits, discounts, tax and VAT
 - [ ] Environment budgets and allocation by project, team and feature
-- [ ] Engineering, maintenance and migration costs
+- [x] Include engineering rates, one-time migration hours and monthly maintenance on both sides in Compare stacks.
 - [x] SaaS profitability and gross margin
 - [x] Record historical monthly estimates for new comparison snapshots and reprice the original workload against current rates.
 - [ ] Historical unit prices and actual vs. estimated spending
@@ -128,7 +128,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 - Compare multiple complete stacks side by side. Highlight additions, removals and edits. Rank cost, performance and reliability with user weights.
 - Vary traffic, regions and providers. Compare managed vs. self-hosted including maintenance, monoliths vs. microservices and serverless vs. VPS.
-- Calculate crossover points, migration costs and ROI. Save named versions, freeze rates and export reports.
+- [x] Compare crossover intervals, payback, net savings and ROI over 1–120 months at constant usage.
+- Save named versions, freeze rates and export reports.
 
 ### 13. Pricing engine
 

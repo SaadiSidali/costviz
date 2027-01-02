@@ -1,12 +1,18 @@
 import { priceReview } from "../utils/pricing/billing";
 import { defaultProfile } from "../config/catalog";
-import { crossover } from "../components/comparison/BreakEven";
+import { crossover, migrationReturn } from "../components/comparison/BreakEven";
 import { atUsers, forecast } from "../components/billing/Growth";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates } from "../models/model";
 import { expect, it } from "vitest";
 import { profitability, unitCost } from "../components/billing/UnitCosts";
 import { makeProject, parseProject, parseComparisons } from "../models/model";
+
+it("calculates migration payback in cents and avoids undefined returns", () => {
+  expect(migrationReturn(2500, 10000, 12)).toEqual({ net: 200, payback: 4, roi: 200 });
+  expect(migrationReturn(3333, 10000, 3).payback).toBe(4);
+  expect(migrationReturn(-100, 0, 12)).toEqual({ net: -12, payback: null, roi: null });
+});
 
 it("flags old references and overrides independently of the base review date", () => {
   const node = makeProject("aws").nodes.find(n => n.data.kind === "s3")!;
