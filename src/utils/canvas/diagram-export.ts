@@ -20,6 +20,22 @@ export function diagramMermaid(project: Project) {
   return lines.join("\n");
 }
 
+export function markdownReport(project: Project, result: Estimate) {
+  const clean = (value: string) => value.replace(/\s+/g, " ").replace(/[^\p{L}\p{N} .-]/gu,
+    ch => "&#" + ch.codePointAt(0) + ";");
+  const labels = new Map(project.nodes.map(n => [n.id, clean(nodeLabel(n))]));
+  return [
+    "# " + clean(project.name || "Untitled stack"), "",
+    money(result.total) + " per month · USD planning estimate", "",
+    number(project.workload.users) + " active users · " + number(result.apiRequests) +
+      " requests · " + number(project.workload.storageGB) + " GB stored", "",
+    "```mermaid", diagramMermaid(project), "```", "",
+    "| Service | Monthly cost |", "| --- | ---: |",
+    ...result.items.map(item => "| " + labels.get(item.id) + " | " + money(item.total) + " |"),
+    "| **Total** | **" + money(result.total) + "** |", "",
+  ].join("\n");
+}
+
 export function diagramSvg(project: Project, estimate: Estimate) {
   const { nodes, edges } = project;
   const routes = layoutRoutes(nodes, edges);

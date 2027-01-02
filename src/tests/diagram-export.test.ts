@@ -6,7 +6,7 @@ import { money } from "../utils/format";
 import { it, expect } from "vitest";
 import snapshot from "../../public/pricing.json";
 import { estimate, makeProject, parseRates } from "../models/model";
-import { diagramMermaid, diagramSvg } from "../utils/canvas/diagram-export";
+import { diagramMermaid, diagramSvg, markdownReport } from "../utils/canvas/diagram-export";
 
 it("prints the current diagram and monthly totals with escaped stack names", () => {
   const project = makeProject("aws");
@@ -31,6 +31,16 @@ it("uses stable Mermaid identifiers and retains every directed edge", () => {
   expect(diagram).toContain("flowchart LR");
   expect(diagram).toContain("n0 --> n1");
   expect(diagram.match(/-->/g)).toHaveLength(project.edges.length);
+});
+
+it("keeps injected Markdown outside the diagram and includes monthly totals", () => {
+  const project = makeProject("aws");
+  project.name = "<img>\n```";
+  const result = estimate(project, parseRates(snapshot));
+  const report = markdownReport(project, result);
+  expect(report).not.toContain("<img>");
+  expect(report.match(/```/g)).toHaveLength(2);
+  expect(report).toContain(money(result.total));
 });
 
 it("exports routed connections and escapes user-supplied text", () => {
