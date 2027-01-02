@@ -69,11 +69,18 @@ export function criticalPaths(project: Project) {
   return failures;
 }
 
-export type Benchmark = { hitRate?: number; capacity?: number; latency?: number; concurrency?: number };
+export type Benchmark = {
+  hitRate?: number; capacity?: number; latency?: number; concurrency?: number;
+  mbps?: number; kb?: number; iops?: number; operations?: number;
+};
 
-export function throughput({ capacity = 0, latency = 0, concurrency = 0 }: Benchmark) {
+export function throughput({ capacity = 0, latency = 0, concurrency = 0,
+  mbps = 0, kb = 0, iops = 0, operations = 0 }: Benchmark) {
   const pool = latency && concurrency ? concurrency * 1000 / latency : 0;
-  return capacity && pool ? Math.min(capacity, pool) : capacity || pool;
+  const bandwidth = mbps && kb ? mbps * 1000 / (8 * kb) : 0;
+  const disk = iops && operations ? iops / operations : 0;
+  const limits = [capacity, pool, bandwidth, disk].filter(value => value > 0);
+  return limits.length ? Math.min(...limits) : 0;
 }
 
 export function simulate(project: Project, requests: number, benchmarks: Record<string, Benchmark>,

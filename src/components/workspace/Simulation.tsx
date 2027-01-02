@@ -38,6 +38,7 @@ export default function Simulation({ visible }: { visible: boolean }) {
   const [offline, setOffline] = useState(new Set<string>());
   const [broken, setBroken] = useState(new Set<string>());
   const [traceOpen, setTraceOpen] = useState(false);
+  if (!visible) return null;
   const labels = new Map(project.nodes.map(n => [n.id, nodeLabel(n)]));
   const baseline = simulate(project, requests, benchmarks, undefined, undefined, readPercent);
   const { load, flows, reads, hits } = offline.size || broken.size
@@ -171,6 +172,20 @@ export default function Simulation({ visible }: { visible: boolean }) {
             {value !== undefined && limit > 0 && <p>Effective limit {number(limit)}/s · {number(Math.max(0, limit - value))}/s spare · {number(value / limit * 100)}% demand</p>}
             <NumberField label="Capacity (requests/s)" value={bench.capacity ?? 0}
               onChange={capacity => change({ capacity })} />
+            <details>
+              <summary>Bandwidth & disk operations</summary>
+              <NumberField label="Available bandwidth (Mbps)" value={bench.mbps ?? 0}
+                onChange={mbps => change({ mbps })} />
+              <NumberField label="Combined request and response (decimal KB)" value={bench.kb ?? 0}
+                onChange={kb => change({ kb })} />
+              <NumberField label="Available disk IOPS" value={bench.iops ?? 0}
+                onChange={iops => change({ iops })} />
+              <NumberField label="Average disk operations per request" value={bench.operations ?? 0}
+                onChange={operations => change({ operations })} />
+              <p>Each pair limits incoming requests when both values are positive. Use averages across hits and misses.</p>
+              {value !== undefined && !!bench.kb && <p>Required bandwidth · {number(value * bench.kb * 8 / 1000)} Mbps</p>}
+              {value !== undefined && !!bench.operations && <p>Required IOPS · {number(value * bench.operations)}</p>}
+            </details>
             <details>
               <summary>Latency & concurrency</summary>
               <NumberField label="Mean service time (ms)" value={bench.latency ?? 0}

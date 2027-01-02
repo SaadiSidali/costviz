@@ -67,13 +67,14 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Replay 1–168 consecutive hourly request rates from a local hour,rps CSV and project costs at the selected hour.
 - [x] Estimate concurrent demand from mean service time. Apply the tighter of measured throughput and connection pool capacity and display spare requests/s.
 - [x] Split demand into reads and writes, serve cached reads locally and propagate misses and writes through capacity limits and merges.
-- Propagate queues, bandwidth, retries, timeouts and scheduled jobs.
+- Propagate queues, retries, timeouts and scheduled jobs.
 - [x] Live monthly cost at the selected hour’s sustained API request rate, with other workload inputs held constant.
 - [x] Trace directed per-link request rates through the stack with healthy baselines.
 
 ### 4. Performance and capacity
 
-- Estimate user limits, CPU, RAM, request capacity, latency, database throughput, IOPS, bandwidth, connection and concurrency limits.
+- [x] Show required Mbps and IOPS from average request size and disk operations. Apply measured network and disk limits alongside request and connection capacity.
+- Estimate user limits, CPU, RAM, latency and database throughput.
 - Simulate autoscaling and cold starts. Flag bottlenecks, remaining capacity and predicted storage exhaustion.
 - Use editable benchmarks and uncertainty ranges. Hardware specifications alone cannot establish throughput.
 

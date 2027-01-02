@@ -91,6 +91,14 @@ it("serves only cacheable reads and preserves the write share across a merge", (
   expect(simulate(project, 0, {}).reads.get("c")).toBe(0);
 });
 
+it("applies bandwidth and disk limits using decimal KB and averaged I/O", () => {
+  const network = { mbps: 8, kb: 100 };
+  expect(throughput(network)).toBe(10);
+  expect(throughput({ ...network, operations: 4, iops: 32 })).toBe(8);
+  expect(throughput({ iops: 32, kb: 10 })).toBe(0);
+  expect(simulate(project, 100, { a: network }).load.get("c")).toBe(60);
+});
+
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {
   const { load } = simulate(project, 100, { a: { capacity: 20 } });
   expect(load.get("a")).toBe(50);
