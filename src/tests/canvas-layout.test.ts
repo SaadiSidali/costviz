@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { avoidServiceOverlaps, replicaPrimary } from "../utils/canvas/canvas-layout";
 import { makeNode, makeProject, parseProject, parseRates, estimate } from "../models/model";
 import { addDatabaseReplicas } from "../utils/database";
-import { parseViewSettings, defaultViewSettings } from "../config/view-settings";
+import { costShade, parseViewSettings, defaultViewSettings } from "../config/view-settings";
 import { providerGroups, flattenGroups, arrangeProviders } from "../utils/canvas/provider-groups";
 import snapshot from "../../public/pricing.json";
 import type { StackNode } from "../models/model";
@@ -87,6 +87,9 @@ it("keeps generated coordinates inside saved-project limits near canvas bounds",
   expect(next.every((n) => Math.abs(n.position.x) <= 100000 && Math.abs(n.position.y) <= 100000)).toBe(true);
 });
 it("defaults to provider boundaries only and validates each independent saved switch", () => {
+  expect(costShade(0, 100)).toBe(costShade(undefined, undefined));
+  expect(new Set([0, 5, 10, 25].map(cost => costShade(cost, 100))).size).toBe(4);
+  expect(parseViewSettings({ minimap: true }).minimap).toBe(true);
   expect(parseViewSettings({ snap: true }).snap).toBe(true);
   expect(parseViewSettings({ snap: "false" }).snap).toBe(false);
   expect(parseViewSettings(null)).toEqual(defaultViewSettings);

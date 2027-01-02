@@ -1,4 +1,5 @@
 export const defaultViewSettings = {
+  minimap: false,
   snap: false,
   provider: true,
   region: false,
@@ -18,7 +19,14 @@ export function parseViewSettings(value: unknown): ViewSettings {
   return settings;
 }
 
+export function costShade(monthly = 0, total = 0) {
+  if (!monthly || !total) return "#a1aab7";
+  const share = monthly / total;
+  return share >= 0.25 ? "#173672" : share >= 0.1 ? "#327ac1" : "#86c5f4";
+}
+
 export const viewOptions = [
+  ["minimap", "Cost minimap · darker blue means higher monthly cost"],
   ["snap", "Snap dragged nodes to the 24 px grid"],
   ["provider", "Provider boundaries"],
   ["region", "Region boundaries"],

@@ -93,7 +93,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Lock and unlock selected nodes against dragging, including stacked database families. Explicit layout commands still apply.
 - [x] Bulk assign or clear environment, team, project and feature labels on selected services from Costs in one undoable edit.
 - [x] Search existing services in Quick command by label, ID, provider or region and zoom to the matching node in 2D.
-- Colors, notes, headings, resizable and collapsible containers, nested diagrams, reusable groups, linked canvases, layers, cost minimap and presentation mode.
+- [x] Toggle an interactive cost minimap in View settings. Gray indicates zero or unpriced nodes. Blue darkens at 10% and 25% of monthly cost.
+- Colors, notes, headings, resizable and collapsible containers, nested diagrams, reusable groups, linked canvases, layers and presentation mode.
 - Editable paths and bends, dense routing, merged parallel links, ports, HTTP, gRPC, TCP, WebSocket, messaging, payloads, transfer costs, end-to-end traces and synchronous vs. asynchronous links.
 - Views for architecture, cost, traffic, utilization, latency, reliability, security, capacity and savings.
 

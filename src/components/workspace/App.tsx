@@ -7,6 +7,7 @@ import {
   Background,
   BackgroundVariant,
   Controls,
+  MiniMap,
   ReactFlow,
   useReactFlow,
 } from "@xyflow/react";
@@ -53,6 +54,7 @@ import {
 } from "../../config/values";
 import type { ViewSettings } from "../../config/view-settings";
 import {
+  costShade,
   defaultViewSettings,
   parseViewSettings,
   viewOptions,
@@ -734,6 +736,12 @@ export default function App() {
                 size={1.15}
                 color="#d7d8e4"
               />
+              {viewSettings.minimap && <MiniMap<StackNode>
+                position="bottom-center" style={{ width: 174, height: 104, marginBottom: 88 }}
+                ariaLabel="Monthly cost share. Gray is free or unpriced. Blue darkens at 10% and 25%."
+                nodeColor={node => costShade(node.data.cost, result?.total)}
+                pannable zoomable
+              />}
               <Controls
                 showFitView={false}
                 showInteractive={false}
