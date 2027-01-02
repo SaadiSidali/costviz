@@ -167,7 +167,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Optional Node and SQLite project service with password accounts, private projects, persisted revisions and stale-write rejection.
 
 - [x] Save independent named versions in this browser, preview and restore them, export JSON and confirm deletions.
-- Folders, tags, thumbnails and automatic history.
+- [x] Search local versions by name, folder and tags with diagram thumbnails. Shared projects record history automatically.
 - [x] Project teams can comment on services. Owners and editors can approve the current saved revision. Refresh the review panel for the latest 100 entries.
 - Public templates and community catalogues.
 

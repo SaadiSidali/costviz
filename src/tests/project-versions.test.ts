@@ -14,11 +14,14 @@ it("keeps same-name versions independent and leaves damaged records intact", () 
     setItem: (key: string, value: string) => data.set(key, value),
   };
   const project = makeProject("edge");
-  saveVersion(storage, project, "Design");
+  const legacy = saveVersion(storage, project, "Design");
+  storage.setItem(legacy.key, JSON.stringify({ saved: legacy.saved, project: legacy.project }));
   project.workload.users = 7;
-  saveVersion(storage, project, "Design");
+  saveVersion(storage, project, "Design", " Team ", "app, demo, app");
   const { versions, invalid } = readVersions(storage);
   expect(versions).toHaveLength(2);
+  expect(versions.find(v => v.key === legacy.key)?.folder).toBe("");
+  expect(versions.find(v => v.key !== legacy.key)).toMatchObject({ folder: "Team", tags: "app, demo" });
   expect(new Set(versions.map(v => v.project.workload.users)).size).toBe(2);
   expect(invalid).toBe(1);
   expect(data.size).toBe(3);
