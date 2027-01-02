@@ -70,6 +70,7 @@ export function criticalPaths(project: Project) {
 }
 
 export type Benchmark = {
+  timeoutPercent?: number; retries?: number;
   hitRate?: number; capacity?: number; latency?: number; concurrency?: number;
   mbps?: number; kb?: number; iops?: number; operations?: number;
 };
@@ -81,6 +82,17 @@ export function throughput({ capacity = 0, latency = 0, concurrency = 0,
   const disk = iops && operations ? iops / operations : 0;
   const limits = [capacity, pool, bandwidth, disk].filter(value => value > 0);
   return limits.length ? Math.min(...limits) : 0;
+}
+
+export function retryLoad(incoming: number, bench: Benchmark) {
+  const failure = (bench.timeoutPercent ?? 0) / 100;
+  let multiplier = 1;
+  for (let i = 0; i < (bench.retries ?? 0); i++) multiplier = 1 + failure * multiplier;
+  const attempts = incoming * multiplier;
+  const limit = throughput(bench);
+  const processed = limit > 0 ? Math.min(attempts, limit) : attempts;
+  const served = Math.min(incoming, processed * (1 - failure));
+  return { attempts, served };
 }
 
 export function simulate(project: Project, requests: number, benchmarks: Record<string, Benchmark>,
@@ -97,8 +109,7 @@ export function simulate(project: Project, requests: number, benchmarks: Record<
       (!depth.has(e.target) || depth.get(e.target) === level));
     const incoming = load.get(id)!;
     const bench = benchmarks[id] ?? {};
-    const limit = throughput(bench);
-    const served = limit > 0 ? Math.min(incoming, limit) : incoming;
+    const { served } = retryLoad(incoming, bench);
     const servedReads = incoming ? Math.min(served, reads.get(id)! / incoming * served) : 0;
     const cached = servedReads * ((bench.hitRate ?? 0) / 100);
     hits.set(id, cached);

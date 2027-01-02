@@ -67,7 +67,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Replay 1–168 consecutive hourly request rates from a local hour,rps CSV and project costs at the selected hour.
 - [x] Estimate concurrent demand from mean service time. Apply the tighter of measured throughput and connection pool capacity and display spare requests/s.
 - [x] Split demand into reads and writes, serve cached reads locally and propagate misses and writes through capacity limits and merges.
-- Propagate queues, retries, timeouts and scheduled jobs.
+- [x] Model independent timeouts and up to ten retries per service. Count attempts against capacity and forward successful requests only.
+- Propagate queues and scheduled jobs.
 - [x] Live monthly cost at the selected hour’s sustained API request rate, with other workload inputs held constant.
 - [x] Trace directed per-link request rates through the stack with healthy baselines.
 

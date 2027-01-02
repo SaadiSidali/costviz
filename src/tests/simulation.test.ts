@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { defaultProfile } from "../config/catalog";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates, makeProject } from "../models/model";
-import { throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
+import { retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
 
 it("imports ordered hourly CSV readings and rejects gaps, invalid rates and extra weeks", () => {
   expect(parseTrafficCsv("\uFEFFhour,rps\r\n0,0\r\n1,25.5\n")).toEqual([0,25.5]);
@@ -97,6 +97,14 @@ it("applies bandwidth and disk limits using decimal KB and averaged I/O", () => 
   expect(throughput({ ...network, operations: 4, iops: 32 })).toBe(8);
   expect(throughput({ iops: 32, kb: 10 })).toBe(0);
   expect(simulate(project, 100, { a: network }).load.get("c")).toBe(60);
+});
+
+it("accounts for retry attempts before capping and forwarding successful demand", () => {
+  const policy = { timeoutPercent: 50, retries: 2 };
+  expect(retryLoad(100, policy)).toEqual({ attempts: 175, served: 87.5 });
+  expect(retryLoad(100, { ...policy, capacity: 120 }).served).toBe(60);
+  expect(retryLoad(100, { timeoutPercent: 100, retries: 1 })).toEqual({ attempts: 200, served: 0 });
+  expect(simulate(project, 200, { a: policy }).load.get("c")).toBe(187.5);
 });
 
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {

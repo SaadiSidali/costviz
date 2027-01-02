@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWorkspace } from "../../store/workspace-store";
-import { type Benchmark, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../../utils/canvas/simulation";
+import { type Benchmark, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../../utils/canvas/simulation";
 import { hoursPerMonth } from "../../config/values";
 import { estimate } from "../../models/model";
 import { money, number } from "../../utils/format";
@@ -150,6 +150,7 @@ export default function Simulation({ visible }: { visible: boolean }) {
           ...prev, [n.id]: { ...prev[n.id], ...patch },
         }));
         const limit = throughput(bench);
+        const { attempts, served } = retryLoad(value ?? 0, bench);
         const read = reads.get(n.id) ?? 0;
         return (
           <fieldset key={n.id} className="host-container">
@@ -167,11 +168,20 @@ export default function Simulation({ visible }: { visible: boolean }) {
             <NumberField label="Read cache hit rate (%)" max={100} value={bench.hitRate ?? 0}
               onChange={hitRate => change({ hitRate })} />
             {before !== undefined && before !== value && <p>Healthy baseline · {number(before)} requests/s</p>}
-            {value !== undefined && limit > 0 && value > limit &&
-              <p role="status">Bottleneck · {number(value - limit)} requests/s above capacity</p>}
-            {value !== undefined && limit > 0 && <p>Effective limit {number(limit)}/s · {number(Math.max(0, limit - value))}/s spare · {number(value / limit * 100)}% demand</p>}
+            {value !== undefined && limit > 0 && attempts > limit &&
+              <p role="status">Bottleneck · {number(attempts - limit)} attempts/s above capacity</p>}
+            {value !== undefined && limit > 0 && <p>Effective limit {number(limit)}/s · {number(Math.max(0, limit - attempts))}/s spare · {number(attempts / limit * 100)}% demand</p>}
             <NumberField label="Capacity (requests/s)" value={bench.capacity ?? 0}
               onChange={capacity => change({ capacity })} />
+            <details>
+              <summary>Timeouts & retries</summary>
+              <NumberField label="Attempts timing out (%)" max={100} value={bench.timeoutPercent ?? 0}
+                onChange={timeoutPercent => change({ timeoutPercent })} />
+              <NumberField label="Max additional attempts" max={10} step={1} value={bench.retries ?? 0}
+                onChange={retries => change({ retries })} />
+              <p>Independent timeouts retry locally. Capacity limits total attempts. Only successful requests continue downstream.</p>
+              {value !== undefined && <p>{number(attempts)} attempts/s · {number(served)} successful/s · {number(value - served)} unserved/s</p>}
+            </details>
             <details>
               <summary>Bandwidth & disk operations</summary>
               <NumberField label="Available bandwidth (Mbps)" value={bench.mbps ?? 0}
@@ -183,8 +193,8 @@ export default function Simulation({ visible }: { visible: boolean }) {
               <NumberField label="Average disk operations per request" value={bench.operations ?? 0}
                 onChange={operations => change({ operations })} />
               <p>Each pair limits incoming requests when both values are positive. Use averages across hits and misses.</p>
-              {value !== undefined && !!bench.kb && <p>Required bandwidth · {number(value * bench.kb * 8 / 1000)} Mbps</p>}
-              {value !== undefined && !!bench.operations && <p>Required IOPS · {number(value * bench.operations)}</p>}
+              {value !== undefined && !!bench.kb && <p>Required bandwidth · {number(attempts * bench.kb * 8 / 1000)} Mbps</p>}
+              {value !== undefined && !!bench.operations && <p>Required IOPS · {number(attempts * bench.operations)}</p>}
             </details>
             <details>
               <summary>Latency & concurrency</summary>
@@ -194,7 +204,7 @@ export default function Simulation({ visible }: { visible: boolean }) {
                 step={1} onChange={concurrency => change({ concurrency })} />
               <p>One slot per request for its full service time. Set both values to cap forwarding at slots ÷ seconds per request.</p>
               {value !== undefined && !!bench.latency &&
-                <p>Average slots needed at incoming demand · {number(value * bench.latency / 1000)}</p>}
+                <p>Average slots needed at incoming demand · {number(attempts * bench.latency / 1000)}</p>}
             </details>
           </fieldset>
         );
