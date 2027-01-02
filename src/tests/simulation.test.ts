@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { defaultProfile } from "../config/catalog";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates, makeProject } from "../models/model";
-import { replay, scheduledRate, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
+import { fullAt, replay, scheduledRate, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
 
 it("imports ordered hourly CSV readings and rejects gaps, invalid rates and extra weeks", () => {
   expect(parseTrafficCsv("\uFEFFhour,rps\r\n0,0\r\n1,25.5\n")).toEqual([0,25.5]);
@@ -123,6 +123,17 @@ it("replays queued work from the start, preserves reads and discards overflow", 
   expect(second.pending.size).toBe(0);
   expect(replay(project, rates, 2, bench, 80).load.get("c")).toBe(0);
   expect(replay(project, rates, 0, bench, 80)).toEqual(first);
+});
+
+it("takes a full disk offline at the first affected hour and reroutes only the failure scenario", () => {
+  const bench = { a: { diskGB: 10, usedGB: 7, growthGB: 2 } };
+  expect(fullAt(bench.a)).toBe(2);
+  expect(fullAt({ diskGB: 10, usedGB: 10 })).toBe(0);
+  expect(fullAt({ diskGB: 10 })).toBe(Infinity);
+  const run = (hour: number, disk: boolean) => replay(project, () => 100, hour, bench, 100, undefined, undefined, disk);
+  expect(run(1, true).load.get("b")).toBe(50);
+  expect(run(2, true).load.get("b")).toBe(100);
+  expect(run(2, false).load.get("b")).toBe(50);
 });
 
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {

@@ -77,7 +77,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 - [x] Show required Mbps and IOPS from average request size and disk operations. Apply measured network and disk limits alongside request and connection capacity.
 - Estimate user limits, CPU, RAM, latency and database throughput.
-- Simulate autoscaling and cold starts. Flag bottlenecks, remaining capacity and predicted storage exhaustion.
+- Simulate autoscaling and cold starts.
+- [x] Flag bottlenecks, remaining capacity and predicted storage exhaustion in the simulator.
 - Use editable benchmarks and uncertainty ranges. Hardware specifications alone cannot establish throughput.
 
 ### 5. Canvas and diagrams
@@ -102,7 +103,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 - [x] Add provider-specific regional or availability-zone outages to the current simulation.
 - [x] Cut or restore individual network links and recompute shortest surviving routes independently of service outages.
-- Simulate latency and disk exhaustion.
+- [x] Forecast disk exhaustion from occupied capacity and net growth. Reroute from the first full hour and compare with the healthy baseline.
+- Simulate path latency.
 - Show affected users, dependencies and failover. Detect single points of failure and recommend redundancy.
 - Estimate availability, downtime exposure and disaster recovery costs. Set recovery time and recovery point objectives. Compare active-active and active-passive designs.
 

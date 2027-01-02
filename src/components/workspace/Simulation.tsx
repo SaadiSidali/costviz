@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWorkspace } from "../../store/workspace-store";
-import { scheduledRate, type Benchmark, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, replay, trafficAt } from "../../utils/canvas/simulation";
+import { fullAt, scheduledRate, type Benchmark, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, replay, trafficAt } from "../../utils/canvas/simulation";
 import { hoursPerMonth } from "../../config/values";
 import { estimate } from "../../models/model";
 import { money, number } from "../../utils/format";
@@ -48,8 +48,9 @@ export default function Simulation({ visible }: { visible: boolean }) {
   if (!visible) return null;
   const labels = new Map(project.nodes.map(n => [n.id, nodeLabel(n)]));
   const baseline = replay(project, incoming, hour, benchmarks, readPercent);
-  const { load, flows, reads, hits, pending } = offline.size || broken.size
-    ? replay(project, incoming, hour, benchmarks, readPercent, offline, broken) : baseline;
+  const diskFailure = Object.values(benchmarks).some(b => fullAt(b) <= hour);
+  const { load, flows, reads, hits, pending } = offline.size || broken.size || diskFailure
+    ? replay(project, incoming, hour, benchmarks, readPercent, offline, broken, true) : baseline;
   return (
     <div className="cost-plan">
       <details>
@@ -175,7 +176,7 @@ export default function Simulation({ visible }: { visible: boolean }) {
               else next.delete(n.id);
               setOffline(next);
             }} />
-            <strong>{failed ? "Offline" : value === undefined
+            <strong>{fullAt(bench) <= hour ? "Offline · disk full" : failed ? "Offline" : value === undefined
               ? before === undefined ? "No audience path" : "Lost audience path"
               : number(value) + " requests/s"}</strong>
             {value !== undefined && <p>{number(read)} reads/s · {number(Math.max(0, value - read))} writes/s · {number(hits.get(n.id) ?? 0)} cache hits/s</p>}
@@ -187,6 +188,18 @@ export default function Simulation({ visible }: { visible: boolean }) {
             {value !== undefined && limit > 0 && <p>Effective limit {number(limit)}/s · {number(Math.max(0, limit - attempts))}/s spare · {number(attempts / limit * 100)}% demand</p>}
             <NumberField label="Capacity (requests/s)" value={bench.capacity ?? 0}
               onChange={capacity => change({ capacity })} />
+            <details>
+              <summary>Disk exhaustion</summary>
+              <NumberField label="Storage capacity (GB, 0 disables)" value={bench.diskGB ?? 0}
+                onChange={diskGB => change({ diskGB })} />
+              <NumberField label="Initially used (GB)" value={bench.usedGB ?? 0}
+                onChange={usedGB => change({ usedGB })} />
+              <NumberField label="Net growth (GB/hour)" value={bench.growthGB ?? 0}
+                onChange={growthGB => change({ growthGB })} />
+              {!!bench.diskGB && <p>Free now · {number(Math.max(0, bench.diskGB - (bench.usedGB ?? 0) - hour * (bench.growthGB ?? 0)))} GB.
+                {Number.isFinite(fullAt(bench)) ? " Offline from hour " + fullAt(bench) + " (Monday midnight = 0)." : " No projected exhaustion."}</p>}
+              <p>Constant growth regardless of traffic. Increase capacity or reduce usage to recover.</p>
+            </details>
             <details>
               <summary>Hourly queue · {number(pending.get(n.id)?.count ?? 0)} waiting</summary>
               <NumberField label="Queue slots (0 disables)" value={bench.queueSize ?? 0} step={1}

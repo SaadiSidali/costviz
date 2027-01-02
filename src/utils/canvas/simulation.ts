@@ -74,6 +74,7 @@ export function criticalPaths(project: Project) {
 }
 
 export type Benchmark = {
+  diskGB?: number; usedGB?: number; growthGB?: number;
   queueSize?: number;
   timeoutPercent?: number; retries?: number;
   hitRate?: number; capacity?: number; latency?: number; concurrency?: number;
@@ -102,14 +103,27 @@ export function retryLoad(incoming: number, bench: Benchmark) {
 
 type Backlog = Map<string, { count: number; reads: number; overflow: number }>;
 
+export function fullAt({ diskGB = 0, usedGB = 0, growthGB = 0 }: Benchmark) {
+  if (!diskGB) return Infinity;
+  if (usedGB >= diskGB) return 0;
+  return growthGB ? Math.ceil((diskGB - usedGB) / growthGB) : Infinity;
+}
+
 export function replay(project: Project, incoming: (hour: number) => number, hour: number,
-  benchmarks: Record<string, Benchmark>, readPercent: number, offline?: Set<string>, broken?: Set<string>) {
+  benchmarks: Record<string, Benchmark>, readPercent: number, offline?: Set<string>, broken?: Set<string>, simulateDisk = false) {
+  const outages = (at: number) => {
+    if (!simulateDisk) return offline;
+    const down = new Set(offline);
+    for (const [id, bench] of Object.entries(benchmarks))
+      if (fullAt(bench) <= at) down.add(id);
+    return down;
+  };
   let pending: Backlog | undefined;
   if (Object.values(benchmarks).some(b => b.queueSize)) {
     for (let i = 0; i < hour; i++)
-      pending = simulate(project, incoming(i), benchmarks, offline, broken, readPercent, pending).pending;
+      pending = simulate(project, incoming(i), benchmarks, outages(i), broken, readPercent, pending).pending;
   }
-  return simulate(project, incoming(hour), benchmarks, offline, broken, readPercent, pending);
+  return simulate(project, incoming(hour), benchmarks, outages(hour), broken, readPercent, pending);
 }
 
 export function simulate(project: Project, requests: number, benchmarks: Record<string, Benchmark>,
