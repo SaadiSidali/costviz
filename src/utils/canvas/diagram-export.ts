@@ -8,6 +8,25 @@ function escapeText(value: string) {
     .replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
+export function diagramDrawio(project: Project) {
+  const ids = new Map(project.nodes.map((n, i) => [n.id, "n" + i]));
+  const cells = project.nodes.map(node => {
+    const { x, y } = node.position;
+    const label = escapeText(nodeLabel(node)).replaceAll('"', "&quot;");
+    return `<mxCell id="${ids.get(node.id)}" value="${label}" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#e9f6f2;strokeColor=#176558;">
+      <mxGeometry x="${x}" y="${y}" width="${node.measured?.width ?? 222}" height="${node.measured?.height ?? 154}" as="geometry"/>
+    </mxCell>`;
+  });
+  project.edges.forEach((edge, i) => cells.push(
+    `<mxCell id="e${i}" edge="1" parent="1" source="${ids.get(edge.source)}" target="${ids.get(edge.target)}" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>`));
+  return `<mxfile><diagram name="Architecture"><mxGraphModel><root>
+    <mxCell id="0"/><mxCell id="1" parent="0"/>
+    ${cells.join("\n")}
+  </root></mxGraphModel></diagram></mxfile>`;
+}
+
 export function diagramMermaid(project: Project) {
   const ids = new Map(project.nodes.map((node, i) => [node.id, "n" + i]));
   const lines = ["flowchart LR"];
