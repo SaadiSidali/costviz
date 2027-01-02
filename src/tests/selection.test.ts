@@ -1,7 +1,23 @@
 import { it, expect } from "vitest";
 import { makeProject, parseProject } from "../models/model";
 import { arrangeByFlow } from "../utils/canvas/canvas-layout";
-import { editGroup } from "../utils/canvas/selection";
+import { editGroup, lineUp } from "../utils/canvas/selection";
+
+it("spaces selected cards by measured size without moving unrelated cards", () => {
+  const nodes = makeProject("aws").nodes.slice(0, 3);
+  nodes.forEach((n, i) => {
+    n.selected = true;
+    n.measured = { width: 100 + i * 20, height: 150 };
+    n.position = { x: i * 200, y: 100 - i * 25 };
+  });
+  const row = lineUp(nodes, "x", true);
+  expect(row.map(n => n.position)).toEqual([{ x: 0, y: 50 }, { x: 190, y: 50 }, { x: 400, y: 50 }]);
+  expect(lineUp(nodes, "y", false).every(n => n.position.x === 0)).toBe(true);
+  expect(nodes[0].position.y).toBe(100);
+  nodes[1].selected = false;
+  nodes[1].position.x = 0;
+  expect(() => lineUp(nodes, "x", false)).toThrow(/overlap/);
+});
 
 it("lays out downstream services even with a cycle", () => {
   const p = makeProject("aws");

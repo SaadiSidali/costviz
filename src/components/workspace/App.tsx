@@ -1098,6 +1098,7 @@ export default function App() {
             showTool,
             openComparison,
             openConnections,
+            stackReplicas: viewSettings.stackReplicas,
             arrangeByProvider,
             arrangeByFlow: () => applyLayout({ ...project, nodes: arrangeByFlow(project) }),
             locate: id => {

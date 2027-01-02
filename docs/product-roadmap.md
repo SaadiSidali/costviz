@@ -88,7 +88,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Ctrl/Cmd-click multiple nodes. Use Group selected nodes, Select whole group and Ungroup nodes in the command menu.
 - [x] Automatic layout by provider or request flow, available through the command menu.
 - [x] Toggle 24 px grid snapping for 2D dragging in View settings. Overlap prevention takes priority.
-- Bulk edits, clipboard, duplication, locks, alignment and distribution.
+- [x] Align and distribute selected cards in a row or column with equal gaps. Reject colliding layouts without changing the stack.
+- Bulk edits, clipboard, duplication and locks.
 - [x] Search existing services in Quick command by label, ID, provider or region and zoom to the matching node in 2D.
 - Colors, notes, headings, resizable and collapsible containers, nested diagrams, reusable groups, linked canvases, layers, cost minimap and presentation mode.
 - Editable paths and bends, dense routing, merged parallel links, ports, HTTP, gRPC, TCP, WebSocket, messaging, payloads, transfer costs, end-to-end traces and synchronous vs. asynchronous links.

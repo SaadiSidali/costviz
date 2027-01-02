@@ -13,7 +13,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { nodeLabel } from "../utils/pricing/billing";
-import { editGroup } from "../utils/canvas/selection";
+import { editGroup, lineUp } from "../utils/canvas/selection";
 import { useWorkspace } from "../store/workspace-store";
 import { ServiceIcon } from "../components/services/ServiceIcon";
 import type { WorkspaceCommand } from "../components/workspace/CommandMenu";
@@ -34,6 +34,7 @@ export function workspaceCommands({
   showTool,
   openComparison,
   openConnections,
+  stackReplicas,
   arrangeByProvider,
   arrangeByFlow,
   fit,
@@ -46,6 +47,7 @@ export function workspaceCommands({
   showTool: (id: Tool) => void;
   openComparison: () => void;
   openConnections: () => void;
+  stackReplicas: boolean;
   arrangeByProvider: () => void;
   arrangeByFlow: () => void;
   fit: () => void;
@@ -86,6 +88,19 @@ export function workspaceCommands({
       id: "redo", label: "Redo edit", description: "Ctrl/Cmd + Shift + Z",
       keywords: "history forward", icon: <Redo2 size={19} />, run: useWorkspace.getState().redo,
     },
+    ...(["x", "y"] as const).map(axis => ({
+      id: "align-" + axis,
+      label: axis === "x" ? "Align selected in a row" : "Align selected in a column",
+      description: "Distribute selected nodes with equal gaps",
+      keywords: axis === "x" ? "horizontal spacing" : "vertical spacing",
+      icon: <LayoutGrid size={19} />,
+      run: () => {
+        const { project, setProject, setNotice, readOnly } = useWorkspace.getState();
+        if (readOnly) return setNotice("This project is read-only.");
+        try { setProject({ ...project, nodes: lineUp(project.nodes, axis, stackReplicas) }); }
+        catch (error) { setNotice(error instanceof Error ? error.message : "Cannot align selection."); }
+      },
+    })),
     ...(["group", "select", "ungroup"] as const).map((action) => ({
       id: "selection-" + action,
       label: { group: "Group selected nodes", select: "Select whole group", ungroup: "Ungroup nodes" }[action],
