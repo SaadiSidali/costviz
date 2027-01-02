@@ -74,6 +74,7 @@ export function criticalPaths(project: Project) {
 }
 
 export type Benchmark = {
+  variation?: number; conservative?: boolean;
   qps?: number; queries?: number; perUser?: number;
   cores?: number; cpuMs?: number; memoryMiB?: number; requestMiB?: number;
   transit?: number;
@@ -84,7 +85,7 @@ export type Benchmark = {
   mbps?: number; kb?: number; iops?: number; operations?: number;
 };
 
-export function throughput({ capacity = 0, latency = 0, concurrency = 0,
+export function capacityRange({ variation = 0, capacity = 0, latency = 0, concurrency = 0,
   qps = 0, queries = 0, cores = 0, cpuMs = 0, memoryMiB = 0, requestMiB = 0,
   mbps = 0, kb = 0, iops = 0, operations = 0 }: Benchmark) {
   const cpu = cores && cpuMs ? cores * 1000 / cpuMs : 0;
@@ -94,7 +95,14 @@ export function throughput({ capacity = 0, latency = 0, concurrency = 0,
   const disk = iops && operations ? iops / operations : 0;
   const database = queries ? qps / queries : 0;
   const limits = [capacity, pool, bandwidth, disk, cpu, memory, database].filter(value => value > 0);
-  return limits.length ? Math.min(...limits) : 0;
+  const nominal = limits.length ? Math.min(...limits) : 0;
+  const delta = nominal * variation / 100;
+  return { nominal, low: nominal - delta, high: nominal + delta };
+}
+
+export function throughput(bench: Benchmark) {
+  const range = capacityRange(bench);
+  return bench.conservative ? range.low : range.nominal;
 }
 
 function attemptMultiplier(bench: Benchmark) {

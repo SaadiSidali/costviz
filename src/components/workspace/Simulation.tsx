@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWorkspace } from "../../store/workspace-store";
-import { userCapacity, fullAt, scheduledRate, type Benchmark, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, replay, trafficAt } from "../../utils/canvas/simulation";
+import { capacityRange, userCapacity, fullAt, scheduledRate, type Benchmark, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, replay, trafficAt } from "../../utils/canvas/simulation";
 import { hoursPerMonth } from "../../config/values";
 import { estimate } from "../../models/model";
 import { money, number } from "../../utils/format";
@@ -164,6 +164,7 @@ export default function Simulation({ visible }: { visible: boolean }) {
         const change = (patch: Benchmark) => setBenchmarks(prev => ({
           ...prev, [n.id]: { ...prev[n.id], ...patch },
         }));
+        const range = capacityRange(bench);
         const limit = throughput(bench);
         const { attempts, served } = retryLoad(value ?? 0, bench);
         const read = reads.get(n.id) ?? 0;
@@ -190,6 +191,15 @@ export default function Simulation({ visible }: { visible: boolean }) {
             {value !== undefined && limit > 0 && <p>Effective limit {number(limit)}/s · {number(Math.max(0, limit - attempts))}/s spare · {number(attempts / limit * 100)}% demand</p>}
             <NumberField label="Capacity (requests/s)" value={bench.capacity ?? 0}
               onChange={capacity => change({ capacity })} />
+            <details>
+              <summary>Benchmark uncertainty</summary>
+              <NumberField label="Throughput variation (±%)" max={99} value={bench.variation ?? 0}
+                onChange={variation => change({ variation })} />
+              {range.nominal ? <p>Capacity range · {number(range.low)}–{number(range.high)} attempts/s. This is a sensitivity range around the tightest benchmark.</p>
+                : <p>Set a capacity or resource limit to see a range.</p>}
+              <ToggleField label="Simulate the low estimate" checked={!!bench.conservative}
+                onChange={conservative => change({ conservative })} />
+            </details>
             <details>
               <summary>Disk exhaustion</summary>
               <NumberField label="Storage capacity (GB, 0 disables)" value={bench.diskGB ?? 0}

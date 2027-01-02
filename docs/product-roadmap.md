@@ -80,7 +80,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Limit database demand by measured query throughput and show active user capacity per service, including retry overhead.
 - Simulate autoscaling and cold starts.
 - [x] Flag bottlenecks, remaining capacity and predicted storage exhaustion in the simulator.
-- Use editable benchmarks and uncertainty ranges. Hardware specifications alone cannot establish throughput.
+- [x] Show editable throughput sensitivity ranges around the tightest benchmark and optionally replay at the lower limit.
 
 ### 5. Canvas and diagrams
 

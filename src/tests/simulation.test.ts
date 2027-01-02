@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { defaultProfile } from "../config/catalog";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates, makeProject } from "../models/model";
-import { userCapacity, fullAt, replay, scheduledRate, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
+import { capacityRange, userCapacity, fullAt, replay, scheduledRate, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
 
 it("imports ordered hourly CSV readings and rejects gaps, invalid rates and extra weeks", () => {
   expect(parseTrafficCsv("\uFEFFhour,rps\r\n0,0\r\n1,25.5\n")).toEqual([0,25.5]);
@@ -159,6 +159,13 @@ it("caps database demand and accounts for retries in user capacity", () => {
   expect(userCapacity(db)).toBe(60);
   expect(userCapacity({ ...db, timeoutPercent: 50, retries: 1 })).toBe(40);
   expect(simulate(project, 100, { a: db }).load.get("c")).toBe(80);
+});
+
+it("only applies the low benchmark when the conservative scenario is enabled", () => {
+  const bench = { capacity: 50, qps: 80, queries: 2, variation: 25 };
+  expect(capacityRange(bench)).toEqual({ low: 30, nominal: 40, high: 50 });
+  expect(throughput(bench)).toBe(40);
+  expect(simulate(project, 100, { a: { ...bench, conservative: true } }).load.get("c")).toBe(80);
 });
 
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {
