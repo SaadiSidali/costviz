@@ -101,9 +101,9 @@ it("applies bandwidth and disk limits using decimal KB and averaged I/O", () => 
 
 it("accounts for retry attempts before capping and forwarding successful demand", () => {
   const policy = { timeoutPercent: 50, retries: 2 };
-  expect(retryLoad(100, policy)).toEqual({ attempts: 175, served: 87.5 });
+  expect(retryLoad(100, policy)).toMatchObject({ attempts: 175, served: 87.5 });
   expect(retryLoad(100, { ...policy, capacity: 120 }).served).toBe(60);
-  expect(retryLoad(100, { timeoutPercent: 100, retries: 1 })).toEqual({ attempts: 200, served: 0 });
+  expect(retryLoad(100, { timeoutPercent: 100, retries: 1 })).toMatchObject({ attempts: 200, served: 0 });
   expect(simulate(project, 200, { a: policy }).load.get("c")).toBe(187.5);
 });
 
@@ -166,6 +166,16 @@ it("only applies the low benchmark when the conservative scenario is enabled", (
   expect(capacityRange(bench)).toEqual({ low: 30, nominal: 40, high: 50 });
   expect(throughput(bench)).toBe(40);
   expect(simulate(project, 100, { a: { ...bench, conservative: true } }).load.get("c")).toBe(80);
+});
+
+it("replays scale-up, warm throughput, scale-down and repeat cold starts", () => {
+  const bench = { a: { capacity: 10, target: 100, maxReplicas: 3, startupSeconds: 1800 } };
+  const run = (hour: number) => replay(project, i => i === 2 ? 0 : 80, hour, bench, 100);
+  expect(run(0).performance.get("a")).toMatchObject({ replicas: 3, starting: 2, served: 20 });
+  expect(run(1).load.get("c")).toBe(70);
+  expect(run(2).replicas.get("a")).toBe(1);
+  expect(run(3).load.get("c")).toBe(60);
+  expect(run(0).load.get("c")).toBe(60);
 });
 
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {

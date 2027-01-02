@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWorkspace } from "../../store/workspace-store";
-import { capacityRange, userCapacity, fullAt, scheduledRate, type Benchmark, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, replay, trafficAt } from "../../utils/canvas/simulation";
+import { capacityRange, userCapacity, fullAt, scheduledRate, type Benchmark, retryLoad, parseTrafficCsv, criticalPaths, outageGroups, replay, trafficAt } from "../../utils/canvas/simulation";
 import { hoursPerMonth } from "../../config/values";
 import { estimate } from "../../models/model";
 import { money, number } from "../../utils/format";
@@ -49,7 +49,7 @@ export default function Simulation({ visible }: { visible: boolean }) {
   const labels = new Map(project.nodes.map(n => [n.id, nodeLabel(n)]));
   const baseline = replay(project, incoming, hour, benchmarks, readPercent);
   const diskFailure = Object.values(benchmarks).some(b => fullAt(b) <= hour);
-  const { load, flows, reads, hits, pending, delays } = offline.size || broken.size || diskFailure
+  const { load, flows, reads, hits, pending, delays, performance } = offline.size || broken.size || diskFailure
     ? replay(project, incoming, hour, benchmarks, readPercent, offline, broken, true) : baseline;
   return (
     <div className="cost-plan">
@@ -165,8 +165,8 @@ export default function Simulation({ visible }: { visible: boolean }) {
           ...prev, [n.id]: { ...prev[n.id], ...patch },
         }));
         const range = capacityRange(bench);
-        const limit = throughput(bench);
-        const { attempts, served } = retryLoad(value ?? 0, bench);
+        const { attempts, served, limit, replicas, starting } = performance.get(n.id) ?? retryLoad(0, bench);
+        const users = userCapacity(bench, limit);
         const read = reads.get(n.id) ?? 0;
         const delay = delays.get(n.id);
         return (
@@ -191,6 +191,18 @@ export default function Simulation({ visible }: { visible: boolean }) {
             {value !== undefined && limit > 0 && <p>Effective limit {number(limit)}/s · {number(Math.max(0, limit - attempts))}/s spare · {number(attempts / limit * 100)}% demand</p>}
             <NumberField label="Capacity (requests/s)" value={bench.capacity ?? 0}
               onChange={capacity => change({ capacity })} />
+            <details>
+              <summary>Autoscaling{value !== undefined && replicas > 1 ? " · " + replicas + " replicas" : ""}</summary>
+              <NumberField label="Maximum replicas" min={1} max={1000} step={1} value={bench.maxReplicas ?? 1}
+                onChange={maxReplicas => change({ maxReplicas })} />
+              <NumberField label="Target utilization (%)" min={1} max={100} value={bench.target ?? 80}
+                onChange={target => change({ target })} />
+              <NumberField label="Startup seconds per new replica" max={3600} value={bench.startupSeconds ?? 0}
+                onChange={startupSeconds => change({ startupSeconds })} />
+              <p>One warm replica minimum. All throughput limits are per replica. Each hour scales to demand, with new replicas unavailable during startup. Costs stay unchanged.</p>
+              {!range.nominal ? <p>Set a per-replica throughput limit first.</p> :
+                value !== undefined && <p>{replicas} replicas · {starting} starting · {number(limit)} attempts/s averaged this hour</p>}
+            </details>
             <details>
               <summary>Benchmark uncertainty</summary>
               <NumberField label="Throughput variation (±%)" max={99} value={bench.variation ?? 0}
@@ -235,7 +247,7 @@ export default function Simulation({ visible }: { visible: boolean }) {
               {value !== undefined && !!bench.queries && <p>Required queries/s · {number(attempts * bench.queries)}</p>}
               <NumberField label="Requests/s per active user at this service" value={bench.perUser ?? 0} onChange={perUser => change({ perUser })} />
               <p>Enter per-user traffic before retries. The estimate uses this service’s tightest limit and the retry policy.</p>
-              {userCapacity(bench) !== null && <p>Active user capacity · {number(userCapacity(bench)!)}</p>}
+              {users !== null && <p>Active user capacity · {number(users)}</p>}
             </details>
             <details>
               <summary>CPU & working memory</summary>

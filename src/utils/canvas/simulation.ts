@@ -74,6 +74,7 @@ export function criticalPaths(project: Project) {
 }
 
 export type Benchmark = {
+  maxReplicas?: number; target?: number; startupSeconds?: number;
   variation?: number; conservative?: boolean;
   qps?: number; queries?: number; perUser?: number;
   cores?: number; cpuMs?: number; memoryMiB?: number; requestMiB?: number;
@@ -112,17 +113,20 @@ function attemptMultiplier(bench: Benchmark) {
   return multiplier;
 }
 
-export function userCapacity(bench: Benchmark) {
-  const capacity = throughput(bench);
+export function userCapacity(bench: Benchmark, capacity = throughput(bench)) {
   return capacity && bench.perUser ? Math.floor(capacity / (bench.perUser * attemptMultiplier(bench))) : null;
 }
 
-export function retryLoad(incoming: number, bench: Benchmark) {
+export function retryLoad(incoming: number, bench: Benchmark, warm = 1) {
   const attempts = incoming * attemptMultiplier(bench);
-  const limit = throughput(bench);
+  const perReplica = throughput(bench);
+  const desired = perReplica ? Math.ceil(attempts / (perReplica * ((bench.target ?? 80) / 100))) : 1;
+  const replicas = Math.max(1, Math.min(bench.maxReplicas ?? 1, desired));
+  const starting = Math.max(0, replicas - warm);
+  const limit = perReplica * (replicas - starting * (bench.startupSeconds ?? 0) / 3600);
   const processed = limit > 0 ? Math.min(attempts, limit) : attempts;
   const served = Math.min(incoming, processed * (1 - (bench.timeoutPercent ?? 0) / 100));
-  return { attempts, served };
+  return { attempts, served, limit, replicas, starting };
 }
 
 type Backlog = Map<string, { count: number; reads: number; overflow: number }>;
@@ -143,15 +147,21 @@ export function replay(project: Project, incoming: (hour: number) => number, hou
     return down;
   };
   let pending: Backlog | undefined;
-  if (Object.values(benchmarks).some(b => b.queueSize)) {
-    for (let i = 0; i < hour; i++)
-      pending = simulate(project, incoming(i), benchmarks, outages(i), broken, readPercent, pending).pending;
+  let warm: Map<string, number> | undefined;
+  if (Object.values(benchmarks).some(b => b.queueSize || b.startupSeconds)) {
+    for (let i = 0; i < hour; i++) {
+      const step = simulate(project, incoming(i), benchmarks, outages(i), broken, readPercent, pending, warm);
+      pending = step.pending;
+      warm = step.replicas;
+    }
   }
-  return simulate(project, incoming(hour), benchmarks, outages(hour), broken, readPercent, pending);
+  return simulate(project, incoming(hour), benchmarks, outages(hour), broken, readPercent, pending, warm);
 }
 
 export function simulate(project: Project, requests: number, benchmarks: Record<string, Benchmark>,
-  offline = new Set<string>(), broken = new Set<string>(), readPercent = 100, previous?: Backlog) {
+  offline = new Set<string>(), broken = new Set<string>(), readPercent = 100, previous?: Backlog, warm?: Map<string, number>) {
+  const replicas = new Map<string, number>();
+  const performance = new Map<string, ReturnType<typeof retryLoad>>();
   const pending: Backlog = new Map();
   const delays = new Map<string, { min: number; max: number }>([["users", { min: 0, max: 0 }]]);
   const outgoing = new Map<string, Project["edges"]>();
@@ -176,8 +186,10 @@ export function simulate(project: Project, requests: number, benchmarks: Record<
     }
     const incoming = load.get(id)!;
     const bench = benchmarks[id] ?? {};
-    const { attempts, served } = retryLoad(incoming, bench);
-    const capacity = throughput(bench);
+    const stats = retryLoad(incoming, bench, warm?.get(id));
+    replicas.set(id, stats.replicas);
+    performance.set(id, stats);
+    const { attempts, served, limit: capacity } = stats;
     if (bench.queueSize && capacity && attempts > capacity) {
       // Only demand beyond processing capacity waits. Exhausted retries leave the queue.
       const excess = (attempts - capacity) / attempts * incoming * 3600;
@@ -208,5 +220,5 @@ export function simulate(project: Project, requests: number, benchmarks: Record<
       load.set(target, (load.get(target) ?? 0) + forwarded);
     }
   }
-  return { load, flows, reads, hits, pending, delays };
+  return { load, flows, reads, hits, pending, delays, replicas, performance };
 }
