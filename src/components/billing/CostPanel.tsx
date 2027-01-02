@@ -5,7 +5,7 @@ import { Period, periodMonths } from "../../config/values";
 import type { Estimate } from "../../models/model";
 import { estimateRange } from "../../models/model";
 import { useWorkspace } from "../../store/workspace-store";
-import { diagramSvg } from "../../utils/canvas/diagram-export";
+import { diagramMermaid, diagramSvg } from "../../utils/canvas/diagram-export";
 import { downloadEstimate, downloadFile, downloadStack } from "../../utils/downloads";
 import { money } from "../../utils/format";
 import { nodeLabel } from "../../utils/pricing/billing";
@@ -166,6 +166,10 @@ export default function CostPanel({
           <ArrowDown size={13} />
         </button>
       </div>
+      <button className="button secondary"
+        onClick={() => downloadFile("costviz-diagram.mmd", diagramMermaid(project), "text/plain")}>
+        <Download size={14} /> Mermaid
+      </button>
       <button className="button secondary" disabled={!result}
         onClick={() => result && downloadFile("costviz-diagram.svg", diagramSvg(project, result), "image/svg+xml")}>
         <Download size={14} /> Diagram SVG

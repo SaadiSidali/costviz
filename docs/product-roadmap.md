@@ -182,7 +182,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Export static SVG diagrams with routed links and monthly costs from Costs.
 - [x] Print an architecture report or save it to PDF through the browser, including workload assumptions and monthly charges by service.
 - [x] Download a self-contained HTML report from print preview with embedded diagram, usage and pricing dates.
-- Export PNG, Excel, Mermaid, Draw.io, Terraform, Compose, Kubernetes, Markdown, slides and quotations. Require review before deploying generated configurations.
+- [x] Export a Mermaid flowchart with directed connections from Costs.
+- Export PNG, Excel, Draw.io, Terraform, Compose, Kubernetes, Markdown, slides and quotations. Require review before deploying generated configurations.
 
 ### 16. Architecture assistant
 

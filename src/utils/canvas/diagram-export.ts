@@ -8,6 +8,18 @@ function escapeText(value: string) {
     .replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
+export function diagramMermaid(project: Project) {
+  const ids = new Map(project.nodes.map((node, i) => [node.id, "n" + i]));
+  const lines = ["flowchart LR"];
+  for (const node of project.nodes) {
+    const label = nodeLabel(node).replace(/\s+/g, " ").replace(/[^\p{L}\p{N} ._()-]/gu,
+      ch => "#" + ch.codePointAt(0) + ";");
+    lines.push('  ' + ids.get(node.id) + '["' + label + '"]');
+  }
+  for (const edge of project.edges) lines.push("  " + ids.get(edge.source) + " --> " + ids.get(edge.target));
+  return lines.join("\n");
+}
+
 export function diagramSvg(project: Project, estimate: Estimate) {
   const { nodes, edges } = project;
   const routes = layoutRoutes(nodes, edges);
