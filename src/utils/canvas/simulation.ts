@@ -74,6 +74,7 @@ export function criticalPaths(project: Project) {
 }
 
 export type Benchmark = {
+  replicaRate?: number; hourlyBudget?: number;
   maxReplicas?: number; target?: number; startupSeconds?: number;
   variation?: number; conservative?: boolean;
   qps?: number; queries?: number; perUser?: number;
@@ -127,6 +128,15 @@ export function retryLoad(incoming: number, bench: Benchmark, warm = 1) {
   const processed = limit > 0 ? Math.min(attempts, limit) : attempts;
   const served = Math.min(incoming, processed * (1 - (bench.timeoutPercent ?? 0) / 100));
   return { attempts, served, limit, replicas, starting };
+}
+
+export function scalingExposure(bench: Benchmark, replicas: number) {
+  const rate = bench.replicaRate ?? 0;
+  const current = rate * replicas;
+  const peak = rate * (bench.maxReplicas ?? 1);
+  const budget = bench.hourlyBudget ?? 0;
+  return { current, peak, warning: !budget ? "" : current > budget ? "Current replicas exceed budget"
+    : peak > budget ? "Replica ceiling exceeds budget" : "Within budget at maximum scale" };
 }
 
 type Backlog = Map<string, { count: number; reads: number; overflow: number }>;

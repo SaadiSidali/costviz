@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { defaultProfile } from "../config/catalog";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates, makeProject } from "../models/model";
-import { capacityRange, userCapacity, fullAt, replay, scheduledRate, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
+import { scalingExposure, capacityRange, userCapacity, fullAt, replay, scheduledRate, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
 
 it("imports ordered hourly CSV readings and rejects gaps, invalid rates and extra weeks", () => {
   expect(parseTrafficCsv("\uFEFFhour,rps\r\n0,0\r\n1,25.5\n")).toEqual([0,25.5]);
@@ -176,6 +176,13 @@ it("replays scale-up, warm throughput, scale-down and repeat cold starts", () =>
   expect(run(2).replicas.get("a")).toBe(1);
   expect(run(3).load.get("c")).toBe(60);
   expect(run(0).load.get("c")).toBe(60);
+});
+
+it("distinguishes current replica costs from budget exposure at maximum scale", () => {
+  const bench = { maxReplicas: 5, replicaRate: 0.5, hourlyBudget: 1 };
+  expect(scalingExposure(bench, 2)).toEqual({ current: 1, peak: 2.5, warning: "Replica ceiling exceeds budget" });
+  expect(scalingExposure(bench, 3).warning).toContain("Current");
+  expect(scalingExposure({ ...bench, hourlyBudget: 0 }, 3).warning).toBe("");
 });
 
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {

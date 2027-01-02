@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWorkspace } from "../../store/workspace-store";
-import { capacityRange, userCapacity, fullAt, scheduledRate, type Benchmark, retryLoad, parseTrafficCsv, criticalPaths, outageGroups, replay, trafficAt } from "../../utils/canvas/simulation";
+import { scalingExposure, capacityRange, userCapacity, fullAt, scheduledRate, type Benchmark, retryLoad, parseTrafficCsv, criticalPaths, outageGroups, replay, trafficAt } from "../../utils/canvas/simulation";
 import { hoursPerMonth } from "../../config/values";
 import { estimate } from "../../models/model";
 import { money, number } from "../../utils/format";
@@ -167,6 +167,7 @@ export default function Simulation({ visible }: { visible: boolean }) {
         const range = capacityRange(bench);
         const { attempts, served, limit, replicas, starting } = performance.get(n.id) ?? retryLoad(0, bench);
         const users = userCapacity(bench, limit);
+        const exposure = scalingExposure(bench, replicas);
         const read = reads.get(n.id) ?? 0;
         const delay = delays.get(n.id);
         return (
@@ -202,6 +203,18 @@ export default function Simulation({ visible }: { visible: boolean }) {
               <p>One warm replica minimum. All throughput limits are per replica. Each hour scales to demand, with new replicas unavailable during startup. Costs stay unchanged.</p>
               {!range.nominal ? <p>Set a per-replica throughput limit first.</p> :
                 value !== undefined && <p>{replicas} replicas · {starting} starting · {number(limit)} attempts/s averaged this hour</p>}
+            </details>
+            <details>
+              <summary>Scaling budget</summary>
+              <NumberField label="USD per replica-hour" value={bench.replicaRate ?? 0}
+                onChange={replicaRate => change({ replicaRate })} />
+              <NumberField label="Hourly service budget (USD, 0 disables)" value={bench.hourlyBudget ?? 0}
+                onChange={hourlyBudget => change({ hourlyBudget })} />
+              <p>Full-hour replica charge including startup. Excludes other services, traffic and discounts. Separate from the stack estimate.</p>
+              {!!bench.replicaRate && <p role="status">
+                {value === undefined ? "No simulated load path" : money(exposure.current) + " this hour"} · {money(exposure.peak)} at maximum scale.
+                {" "}{value === undefined ? "" : exposure.warning}
+              </p>}
             </details>
             <details>
               <summary>Benchmark uncertainty</summary>

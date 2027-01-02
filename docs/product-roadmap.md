@@ -113,7 +113,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 - [x] Detect single points of failure by removing each reachable service and reporting downstream services that lose every audience path.
 
-- Check public databases, backups, single targets, expensive routes, missing caches, connection limits, unconsumed queues, storage, replica placement, disconnected services and autoscaling budgets.
+- [x] Check hourly service budgets against current and maximum replica charges using an editable replica-hour rate.
+- Check public databases, backups, single targets, expensive routes, missing caches, connection limits, unconsumed queues, storage, replica placement and disconnected services.
 - Explain severity, impact and corrections. Publish scoring rules for efficiency, reliability, scalability, security, maintainability and overall score.
 
 ### 9. Provider and service catalogue
