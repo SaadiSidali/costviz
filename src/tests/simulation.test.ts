@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { defaultProfile } from "../config/catalog";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates, makeProject } from "../models/model";
-import { scheduledRate, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
+import { replay, scheduledRate, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
 
 it("imports ordered hourly CSV readings and rejects gaps, invalid rates and extra weeks", () => {
   expect(parseTrafficCsv("\uFEFFhour,rps\r\n0,0\r\n1,25.5\n")).toEqual([0,25.5]);
@@ -110,6 +110,19 @@ it("accounts for retry attempts before capping and forwarding successful demand"
 it("repeats scheduled traffic daily across the midnight boundary", () => {
   expect([22,23,24,25,26,47].map(hour => scheduledRate(50, hour, 23, 3))).toEqual([0,50,50,50,0,50]);
   expect(scheduledRate(5, 0, 23, 2)).toBe(5);
+});
+
+it("replays queued work from the start, preserves reads and discards overflow", () => {
+  const rates = (hour: number) => hour === 0 ? 100 : 0;
+  const bench = { a: { capacity: 20, queueSize: 36000 } };
+  const first = replay(project, rates, 0, bench, 80);
+  expect(first.pending.get("a")).toMatchObject({ count: 36000, overflow: 72000 });
+  const second = replay(project, rates, 1, bench, 80);
+  expect(second.load.get("c")).toBe(10);
+  expect(second.reads.get("c")).toBe(8);
+  expect(second.pending.size).toBe(0);
+  expect(replay(project, rates, 2, bench, 80).load.get("c")).toBe(0);
+  expect(replay(project, rates, 0, bench, 80)).toEqual(first);
 });
 
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {

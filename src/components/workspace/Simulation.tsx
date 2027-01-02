@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWorkspace } from "../../store/workspace-store";
-import { scheduledRate, type Benchmark, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../../utils/canvas/simulation";
+import { scheduledRate, type Benchmark, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, replay, trafficAt } from "../../utils/canvas/simulation";
 import { hoursPerMonth } from "../../config/values";
 import { estimate } from "../../models/model";
 import { money, number } from "../../utils/format";
@@ -47,9 +47,9 @@ export default function Simulation({ visible }: { visible: boolean }) {
   const [traceOpen, setTraceOpen] = useState(false);
   if (!visible) return null;
   const labels = new Map(project.nodes.map(n => [n.id, nodeLabel(n)]));
-  const baseline = simulate(project, requests, benchmarks, undefined, undefined, readPercent);
-  const { load, flows, reads, hits } = offline.size || broken.size
-    ? simulate(project, requests, benchmarks, offline, broken, readPercent) : baseline;
+  const baseline = replay(project, incoming, hour, benchmarks, readPercent);
+  const { load, flows, reads, hits, pending } = offline.size || broken.size
+    ? replay(project, incoming, hour, benchmarks, readPercent, offline, broken) : baseline;
   return (
     <div className="cost-plan">
       <details>
@@ -188,13 +188,20 @@ export default function Simulation({ visible }: { visible: boolean }) {
             <NumberField label="Capacity (requests/s)" value={bench.capacity ?? 0}
               onChange={capacity => change({ capacity })} />
             <details>
+              <summary>Hourly queue · {number(pending.get(n.id)?.count ?? 0)} waiting</summary>
+              <NumberField label="Queue slots (0 disables)" value={bench.queueSize ?? 0} step={1}
+                onChange={queueSize => change({ queueSize })} />
+              <p>Excess demand waits until the next hour. Queued work is averaged into that hour’s load. Settings and outages apply from Monday midnight.</p>
+              <p>Overflow this hour · {number(pending.get(n.id)?.overflow ?? 0)} requests dropped</p>
+            </details>
+            <details>
               <summary>Timeouts & retries</summary>
               <NumberField label="Attempts timing out (%)" max={100} value={bench.timeoutPercent ?? 0}
                 onChange={timeoutPercent => change({ timeoutPercent })} />
               <NumberField label="Max additional attempts" max={10} step={1} value={bench.retries ?? 0}
                 onChange={retries => change({ retries })} />
               <p>Independent timeouts retry locally. Capacity limits total attempts. Only successful requests continue downstream.</p>
-              {value !== undefined && <p>{number(attempts)} attempts/s · {number(served)} successful/s · {number(value - served)} unserved/s</p>}
+              {value !== undefined && <p>{number(attempts)} attempts/s · {number(served)} successful/s · {number(value - served)} unfinished/s</p>}
             </details>
             <details>
               <summary>Bandwidth & disk operations</summary>

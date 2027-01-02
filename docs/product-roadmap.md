@@ -69,7 +69,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Split demand into reads and writes, serve cached reads locally and propagate misses and writes through capacity limits and merges.
 - [x] Model independent timeouts and up to ten retries per service. Count attempts against capacity and forward successful requests only.
 - [x] Add daily scheduled request bursts across midnight to any scenario, including CSV playback and its cost projection.
-- Propagate queues.
+- [x] Replay capacity overflow through bounded hourly queues with read/write mix, downstream processing, dropped counts and deterministic rewind.
 - [x] Live monthly cost at the selected hour’s sustained API request rate, with other workload inputs held constant.
 - [x] Trace directed per-link request rates through the stack with healthy baselines.
 
@@ -102,7 +102,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 - [x] Add provider-specific regional or availability-zone outages to the current simulation.
 - [x] Cut or restore individual network links and recompute shortest surviving routes independently of service outages.
-- Simulate latency, disk exhaustion and queue backlogs.
+- Simulate latency and disk exhaustion.
 - Show affected users, dependencies and failover. Detect single points of failure and recommend redundancy.
 - Estimate availability, downtime exposure and disaster recovery costs. Set recovery time and recovery point objectives. Compare active-active and active-passive designs.
 

@@ -74,6 +74,7 @@ export function criticalPaths(project: Project) {
 }
 
 export type Benchmark = {
+  queueSize?: number;
   timeoutPercent?: number; retries?: number;
   hitRate?: number; capacity?: number; latency?: number; concurrency?: number;
   mbps?: number; kb?: number; iops?: number; operations?: number;
@@ -99,8 +100,27 @@ export function retryLoad(incoming: number, bench: Benchmark) {
   return { attempts, served };
 }
 
+type Backlog = Map<string, { count: number; reads: number; overflow: number }>;
+
+export function replay(project: Project, incoming: (hour: number) => number, hour: number,
+  benchmarks: Record<string, Benchmark>, readPercent: number, offline?: Set<string>, broken?: Set<string>) {
+  let pending: Backlog | undefined;
+  if (Object.values(benchmarks).some(b => b.queueSize)) {
+    for (let i = 0; i < hour; i++)
+      pending = simulate(project, incoming(i), benchmarks, offline, broken, readPercent, pending).pending;
+  }
+  return simulate(project, incoming(hour), benchmarks, offline, broken, readPercent, pending);
+}
+
 export function simulate(project: Project, requests: number, benchmarks: Record<string, Benchmark>,
-  offline = new Set<string>(), broken = new Set<string>(), readPercent = 100) {
+  offline = new Set<string>(), broken = new Set<string>(), readPercent = 100, previous?: Backlog) {
+  const pending: Backlog = new Map();
+  const outgoing = new Map<string, Project["edges"]>();
+  for (const edge of project.edges) {
+    if (broken.has(edge.id) || offline.has(edge.target)) continue;
+    if (!outgoing.has(edge.source)) outgoing.set(edge.source, []);
+    outgoing.get(edge.source)!.push(edge);
+  }
   const reads = new Map([["users", requests * readPercent / 100]]);
   const hits = new Map<string, number>();
   const flows = new Map<string, number>();
@@ -109,11 +129,22 @@ export function simulate(project: Project, requests: number, benchmarks: Record<
   const load = new Map([["users", requests]]);
   for (const id of queue) {
     const level = depth.get(id)! + 1;
-    const targets = project.edges.filter((e) => e.source === id && !broken.has(e.id) && !offline.has(e.target) &&
-      (!depth.has(e.target) || depth.get(e.target) === level));
+    const targets = (outgoing.get(id) ?? []).filter(e => !depth.has(e.target) || depth.get(e.target) === level);
+    const waiting = previous?.get(id);
+    if (waiting) {
+      load.set(id, load.get(id)! + waiting.count / 3600);
+      reads.set(id, reads.get(id)! + waiting.reads / 3600);
+    }
     const incoming = load.get(id)!;
     const bench = benchmarks[id] ?? {};
-    const { served } = retryLoad(incoming, bench);
+    const { attempts, served } = retryLoad(incoming, bench);
+    const capacity = throughput(bench);
+    if (bench.queueSize && capacity && attempts > capacity) {
+      // Only demand beyond processing capacity waits. Exhausted retries leave the queue.
+      const excess = (attempts - capacity) / attempts * incoming * 3600;
+      const count = Math.min(bench.queueSize, excess);
+      pending.set(id, { count, reads: count * (reads.get(id)! / incoming), overflow: excess - count });
+    }
     const servedReads = incoming ? Math.min(served, reads.get(id)! / incoming * served) : 0;
     const cached = servedReads * ((bench.hitRate ?? 0) / 100);
     hits.set(id, cached);
@@ -128,5 +159,5 @@ export function simulate(project: Project, requests: number, benchmarks: Record<
       load.set(target, (load.get(target) ?? 0) + forwarded);
     }
   }
-  return { load, flows, reads, hits };
+  return { load, flows, reads, hits, pending };
 }
