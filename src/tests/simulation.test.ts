@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { defaultProfile } from "../config/catalog";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates, makeProject } from "../models/model";
-import { retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
+import { scheduledRate, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
 
 it("imports ordered hourly CSV readings and rejects gaps, invalid rates and extra weeks", () => {
   expect(parseTrafficCsv("\uFEFFhour,rps\r\n0,0\r\n1,25.5\n")).toEqual([0,25.5]);
@@ -105,6 +105,11 @@ it("accounts for retry attempts before capping and forwarding successful demand"
   expect(retryLoad(100, { ...policy, capacity: 120 }).served).toBe(60);
   expect(retryLoad(100, { timeoutPercent: 100, retries: 1 })).toEqual({ attempts: 200, served: 0 });
   expect(simulate(project, 200, { a: policy }).load.get("c")).toBe(187.5);
+});
+
+it("repeats scheduled traffic daily across the midnight boundary", () => {
+  expect([22,23,24,25,26,47].map(hour => scheduledRate(50, hour, 23, 3))).toEqual([0,50,50,50,0,50]);
+  expect(scheduledRate(5, 0, 23, 2)).toBe(5);
 });
 
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {

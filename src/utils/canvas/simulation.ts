@@ -27,6 +27,10 @@ export function trafficAt(base: number, pattern: string, hour: number, doublingH
   }
 }
 
+export function scheduledRate(rate: number, hour: number, start: number, duration: number) {
+  return (hour + 24 - start) % 24 < duration ? rate : 0;
+}
+
 export function outageGroups(nodes: Project["nodes"]) {
   const groups = new Map<string, { label: string; ids: string[] }>();
   for (const node of nodes) {

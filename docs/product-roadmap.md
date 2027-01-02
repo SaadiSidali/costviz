@@ -68,7 +68,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Estimate concurrent demand from mean service time. Apply the tighter of measured throughput and connection pool capacity and display spare requests/s.
 - [x] Split demand into reads and writes, serve cached reads locally and propagate misses and writes through capacity limits and merges.
 - [x] Model independent timeouts and up to ten retries per service. Count attempts against capacity and forward successful requests only.
-- Propagate queues and scheduled jobs.
+- [x] Add daily scheduled request bursts across midnight to any scenario, including CSV playback and its cost projection.
+- Propagate queues.
 - [x] Live monthly cost at the selected hour’s sustained API request rate, with other workload inputs held constant.
 - [x] Trace directed per-link request rates through the stack with healthy baselines.
 

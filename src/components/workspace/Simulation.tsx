@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWorkspace } from "../../store/workspace-store";
-import { type Benchmark, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../../utils/canvas/simulation";
+import { scheduledRate, type Benchmark, retryLoad, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../../utils/canvas/simulation";
 import { hoursPerMonth } from "../../config/values";
 import { estimate } from "../../models/model";
 import { money, number } from "../../utils/format";
@@ -23,7 +23,14 @@ export default function Simulation({ visible }: { visible: boolean }) {
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
   const last = pattern === "measured" ? samples.length - 1 : 167;
-  const requests = pattern === "measured" ? samples[hour] : trafficAt(base, pattern, hour, doubling, ceiling);
+  const [jobRate, setJobRate] = useState(0);
+  const [jobStart, setJobStart] = useState(0);
+  const [jobDuration, setJobDuration] = useState(1);
+  function incoming(at: number) {
+    const traffic = pattern === "measured" ? samples[at] : trafficAt(base, pattern, at, doubling, ceiling);
+    return traffic + scheduledRate(jobRate, at, jobStart, jobDuration);
+  }
+  const requests = incoming(hour);
   const projection = useMemo(() => visible && rates
     ? estimate(project, rates, 1, Math.round(requests * hoursPerMonth * 3600))
     : null, [visible, project, rates, requests]);
@@ -83,6 +90,13 @@ export default function Simulation({ visible }: { visible: boolean }) {
         <NumberField label="Peak requests per second" value={ceiling} onChange={setCeiling} />
         {ceiling < base && <p>The peak caps traffic from the first hour.</p>}
       </>}
+      <details>
+        <summary>Daily scheduled workload</summary>
+        <NumberField label="Extra incoming requests/s" value={jobRate} onChange={setJobRate} />
+        <NumberField label="Start hour (0–23)" max={23} step={1} value={jobStart} onChange={setJobStart} />
+        <NumberField label="Duration in hours" min={1} max={24} step={1} value={jobDuration} onChange={setJobDuration} />
+        <p>Added after the traffic pattern or CSV, including across midnight. Uses the same routes and read percentage.</p>
+      </details>
       <strong>{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][Math.floor(hour / 24)]} {hour % 24}:00 · {number(requests)} requests/s</strong>
       {projection && (
         <p><strong>{money(projection.total)} / month</strong> if this hour’s incoming API rate held for {hoursPerMonth} hours.
