@@ -187,6 +187,7 @@ export default function App() {
   const draggingNodes = useRef(false);
   const canvasRef = useRef<HTMLDivElement>(null);
   const flow = useReactFlow<StackNode>();
+  const zoomTarget = useRef<string | null>(null);
   useEffect(() => {
     if (connected) return;
     setSaved(false);
@@ -212,8 +213,11 @@ export default function App() {
   }, [notice]);
   useEffect(() => {
     const t = setTimeout(() => {
+      const id = zoomTarget.current;
+      zoomTarget.current = null;
       void flow.fitView({
         ...fitOptions(),
+        ...(id ? { nodes: [{ id }], maxZoom: 1.4 } : {}),
         duration: window.matchMedia(reducedMotionQuery).matches
           ? 0
           : delayMs.fitAnimation,
@@ -1096,6 +1100,13 @@ export default function App() {
             openConnections,
             arrangeByProvider,
             arrangeByFlow: () => applyLayout({ ...project, nodes: arrangeByFlow(project) }),
+            locate: id => {
+              setComparing(false);
+              setSelected(null);
+              setView(View.diagram);
+              zoomTarget.current = id;
+              setFitVersion(v => v + 1);
+            },
             fit: () => setFitVersion((v) => v + 1),
           })}
           onClose={() => setCommandOpen(false)}

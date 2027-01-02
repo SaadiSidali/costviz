@@ -89,7 +89,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Automatic layout by provider or request flow, available through the command menu.
 - [x] Toggle 24 px grid snapping for 2D dragging in View settings. Overlap prevention takes priority.
 - Bulk edits, clipboard, duplication, locks, alignment and distribution.
-- Colors, notes, headings, resizable and collapsible containers, nested diagrams, reusable groups, linked canvases, layers, cost minimap, presentation mode and search with zoom.
+- [x] Search existing services in Quick command by label, ID, provider or region and zoom to the matching node in 2D.
+- Colors, notes, headings, resizable and collapsible containers, nested diagrams, reusable groups, linked canvases, layers, cost minimap and presentation mode.
 - Editable paths and bends, dense routing, merged parallel links, ports, HTTP, gRPC, TCP, WebSocket, messaging, payloads, transfer costs, end-to-end traces and synchronous vs. asynchronous links.
 - Views for architecture, cost, traffic, utilization, latency, reliability, security, capacity and savings.
 

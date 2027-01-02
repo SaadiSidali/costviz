@@ -12,11 +12,13 @@ import {
   Settings2,
   SlidersHorizontal,
 } from "lucide-react";
+import { nodeLabel } from "../utils/pricing/billing";
 import { editGroup } from "../utils/canvas/selection";
 import { useWorkspace } from "../store/workspace-store";
 import { ServiceIcon } from "../components/services/ServiceIcon";
 import type { WorkspaceCommand } from "../components/workspace/CommandMenu";
 import {
+  profileOf,
   managementLabels,
   serviceIds,
   services,
@@ -35,6 +37,7 @@ export function workspaceCommands({
   arrangeByProvider,
   arrangeByFlow,
   fit,
+  locate,
 }: {
   view: View;
   setView: (view: View) => void;
@@ -46,6 +49,7 @@ export function workspaceCommands({
   arrangeByProvider: () => void;
   arrangeByFlow: () => void;
   fit: () => void;
+  locate: (id: string) => void;
 }): WorkspaceCommand[] {
   return [
     {
@@ -95,6 +99,17 @@ export function workspaceCommands({
         else setProject({ ...project, nodes }, action !== "select");
       },
     })),
+    ...useWorkspace.getState().project.nodes.map(node => {
+      const profile = profileOf(node);
+      return {
+        id: "locate-" + node.id,
+        label: "Zoom to " + nodeLabel(node),
+        description: [node.id, profile.provider, profile.region].filter(Boolean).join(" · "),
+        keywords: "search find locate canvas " + node.data.kind,
+        icon: <Maximize size={19} />,
+        run: () => locate(node.id),
+      };
+    }),
     ...serviceIds.map((kind) => ({
       id: "service-" + kind,
       label: "Add " + services[kind].name,
