@@ -1,6 +1,58 @@
-import type { StackNode } from "../../models/model";
-
+import { parseProject, type Project, type StackNode } from "../../models/model";
+import type { RouteConfig } from "../pricing/network";
 import { avoidServiceOverlaps, replicaPrimary } from "./canvas-layout";
+
+export type Selection = Pick<Project, "nodes" | "edges">;
+
+export function copySelection(project: Project): Selection {
+  const ids = new Set(project.nodes.filter(n => n.selected && n.id !== "users").map(n => n.id));
+  if (!ids.size) throw Error("Select services with Ctrl/Cmd-click first.");
+  const clean = parseProject(project);
+  const nodes = clean.nodes.filter(n => ids.has(n.id));
+  const edges = clean.edges.filter(e => ids.has(e.source) && ids.has(e.target));
+  if (nodes.some(n => n.data.database?.primaryId && !ids.has(n.data.database.primaryId)))
+    throw Error("Include the primary when copying a database replica.");
+  for (const edge of edges) {
+    const route = edge.data?.route as RouteConfig | undefined;
+    if (route?.via && !ids.has(route.via)) throw Error("Include the gateway used by the selected connections.");
+  }
+  return { nodes, edges };
+}
+
+export function pasteSelection(project: Project, selection: Selection, stackReplicas: boolean) {
+  const { nodes, edges } = structuredClone(selection);
+  const ids = new Map(nodes.map(n => [n.id, "copy-" + crypto.randomUUID()]));
+  const used = new Set(project.nodes.map(n => n.data.group));
+  const groups = new Map<number, number>();
+  let group = 1;
+  for (const n of nodes) {
+    n.id = ids.get(n.id)!;
+    n.selected = true;
+    n.position.x += n.position.x > 99500 ? -300 : 300;
+    const db = n.data.database;
+    if (db?.primaryId) db.primaryId = ids.get(db.primaryId)!;
+    if (n.data.group) {
+      while (used.has(group)) group++;
+      if (!groups.has(n.data.group)) groups.set(n.data.group, group++);
+      n.data.group = groups.get(n.data.group);
+    }
+  }
+  for (const e of edges) {
+    e.source = ids.get(e.source)!;
+    e.target = ids.get(e.target)!;
+    e.id = e.source + "-" + e.target;
+    const route = e.data?.route as RouteConfig | undefined;
+    if (route?.via) route.via = ids.get(route.via)!;
+  }
+  const next = {
+    ...project,
+    nodes: avoidServiceOverlaps([...project.nodes.map(n => ({ ...n, selected: false })), ...nodes],
+      new Set(ids.values()), project.nodes, stackReplicas),
+    edges: [...project.edges.map(e => ({ ...e, selected: false })), ...edges],
+  };
+  parseProject(next);
+  return next;
+}
 
 export function lineUp(nodes: StackNode[], axis: "x" | "y", stackReplicas: boolean) {
   const selected = nodes.filter(n => n.selected).sort((a,b) => a.position[axis] - b.position[axis]);

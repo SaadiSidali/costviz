@@ -1,7 +1,7 @@
 import { it, expect } from "vitest";
 import { makeProject, parseProject } from "../models/model";
 import { arrangeByFlow } from "../utils/canvas/canvas-layout";
-import { editGroup, lineUp } from "../utils/canvas/selection";
+import { copySelection, pasteSelection, editGroup, lineUp } from "../utils/canvas/selection";
 
 it("spaces selected cards by measured size without moving unrelated cards", () => {
   const nodes = makeProject("aws").nodes.slice(0, 3);
@@ -17,6 +17,21 @@ it("spaces selected cards by measured size without moving unrelated cards", () =
   nodes[1].selected = false;
   nodes[1].position.x = 0;
   expect(() => lineUp(nodes, "x", false)).toThrow(/overlap/);
+});
+
+it("duplicates internal connections and groups without mutating the original or clipboard", () => {
+  const p = makeProject("edge");
+  for (const node of p.nodes) { node.selected = true; node.data.group = 1; }
+  const clip = copySelection(p);
+  const next = pasteSelection(p, clip, true);
+  expect(next.nodes).toHaveLength(5);
+  expect(next.edges).toHaveLength(3);
+  expect(next.edges[2]).toMatchObject({ source: next.nodes[3].id, target: next.nodes[4].id });
+  expect(next.nodes[3].data.group).toBe(next.nodes[4].data.group);
+  expect(next.nodes[3].data.group).not.toBe(1);
+  expect(next.nodes.filter(n => n.selected)).toHaveLength(2);
+  expect(clip.nodes[0].id).toBe(p.nodes[1].id);
+  expect(pasteSelection(next, clip, true).nodes).toHaveLength(7);
 });
 
 it("lays out downstream services even with a cycle", () => {

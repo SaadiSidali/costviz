@@ -34,6 +34,7 @@ export function workspaceCommands({
   showTool,
   openComparison,
   openConnections,
+  selectionAction,
   stackReplicas,
   arrangeByProvider,
   arrangeByFlow,
@@ -47,6 +48,7 @@ export function workspaceCommands({
   showTool: (id: Tool) => void;
   openComparison: () => void;
   openConnections: () => void;
+  selectionAction: (action: "copy" | "paste" | "duplicate") => void;
   stackReplicas: boolean;
   arrangeByProvider: () => void;
   arrangeByFlow: () => void;
@@ -88,6 +90,13 @@ export function workspaceCommands({
       id: "redo", label: "Redo edit", description: "Ctrl/Cmd + Shift + Z",
       keywords: "history forward", icon: <Redo2 size={19} />, run: useWorkspace.getState().redo,
     },
+    ...(["copy", "paste", "duplicate"] as const).map(action => ({
+      id: "clipboard-" + action,
+      label: { copy: "Copy selection", paste: "Paste services", duplicate: "Duplicate selection" }[action],
+      description: "Ctrl/Cmd + " + { copy: "C", paste: "V", duplicate: "D" }[action] + " · Services and internal links in this tab",
+      icon: <Layers3 size={19} />,
+      run: () => selectionAction(action),
+    })),
     ...(["x", "y"] as const).map(axis => ({
       id: "align-" + axis,
       label: axis === "x" ? "Align selected in a row" : "Align selected in a column",

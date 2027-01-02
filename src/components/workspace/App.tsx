@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { defaultProfile, Service } from "../../config/catalog";
+import { copySelection, pasteSelection, type Selection } from "../../utils/canvas/selection";
 import { workspaceCommands } from "../../config/commands";
 import {
   compactQuery,
@@ -183,6 +184,23 @@ export default function App() {
         ...p,
         nodes: avoidServiceOverlaps(p.nodes, new Set(), p.nodes, checked),
       }));
+  }
+  const clipboard = useRef<Selection | null>(null);
+  function selectionAction(action: "copy" | "paste" | "duplicate") {
+    try {
+      const selection = action === "paste" ? clipboard.current : copySelection(project);
+      if (!selection) return setNotice("Copy a selection in this tab first.");
+      if (action === "copy") {
+        clipboard.current = selection;
+        return setNotice("Copied " + selection.nodes.length + " services and their internal links in this tab.");
+      }
+      if (readOnly) return setNotice("This project is read-only.");
+      if (connected && action === "paste" && !window.confirm("Paste the copied services into this shared project?")) return;
+      setProject(pasteSelection(project, selection, viewSettings.stackReplicas));
+      setSelected(null);
+      setView(View.diagram);
+      setFitVersion(v => v + 1);
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not copy selection."); }
   }
   const draggingNodes = useRef(false);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -494,6 +512,16 @@ export default function App() {
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if (event.isComposing || event.defaultPrevented) return;
+      const key = event.key.toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && view === View.diagram &&
+          !comparing && !document.querySelector("dialog[open]") &&
+          !(event.target instanceof HTMLElement && event.target.closest("input,textarea,select,[contenteditable=true]")) &&
+          !window.getSelection()?.toString() && (key === "v" ? clipboard.current :
+            (key === "c" || key === "d") && project.nodes.some(n => n.selected && n.id !== "users"))) {
+        event.preventDefault();
+        selectionAction(key === "c" ? "copy" : key === "v" ? "paste" : "duplicate");
+        return;
+      }
       if ((event.ctrlKey || event.metaKey) && !event.altKey &&
           ["z", "y"].includes(event.key.toLowerCase()) &&
           !(event.target instanceof HTMLElement &&
@@ -538,7 +566,7 @@ export default function App() {
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [pendingService, project]);
+  }, [pendingService, project, view, comparing, readOnly, connected, viewSettings.stackReplicas]);
   useEffect(() => {
     if (pendingService) canvasRef.current?.focus({ preventScroll: true });
   }, [pendingService]);
@@ -1098,6 +1126,7 @@ export default function App() {
             showTool,
             openComparison,
             openConnections,
+            selectionAction,
             stackReplicas: viewSettings.stackReplicas,
             arrangeByProvider,
             arrangeByFlow: () => applyLayout({ ...project, nodes: arrangeByFlow(project) }),
