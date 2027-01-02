@@ -69,6 +69,13 @@ export function criticalPaths(project: Project) {
   return failures;
 }
 
+export type Benchmark = { capacity?: number; latency?: number; concurrency?: number };
+
+export function throughput({ capacity = 0, latency = 0, concurrency = 0 }: Benchmark) {
+  const pool = latency && concurrency ? concurrency * 1000 / latency : 0;
+  return capacity && pool ? Math.min(capacity, pool) : capacity || pool;
+}
+
 export function simulate(project: Project, requests: number, limits: Record<string, number>, offline = new Set<string>()) {
   const depth = new Map([["users", 0]]);
   const queue = ["users"];

@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { defaultProfile } from "../config/catalog";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates, makeProject } from "../models/model";
-import { parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
+import { throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../utils/canvas/simulation";
 
 it("imports ordered hourly CSV readings and rejects gaps, invalid rates and extra weeks", () => {
   expect(parseTrafficCsv("\uFEFFhour,rps\r\n0,0\r\n1,25.5\n")).toEqual([0,25.5]);
@@ -60,6 +60,14 @@ it("redistributes traffic and distinguishes a lost path from zero demand", () =>
   expect(oneDown.get("c")).toBe(100);
   expect(simulate(project, 100, {}, new Set(["a", "b"])).has("c")).toBe(false);
   expect(simulate(project, 0, {}).get("c")).toBe(0);
+});
+
+it("applies the tighter measured or concurrent limit before forwarding", () => {
+  const pool = { concurrency: 3, latency: 200 };
+  expect(throughput(pool)).toBe(15);
+  expect(throughput({ ...pool, capacity: 10 })).toBe(10);
+  expect(throughput({ concurrency: 2 })).toBe(0);
+  expect(simulate(project, 100, { a: throughput(pool) }).get("c")).toBe(65);
 });
 
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {

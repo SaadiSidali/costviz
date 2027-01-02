@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWorkspace } from "../../store/workspace-store";
-import { parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../../utils/canvas/simulation";
+import { type Benchmark, throughput, parseTrafficCsv, criticalPaths, outageGroups, simulate, trafficAt } from "../../utils/canvas/simulation";
 import { hoursPerMonth } from "../../config/values";
 import { estimate } from "../../models/model";
 import { money, number } from "../../utils/format";
@@ -33,7 +33,8 @@ export default function Simulation({ visible }: { visible: boolean }) {
     const timer = window.setTimeout(() => setHour(hour + 1), 1000 / speed);
     return () => window.clearTimeout(timer);
   }, [hour, last, playing, speed, visible]);
-  const [limits, setLimits] = useState<Record<string, number>>({});
+  const [benchmarks, setBenchmarks] = useState<Record<string, Benchmark>>({});
+  const limits = Object.fromEntries(Object.entries(benchmarks).map(([id, bench]) => [id, throughput(bench)]));
   const [offline, setOffline] = useState(new Set<string>());
   const baseline = simulate(project, requests, limits);
   const load = offline.size ? simulate(project, requests, limits, offline) : baseline;
@@ -117,6 +118,10 @@ export default function Simulation({ visible }: { visible: boolean }) {
         const value = load.get(n.id);
         const before = baseline.get(n.id);
         const failed = offline.has(n.id);
+        const bench = benchmarks[n.id] ?? {};
+        const change = (patch: Benchmark) => setBenchmarks(prev => ({
+          ...prev, [n.id]: { ...prev[n.id], ...patch },
+        }));
         const limit = limits[n.id] ?? 0;
         return (
           <fieldset key={n.id} className="host-container">
@@ -133,8 +138,19 @@ export default function Simulation({ visible }: { visible: boolean }) {
             {before !== undefined && before !== value && <p>Healthy baseline · {number(before)} requests/s</p>}
             {value !== undefined && limit > 0 && value > limit &&
               <p role="status">Bottleneck · {number(value - limit)} requests/s above capacity</p>}
-            <NumberField label="Capacity (requests/s)" value={limit}
-              onChange={(v) => setLimits({ ...limits, [n.id]: v })} />
+            {value !== undefined && limit > 0 && <p>Effective limit {number(limit)}/s · {number(Math.max(0, limit - value))}/s spare · {number(value / limit * 100)}% demand</p>}
+            <NumberField label="Capacity (requests/s)" value={bench.capacity ?? 0}
+              onChange={capacity => change({ capacity })} />
+            <details>
+              <summary>Latency & concurrency</summary>
+              <NumberField label="Mean service time (ms)" value={bench.latency ?? 0}
+                onChange={latency => change({ latency })} />
+              <NumberField label="Concurrent slots or connections" value={bench.concurrency ?? 0}
+                step={1} onChange={concurrency => change({ concurrency })} />
+              <p>One slot per request for its full service time. Set both values to cap forwarding at slots ÷ seconds per request.</p>
+              {value !== undefined && !!bench.latency &&
+                <p>Average slots needed at incoming demand · {number(value * bench.latency / 1000)}</p>}
+            </details>
           </fieldset>
         );
       })}
