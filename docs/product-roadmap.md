@@ -178,7 +178,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 - [x] Import Compose YAML or JSON into a single example VPS, using service names, replica counts and CPU/RAM limits. Review resource gaps and networking manually.
 - [x] Import selected AWS, Azure and Google Cloud inventory from .tf.json or terraform show -json plans and state. Use catalogue defaults, discard resource attributes and report skipped types.
-- Import native Terraform HCL, Kubernetes YAML, Helm, CloudFormation, Bicep, Mermaid, Draw.io, billing CSV, Prometheus, OpenTelemetry and read-only cloud inventories.
+- [x] Import Kubernetes Pods, Deployments, StatefulSets and ReplicaSets from YAML or JSON for shared-host sizing. Report unsupported kinds and omit environment data.
+- Import native Terraform HCL, Helm, CloudFormation, Bicep, Mermaid, Draw.io, billing CSV, Prometheus, OpenTelemetry and read-only cloud inventories.
 - [x] Export static SVG diagrams with routed links and monthly costs from Costs.
 - [x] Print an architecture report or save it to PDF through the browser, including workload assumptions and monthly charges by service.
 - [x] Download a self-contained HTML report from print preview with embedded diagram, usage and pricing dates.

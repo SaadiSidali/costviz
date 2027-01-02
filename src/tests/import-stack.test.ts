@@ -40,6 +40,30 @@ it("reads Compose replicas and limits without retaining environment secrets", as
   await expect(importStack(new File([yaml.replace("replicas: 2", "replicas: 1000")], "a.yml"))).rejects.toThrow();
 });
 
+it("reads Kubernetes resource requests, skips secrets and bounds replicas", async () => {
+  const yaml = `kind: Deployment
+metadata: {name: api}
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: web
+          env: [{name: TOKEN, value: private-data}]
+          resources:
+            requests: {cpu: 250m}
+            limits: {cpu: 1, memory: 512Mi}
+---
+kind: Secret
+data: {token: private-data}`;
+  let skipped: string[] = [];
+  const stack = await importStack(new File([yaml], "app.yml"), list => skipped = list);
+  expect(stack.nodes[1].data.containers?.[1]).toMatchObject({ name: "api/web-2", vcpu: 0.25, ramGB: 0.5 });
+  expect(skipped).toEqual(["Secret"]);
+  expect(JSON.stringify(stack)).not.toContain("private-data");
+  await expect(importStack(new File([yaml.replace("replicas: 2", "replicas: 101")], "app.yml"))).rejects.toThrow();
+});
+
 it("imports saved stacks and rejects incomplete or oversized files", async () => {
   const project = makeProject("edge");
   expect(await importStack(new File([JSON.stringify(project)], "stack.json"))).toEqual(project);

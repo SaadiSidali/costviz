@@ -56,7 +56,7 @@ export default function TemplateDialog({
         </fieldset>
         <fieldset className="host-container">
           <legend>Import a local file</legend>
-          <label>CostViz JSON, Docker Compose or Terraform JSON
+          <label>CostViz JSON, Docker Compose, Kubernetes manifests or Terraform JSON
             <input type="file" accept=".json,.yaml,.yml" disabled={reading}
               style={{ display: "block", maxWidth: "100%" }}
               onChange={async (event) => {
@@ -81,6 +81,7 @@ export default function TemplateDialog({
           <p>Terraform accepts .tf.json or terraform show -json output. Imports supported resource names and types with catalogue defaults. Check plans, regions, sizing and links manually. Module calls and dynamic counts need resolved plan JSON.</p>
           {skipped.length > 0 && preview &&
             <p role="status">Skipped unsupported or unresolved types · {skipped.join(", ")}</p>}
+          <p>Kubernetes YAML or JSON imports Pod, Deployment, StatefulSet and ReplicaSet containers onto one example VPS. CPU and memory use requests, then limits, then zero. Check replicas, storage and cluster overhead separately. Avoid importing both controllers and their pods.</p>
           <p>Compose imports up to 100 containers on one example Hetzner host. Only names, replica counts and CPU/RAM limits are used. Zero means unspecified here. Review disk, networking, pricing and host capacity before relying on the estimate.</p>
         </fieldset>
         {preview && <section ref={previewRef} className="cost-plan" aria-label="Stack preview" tabIndex={-1}>
