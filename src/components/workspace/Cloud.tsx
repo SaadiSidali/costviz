@@ -14,6 +14,7 @@ export default function Cloud({ fit }: { fit: () => void }) {
   const [invitation, setInvitation] = useState(() => location.hash.match(/^#join=([\w-]{43})$/)?.[1]);
   const [open, setOpen] = useState(location.hash.startsWith("#join="));
   const [account, setAccount] = useState<Account>();
+  const [templates, setTemplates] = useState<Listing[]>([]);
   const [list, setList] = useState<Listing[]>([]);
   const [row, setRow] = useState<Revision>();
   const [status, setStatus] = useState("");
@@ -66,6 +67,19 @@ export default function Cloud({ fit }: { fit: () => void }) {
     {open && <Modal title="Cloud projects" eyebrow={account?.name ?? "PRIVATE WORKSPACE"} onClose={() => !busy && setOpen(false)}>
       <div className="cloud-controls">
         {error && <p role="alert">{error}</p>}
+        {!row && <details className="cost-plan" onToggle={event => {
+          if (event.currentTarget.open) void run(async () => setTemplates(await request<Listing[]>("", "catalogue")));
+        }}>
+          <summary>Public templates on this server</summary>
+          {!busy && !templates.length && <p>No public templates found.</p>}
+          {templates.map(({ id, rev, owner, title }) => <p key={id}>
+            {title} · v{rev} by {owner}{" "}
+            <button className="button secondary" disabled={busy} onClick={() => void run(async () => {
+              downloadStack(parseProject(await request("", "template", { id, rev })));
+            })}>Download JSON</button>
+          </p>)}
+          <p>Preview downloaded files in Templates before loading.</p>
+        </details>}
         {!account ? (
           <form onSubmit={event => {
             event.preventDefault();

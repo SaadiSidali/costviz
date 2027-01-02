@@ -8,4 +8,6 @@ The server validates projects and compares revision numbers before saving. Proje
 
 Open Cloud, register and upload the current stack. Under Share & manage access, grant a username access or create a seven-day link. Recipients sign in before joining. All members can export previous revisions. Editors and owners can restore one as a new revision. Remove members and revoke outstanding links separately.
 
+Public templates are opt-in. Publishing makes the owner username and full saved project snapshot publicly downloadable on this server, including custom prices, names and usage. Comments, members and other revisions stay private. Unpublishing stops future downloads but cannot recall copies. Reopen the catalogue to refresh listings.
+
 Live sessions merge independent edits. On conflict, export or fork your draft before returning to the local canvas and reopening the shared copy. Reloading ends the browser session. Wait for Live before leaving.

@@ -19,6 +19,7 @@ const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 export function cloudServer(db: DatabaseSync, serve?: RequestListener) {
   db.exec(`
     PRAGMA journal_mode=WAL;
+    CREATE TABLE IF NOT EXISTS templates(id TEXT PRIMARY KEY, rev INTEGER);
     CREATE TABLE IF NOT EXISTS accounts(name TEXT PRIMARY KEY, salt TEXT, hash BLOB);
     CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, name TEXT, expires INTEGER);
     CREATE TABLE IF NOT EXISTS projects(id TEXT PRIMARY KEY, owner TEXT);
@@ -88,6 +89,13 @@ export function cloudServer(db: DatabaseSync, serve?: RequestListener) {
         db.prepare("INSERT INTO sessions VALUES(?,?,?)").run(digest("Bearer " + token), name, now + 86400000);
         return send({ token, name });
         }
+      }
+      if (action === "catalogue") return send(db.prepare(`SELECT id,rev,title,owner FROM templates
+        JOIN revisions USING(id,rev) JOIN projects USING(id) ORDER BY saved DESC LIMIT 100`).all());
+      if (action === "template" && typeof id === "string" && Number.isInteger(data.rev)) {
+        const row = db.prepare("SELECT body FROM templates JOIN revisions USING(id,rev) WHERE id=? AND rev=?").get(id,data.rev);
+        if (!row) throw new Problem("Template unavailable.", 404);
+        return send(JSON.parse(String(row.body)));
       }
       const user = db.prepare("SELECT name FROM sessions WHERE id=? AND expires>?").get(session, now)?.name;
       if (typeof user !== "string") throw new Problem("Sign in to continue.", 401);
@@ -184,6 +192,14 @@ export function cloudServer(db: DatabaseSync, serve?: RequestListener) {
         return send(JSON.parse(String(row.body)));
       }
       const current = db.prepare("SELECT * FROM revisions WHERE id=? ORDER BY rev DESC LIMIT 1").get(id)!;
+      if (action === "publish" || action === "unpublish") {
+        if (role !== "owner") throw new Problem("Owner permission required.", 403);
+        if (action === "publish") {
+          if (data.rev !== current.rev) throw new Problem("Review the latest version first.", 409);
+          db.prepare("INSERT OR REPLACE INTO templates VALUES(?,?)").run(id,data.rev);
+        } else db.prepare("DELETE FROM templates WHERE id=?").run(id);
+        return send({});
+      }
       if (action === "reviews" || action === "comment" || action === "approve") {
         if (data.rev !== current.rev) throw new Problem("Review the latest revision first.", 409);
         if (action === "comment") {

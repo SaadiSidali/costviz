@@ -45,6 +45,17 @@ export default function Sharing({ row, token }: { row: Revision; token: string }
     <fieldset disabled={busy} className="host-container">
       {role === "owner" && <details className="cost-plan">
         <summary>Share & manage access</summary>
+        <p>Public templates include the full saved stack, usage, custom rates and owner username. Anyone with server access can download a copy.</p>
+        <button className="button secondary" onClick={() => {
+          if (window.confirm("Publish the entire saved revision " + rev + " to everyone on this server? Check for sensitive information first.")) void run(async () => {
+            await request(token, "publish", { id, rev });
+            setNotice("Published revision " + rev + ". Later edits stay private.");
+          });
+        }}>Publish v{rev} as public template</button>
+        <button className="button secondary" onClick={() => void run(async () => {
+          await request(token, "unpublish", { id });
+          setNotice("Removed from the catalogue. Downloaded copies remain.");
+        })}>Unpublish template</button>
         <SelectField label="Permission for new access" value={permission} onChange={setPermission}
           options={[{ value: "viewer", label: "View only" }, { value: "editor", label: "Edit together" }]} />
         <form onSubmit={event => {
