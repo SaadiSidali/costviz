@@ -136,6 +136,13 @@ it("takes a full disk offline at the first affected hour and reroutes only the f
   expect(run(2, false).load.get("b")).toBe(50);
 });
 
+it("tracks the fastest and slowest active paths and excludes fully cached links", () => {
+  const bench = { a: { latency: 50 }, b: { latency: 20 }, c: { latency: 5, transit: 10 } };
+  expect(simulate(project, 100, bench).delays.get("c")).toEqual({ min: 35, max: 65 });
+  expect(simulate(project, 100, { ...bench, a: { hitRate: 100 } }).delays.get("c")).toEqual({ min: 35, max: 35 });
+  expect(simulate(project, 0, bench).delays.has("c")).toBe(false);
+});
+
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {
   const { load } = simulate(project, 100, { a: { capacity: 20 } });
   expect(load.get("a")).toBe(50);

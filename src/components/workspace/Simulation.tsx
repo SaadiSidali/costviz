@@ -49,7 +49,7 @@ export default function Simulation({ visible }: { visible: boolean }) {
   const labels = new Map(project.nodes.map(n => [n.id, nodeLabel(n)]));
   const baseline = replay(project, incoming, hour, benchmarks, readPercent);
   const diskFailure = Object.values(benchmarks).some(b => fullAt(b) <= hour);
-  const { load, flows, reads, hits, pending } = offline.size || broken.size || diskFailure
+  const { load, flows, reads, hits, pending, delays } = offline.size || broken.size || diskFailure
     ? replay(project, incoming, hour, benchmarks, readPercent, offline, broken, true) : baseline;
   return (
     <div className="cost-plan">
@@ -167,6 +167,7 @@ export default function Simulation({ visible }: { visible: boolean }) {
         const limit = throughput(bench);
         const { attempts, served } = retryLoad(value ?? 0, bench);
         const read = reads.get(n.id) ?? 0;
+        const delay = delays.get(n.id);
         return (
           <fieldset key={n.id} className="host-container">
             <legend>{nodeLabel(n)}</legend>
@@ -179,6 +180,7 @@ export default function Simulation({ visible }: { visible: boolean }) {
             <strong>{fullAt(bench) <= hour ? "Offline · disk full" : failed ? "Offline" : value === undefined
               ? before === undefined ? "No audience path" : "Lost audience path"
               : number(value) + " requests/s"}</strong>
+            {delay && delay.max > 0 && <p>Audience path · {number(delay.min)}{delay.min !== delay.max && "–" + number(delay.max)} ms</p>}
             {value !== undefined && <p>{number(read)} reads/s · {number(Math.max(0, value - read))} writes/s · {number(hits.get(n.id) ?? 0)} cache hits/s</p>}
             <NumberField label="Read cache hit rate (%)" max={100} value={bench.hitRate ?? 0}
               onChange={hitRate => change({ hitRate })} />
@@ -234,6 +236,9 @@ export default function Simulation({ visible }: { visible: boolean }) {
               <summary>Latency & concurrency</summary>
               <NumberField label="Mean service time (ms)" value={bench.latency ?? 0}
                 onChange={latency => change({ latency })} />
+              <NumberField label="Inbound hop delay (ms)" value={bench.transit ?? 0}
+                onChange={transit => change({ transit })} />
+              <p>Path range sums service and hop times on active audience routes. Unset times count as zero. Excludes queue waits and retry delays.</p>
               <NumberField label="Concurrent slots or connections" value={bench.concurrency ?? 0}
                 step={1} onChange={concurrency => change({ concurrency })} />
               <p>One slot per request for its full service time. Set both values to cap forwarding at slots ÷ seconds per request.</p>

@@ -74,6 +74,7 @@ export function criticalPaths(project: Project) {
 }
 
 export type Benchmark = {
+  transit?: number;
   diskGB?: number; usedGB?: number; growthGB?: number;
   queueSize?: number;
   timeoutPercent?: number; retries?: number;
@@ -129,6 +130,7 @@ export function replay(project: Project, incoming: (hour: number) => number, hou
 export function simulate(project: Project, requests: number, benchmarks: Record<string, Benchmark>,
   offline = new Set<string>(), broken = new Set<string>(), readPercent = 100, previous?: Backlog) {
   const pending: Backlog = new Map();
+  const delays = new Map<string, { min: number; max: number }>([["users", { min: 0, max: 0 }]]);
   const outgoing = new Map<string, Project["edges"]>();
   for (const edge of project.edges) {
     if (broken.has(edge.id) || offline.has(edge.target)) continue;
@@ -165,6 +167,16 @@ export function simulate(project: Project, requests: number, benchmarks: Record<
     for (const { target, id: edgeId } of targets) {
       const forwarded = (served - cached) / targets.length;
       flows.set(edgeId, forwarded);
+      const path = delays.get(id);
+      if (forwarded > 0 && path) {
+        const existing = delays.get(target);
+        const next = benchmarks[target];
+        const added = (next?.latency ?? 0) + (next?.transit ?? 0);
+        delays.set(target, {
+          min: Math.min(existing?.min ?? Infinity, path.min + added),
+          max: Math.max(existing?.max ?? 0, path.max + added),
+        });
+      }
       reads.set(target, (reads.get(target) ?? 0) + (servedReads - cached) / targets.length);
       if (!depth.has(target)) {
         depth.set(target, level);
@@ -173,5 +185,5 @@ export function simulate(project: Project, requests: number, benchmarks: Record<
       load.set(target, (load.get(target) ?? 0) + forwarded);
     }
   }
-  return { load, flows, reads, hits, pending };
+  return { load, flows, reads, hits, pending, delays };
 }
