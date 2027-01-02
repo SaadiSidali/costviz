@@ -7,13 +7,15 @@ import { downloadFile } from "../../utils/downloads";
 import { money, number } from "../../utils/format";
 import { nodeLabel } from "../../utils/pricing/billing";
 
-type Report = { project: Project; result: Estimate; rates: Rates };
+type Report = { project: Project; result: Estimate; rates: Rates;
+  quotation?: { recipient: string; date: string; rows: string[][] };
+};
 
 export function standaloneReport(main: string) {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><title>CostViz report</title><body>${main}</body></html>`;
 }
 
-export function PrintReport({ project, result, rates }: Report) {
+export function PrintReport({ project, result, rates, quotation }: Report) {
   const w = project.workload;
   const nodes = new Map(project.nodes.map((node) => [node.id, node]));
   return (
@@ -45,6 +47,13 @@ export function PrintReport({ project, result, rates }: Report) {
       `}</style>
       <p>CostViz · Base snapshot {rates.checkedAt} · Regional refresh {regionalSnapshotDate}</p>
       <h1>{project.name || "Untitled stack"}</h1>
+      {quotation && <section>
+        <h2>Monthly quotation · {quotation.date}</h2>
+        {quotation.recipient && <p>Prepared for {quotation.recipient}</p>}
+        <table><tbody>{quotation.rows.map(([label, value]) =>
+          <tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>)}</tbody></table>
+        <p>The service breakdown below shows base costs before quote adjustments.</p>
+      </section>}
       <h2><strong>{money(result.total)} / month</strong> · USD planning estimate</h2>
       <p>{number(w.users)} users · {number(result.apiRequests)} API requests · {number(result.downloads)} downloads · {number(w.storageGB)} GB stored</p>
       <p>Eligible free allowances {w.freeTier ? "included" : "excluded"} · {w.monthlyBudget ? money(w.monthlyBudget) + " monthly budget" : "No monthly budget"}</p>

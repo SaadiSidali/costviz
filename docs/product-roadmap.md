@@ -190,7 +190,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Export uncompressed Draw.io XML with editable nodes, canvas positions and directed connectors.
 - [x] Export host containers as a Compose draft with CPU and memory limits. Image variables require explicit configuration.
 - [x] Export a Kubernetes Deployment draft per planned container. Review placeholder images and rounded-up resource requests before use.
-- Export Excel, Terraform, slides and quotations. Require review before deploying generated configurations.
+- [x] Export dated quotations for a recipient as printable HTML or PDF with adjustments, currency conversion and the original service breakdown.
+- Export Excel, Terraform and slides. Require review before deploying generated configurations.
 
 ### 16. Architecture assistant
 

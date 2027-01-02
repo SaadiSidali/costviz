@@ -8,6 +8,16 @@ import snapshot from "../../public/pricing.json";
 import { estimate, makeProject, parseRates } from "../models/model";
 import { diagramDrawio, diagramMermaid, diagramSvg, markdownReport, pngSize } from "../utils/canvas/diagram-export";
 
+it("prints the adjusted quote separately and escapes recipient text", () => {
+  const project = makeProject("edge");
+  const rates = parseRates(snapshot);
+  const quotation = { recipient: "<client>", date: "2027-01-01", rows: [["Monthly total", "DZD 250"]] };
+  const html = renderToStaticMarkup(createElement(PrintReport, { project, rates, result: estimate(project, rates), quotation }));
+  expect(html).toContain("Prepared for &lt;client&gt;");
+  expect(html).toContain("DZD 250");
+  expect(html).toContain("Monthly charges by service");
+});
+
 it("prints the current diagram and monthly totals with escaped stack names", () => {
   const project = makeProject("aws");
   project.name = "<unsafe>";

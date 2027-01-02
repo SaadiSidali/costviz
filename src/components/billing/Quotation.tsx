@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { Estimate, Project, Rates } from "../../models/model";
+import { openReport } from "./PrintReport";
 import { money } from "../../utils/format";
 import { NumberField, SelectField } from "../shared/SettingsField";
 
@@ -12,7 +14,10 @@ export function monthlyQuote(base: number, discount: number, credit: number, tax
     vat: vat / 100, total: (subtotal + vat) / 100 };
 }
 
-export default function Quotation({ base }: { base: number }) {
+export default function Quotation({ project, result, rates }: { project: Project; result: Estimate; rates: Rates }) {
+  const base = result.total;
+  const [recipient, setRecipient] = useState("");
+  const [blocked, setBlocked] = useState(false);
   const [discount, setDiscount] = useState(0);
   const [credit, setCredit] = useState(0);
   const [tax, setTax] = useState(0);
@@ -21,6 +26,15 @@ export default function Quotation({ base }: { base: number }) {
   const quote = monthlyQuote(base, discount, credit, tax);
   const converted = currency !== "USD" && rate > 0
     ? new Intl.NumberFormat("en-US", { style: "currency", currency }).format(quote.total * rate) : "";
+  const rows = [
+    ["Base estimate", money(base)],
+    ["Discount (" + discount + "%)", "−" + money(quote.reduction)],
+    ["Credit applied", "−" + money(quote.applied)],
+    ["Taxable subtotal", money(quote.subtotal)],
+    ["Tax (" + tax + "%)", money(quote.vat)],
+    ["Monthly total (USD)", money(quote.total)],
+    ...(currency !== "USD" ? [["Total (" + currency + " at " + rate + " per USD)", converted || "Enter a positive rate"]] : []),
+  ];
   return <details className="cost-plan">
     <summary>Monthly quotation</summary>
     <p>Apply a negotiated discount, then credit, then tax to the remaining balance. This scenario leaves provider prices unchanged.</p>
@@ -32,13 +46,14 @@ export default function Quotation({ base }: { base: number }) {
     {currency !== "USD" && <NumberField key={currency} label={currency + " per USD (enter your rate)"}
       value={rate} max={1e6} onChange={setRate} />}
     <dl aria-live="polite">
-      <div><dt>Base estimate</dt><dd>{money(base)}</dd></div>
-      <div><dt>Discount</dt><dd>−{money(quote.reduction)}</dd></div>
-      <div><dt>Credit applied</dt><dd>−{money(quote.applied)}</dd></div>
-      <div><dt>Taxable subtotal</dt><dd>{money(quote.subtotal)}</dd></div>
-      <div><dt>Tax</dt><dd>{money(quote.vat)}</dd></div>
-      <div><dt>Monthly total (USD)</dt><dd>{money(quote.total)}</dd></div>
-      {currency !== "USD" && <div><dt>Total ({currency})</dt><dd>{converted || "Enter a positive rate"}</dd></div>}
+      {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>
+    <label>Prepared for (optional)<input className="form-control" maxLength={120} value={recipient}
+      onChange={event => setRecipient(event.target.value)} /></label>
+    <button className="button secondary" disabled={currency !== "USD" && !converted}
+      onClick={() => setBlocked(!openReport({ project, result, rates, quotation: {
+        recipient: recipient.trim(), rows, date: new Date().toLocaleDateString(),
+      } }))}>Print / PDF / HTML quote</button>
+    {blocked && <p role="alert">Allow pop-ups to preview the quote.</p>}
   </details>;
 }

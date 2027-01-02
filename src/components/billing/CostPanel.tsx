@@ -108,7 +108,7 @@ export default function CostPanel({
       </div>
       {rates && <Growth project={project} rates={rates} />}
       {result && <UnitCosts result={result} />}
-      {result && <Quotation base={result.total} />}
+      {result && rates && <Quotation project={project} result={result} rates={rates} />}
       {result && <Ownership cloud={result.total} />}
       <div className="cost-bar" aria-label="Cost by category">
         {costCategories
