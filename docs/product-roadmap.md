@@ -107,7 +107,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Forecast disk exhaustion from occupied capacity and net growth. Reroute from the first full hour and compare with the healthy baseline.
 - [x] Trace minimum and maximum cumulative service and network times over active shortest audience paths. Excludes queue and retry delays.
 - Show affected users, dependencies and failover. Detect single points of failure and recommend redundancy.
-- Estimate availability, downtime exposure and disaster recovery costs. Set recovery time and recovery point objectives. Compare active-active and active-passive designs.
+- [x] Compare active-active and active-passive assumptions against recovery time and data-loss targets. Estimate annual availability, downtime exposure and incremental recovery costs.
 
 ### 8. Architecture review
 

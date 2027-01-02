@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import Recovery from "./Recovery";
 import { useWorkspace } from "../../store/workspace-store";
 import { scalingExposure, capacityRange, userCapacity, fullAt, scheduledRate, type Benchmark, retryLoad, parseTrafficCsv, criticalPaths, outageGroups, replay, trafficAt } from "../../utils/canvas/simulation";
 import { hoursPerMonth } from "../../config/values";
@@ -117,6 +118,7 @@ export default function Simulation({ visible }: { visible: boolean }) {
       <p>Writes bypass caches. Each service applies its capacity proportionally to reads and writes before serving cache hits locally.</p>
       <p>Traffic splits equally among next-hop services on shortest paths from the audience. Back edges and same-level links are ignored. Limits cap forwarded traffic. Zero means unlimited.</p>
       <p>Offline services are removed from routing. Remaining paths share the load, assuming automatic rerouting. Reachability alone cannot guarantee application availability.</p>
+      <Recovery />
       {groups.size > 0 && <SelectField label="Add regional or zone outage" value=""
         options={[{ value: "", label: "Choose a location to take offline" },
           ...Array.from(groups, ([value, group]) => ({

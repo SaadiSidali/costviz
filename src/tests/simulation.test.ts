@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { recovery } from "../components/workspace/Recovery";
 import { defaultProfile } from "../config/catalog";
 import rates from "../../public/pricing.json";
 import { estimate, parseRates, makeProject } from "../models/model";
@@ -184,6 +185,15 @@ it("distinguishes current replica costs from budget exposure at maximum scale", 
   expect(scalingExposure(bench, 2)).toEqual({ current: 1, peak: 2.5, warning: "Replica ceiling exceeds budget" });
   expect(scalingExposure(bench, 3).warning).toContain("Current");
   expect(scalingExposure({ ...bench, hourlyBudget: 0 }, 3).warning).toBe("");
+});
+
+it("separates recovery objectives and annual downtime exposure", () => {
+  const plan = { restore: 30, lag: 5, monthly: 50 };
+  expect(recovery(plan, 4, 100, 30, 4)).toMatchObject({
+    minutes: 120, exposure: 200, annual: 800, meetsTime: true, meetsData: false,
+  });
+  expect(recovery(plan, 0, 100, 20, 5)).toMatchObject({ availability: 100, annual: 600, meetsTime: false, meetsData: true });
+  expect(recovery(plan, 1e6, 100, 20, 5).availability).toBe(0);
 });
 
 it("splits requests, caps bottlenecks and merges parallel traffic without looping", () => {
