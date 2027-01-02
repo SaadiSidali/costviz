@@ -1,4 +1,5 @@
 export const defaultViewSettings = {
+  snap: false,
   provider: true,
   region: false,
   network: false,
@@ -18,6 +19,7 @@ export function parseViewSettings(value: unknown): ViewSettings {
 }
 
 export const viewOptions = [
+  ["snap", "Snap dragged nodes to the 24 px grid"],
   ["provider", "Provider boundaries"],
   ["region", "Region boundaries"],
   ["network", "VPC / network boundaries"],

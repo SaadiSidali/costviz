@@ -679,6 +679,8 @@ export default function App() {
                 cursor.current = { x: event.clientX, y: event.clientY };
                 openCommands();
               }}
+              snapToGrid={viewSettings.snap}
+              snapGrid={[24, 24]}
               multiSelectionKeyCode={["Control", "Meta"]}
               nodesDraggable={!pendingService && !readOnly}
               nodesConnectable={!pendingService && !readOnly}

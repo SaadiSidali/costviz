@@ -87,6 +87,8 @@ it("keeps generated coordinates inside saved-project limits near canvas bounds",
   expect(next.every((n) => Math.abs(n.position.x) <= 100000 && Math.abs(n.position.y) <= 100000)).toBe(true);
 });
 it("defaults to provider boundaries only and validates each independent saved switch", () => {
+  expect(parseViewSettings({ snap: true }).snap).toBe(true);
+  expect(parseViewSettings({ snap: "false" }).snap).toBe(false);
   expect(parseViewSettings(null)).toEqual(defaultViewSettings);
   expect(parseViewSettings({ provider: false, zone: true, details: false, network: "false", stackReplicas: false })).toEqual({ ...defaultViewSettings, provider: false, zone: true, details: false, stackReplicas: false });
   for (const key of ["provider", "region", "network", "zone"] as const) {
