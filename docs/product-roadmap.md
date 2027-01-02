@@ -168,7 +168,7 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 - [x] Save independent named versions in this browser, preview and restore them, export JSON and confirm deletions.
 - Folders, tags, thumbnails and automatic history.
-- Optional accounts and sync, read-only and editable links, password protection, live editing, node comments, teams, permissions, contributor history and approvals.
+- [x] Project teams can comment on services. Owners and editors can approve the current saved revision. Refresh the review panel for the latest 100 entries.
 - Public templates and community catalogues.
 
 ### 15. Import and export

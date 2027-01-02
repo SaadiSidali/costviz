@@ -24,6 +24,9 @@ export function cloudServer(db: DatabaseSync, serve?: RequestListener) {
     CREATE TABLE IF NOT EXISTS projects(id TEXT PRIMARY KEY, owner TEXT);
     CREATE TABLE IF NOT EXISTS members(id TEXT, name TEXT, role TEXT, PRIMARY KEY(id,name));
     CREATE TABLE IF NOT EXISTS invites(id TEXT, token TEXT PRIMARY KEY, role TEXT, salt TEXT, hash BLOB, expires INTEGER);
+    CREATE TABLE IF NOT EXISTS reviews(id TEXT, rev INTEGER, author TEXT, node TEXT, message TEXT, saved INTEGER);
+    CREATE INDEX IF NOT EXISTS review_revision ON reviews(id,rev);
+    CREATE UNIQUE INDEX IF NOT EXISTS approval ON reviews(id,rev,author) WHERE node IS NULL;
     CREATE TABLE IF NOT EXISTS revisions(id TEXT, rev INTEGER, author TEXT, saved INTEGER,
       title TEXT, body TEXT, PRIMARY KEY(id,rev));
   `);
@@ -181,6 +184,22 @@ export function cloudServer(db: DatabaseSync, serve?: RequestListener) {
         return send(JSON.parse(String(row.body)));
       }
       const current = db.prepare("SELECT * FROM revisions WHERE id=? ORDER BY rev DESC LIMIT 1").get(id)!;
+      if (action === "reviews" || action === "comment" || action === "approve") {
+        if (data.rev !== current.rev) throw new Problem("Review the latest revision first.", 409);
+        if (action === "comment") {
+          const { node, message } = data;
+          if (typeof message !== "string" || !message.trim() || message.length > 1000 ||
+              !parseProject(JSON.parse(String(current.body))).nodes.some(n => n.id === node))
+            throw new Problem("Choose a service and enter up to 1000 characters.");
+          db.prepare("INSERT INTO reviews VALUES(?,?,?,?,?,?)").run(id,data.rev,user,node,message.trim(),now);
+        }
+        if (action === "approve") {
+          if (role === "viewer") throw new Problem("Editor permission required.", 403);
+          db.prepare("INSERT OR IGNORE INTO reviews VALUES(?,?,?,NULL,NULL,?)").run(id,data.rev,user,now);
+        }
+        return send(db.prepare(`SELECT author,node,message,saved FROM reviews
+          WHERE id=? AND rev=? ORDER BY rowid DESC LIMIT 100`).all(id,data.rev));
+      }
       if (action === "wait" && current.rev === data.rev && role === data.role) {
         await new Promise<void>((resolve) => {
           const finish = () => {

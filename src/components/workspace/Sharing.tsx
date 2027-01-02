@@ -3,6 +3,7 @@ import { request, type Revision } from "../../store/cloud-sync";
 import { useWorkspace } from "../../store/workspace-store";
 import { parseProject } from "../../models/model";
 import { downloadStack } from "../../utils/downloads";
+import { nodeLabel } from "../../utils/pricing/billing";
 import { SelectField } from "../shared/SettingsField";
 
 type Member = { name: string; role: string };
@@ -78,6 +79,7 @@ export default function Sharing({ row, token }: { row: Revision; token: string }
           setLink(""); setNotice("Invitation links revoked.");
         })}>Revoke all links</button>
       </details>}
+      <Reviews key={rev} row={row} token={token} />
       <details className="cost-plan">
         <summary>Contributor history · latest 100 revisions</summary>
         {history.map(item => <p key={item.rev}>v{item.rev} · {item.title} · {item.author} · {new Date(item.saved).toLocaleString()}<br />
@@ -96,4 +98,41 @@ export default function Sharing({ row, token }: { row: Revision; token: string }
       <p role="status">{notice}</p>
     </fieldset>
   );
+}
+
+type Review = { author: string; node: string | null; message: string | null; saved: number };
+function Reviews({ row, token }: { row: Revision; token: string }) {
+  const { id, rev, project } = row;
+  const options = project.nodes.map(n => ({ value: n.id, label: nodeLabel(n) + " · " + n.id }));
+  const [node, setNode] = useState(options[0]?.value);
+  const [items, setItems] = useState<Review[]>([]);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  async function update(action: string, form?: HTMLFormElement) {
+    setPending(true);
+    setError("");
+    try {
+      const message = form && new FormData(form).get("message");
+      setItems(await request<Review[]>(token, action, { id, rev, node, message }));
+      form?.reset();
+    } catch (err) { setError(err instanceof Error ? err.message : "Review unavailable."); }
+    finally { setPending(false); }
+  }
+  return <details className="cost-plan" onToggle={e => {
+    if (e.currentTarget.open) void update("reviews");
+  }}>
+    <summary>Review saved revision {rev}</summary>
+    <fieldset disabled={pending}>
+      {!!options.length && <form onSubmit={e => { e.preventDefault(); void update("comment", e.currentTarget); }}>
+        <SelectField label="Service" options={options} value={node} onChange={setNode} />
+        <label>Comment<input className="form-control" name="message" required maxLength={1000} /></label>
+        <button className="button secondary">Post comment</button>
+      </form>}
+      {row.role !== "viewer" && <button className="button secondary" onClick={() => void update("approve")}>Approve v{rev}</button>}
+      <button className="button secondary" onClick={() => void update("reviews")}>Refresh reviews</button>
+      {error && <p role="alert">{error}</p>}
+      {items.map((item,i) => <p key={i}>{item.author} · {new Date(item.saved).toLocaleString()}<br />
+        {item.node === null ? "Approved" : options.find(o => o.value === item.node)?.label + " — " + item.message}</p>)}
+    </fieldset>
+  </details>;
 }
