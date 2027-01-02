@@ -105,6 +105,7 @@ const Connections = lazy(() => import("../network/Connections"));
 const PricingDialog = lazy(() => import("../billing/PricingDialog"));
 const ServiceInspector = lazy(() => import("../services/ServiceInspector"));
 const TemplateDialog = lazy(() => import("../templates/TemplateDialog"));
+const Cloud = lazy(() => import("./Cloud"));
 const Scene3D = lazy(() => import("../canvas/Scene3D"));
 const edgeTypes = { traffic: TrafficEdge };
 
@@ -117,6 +118,8 @@ export default function App() {
   const setProject = useWorkspace((s) => s.setProject);
   const notice = useWorkspace((s) => s.notice);
   const period = useWorkspace((s) => s.period);
+  const connected = useWorkspace(s => s.connected);
+  const readOnly = useWorkspace(s => s.readOnly);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [view, setView] = useState<View>(View.diagram);
@@ -185,6 +188,7 @@ export default function App() {
   const canvasRef = useRef<HTMLDivElement>(null);
   const flow = useReactFlow<StackNode>();
   useEffect(() => {
+    if (connected) return;
     setSaved(false);
     setSaveError(false);
     const timer = setTimeout(() => {
@@ -200,7 +204,7 @@ export default function App() {
       }
     }, delayMs.saveDraft);
     return () => clearTimeout(timer);
-  }, [project]);
+  }, [project, connected]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(""), delayMs.notice);
@@ -675,8 +679,8 @@ export default function App() {
                 openCommands();
               }}
               multiSelectionKeyCode={["Control", "Meta"]}
-              nodesDraggable={!pendingService}
-              nodesConnectable={!pendingService}
+              nodesDraggable={!pendingService && !readOnly}
+              nodesConnectable={!pendingService && !readOnly}
               fitView
               fitViewOptions={fitOptions()}
               minZoom={0.2}
@@ -739,6 +743,7 @@ export default function App() {
         </a>
         <i />
         <input
+          readOnly={readOnly}
           aria-label="Stack name"
           maxLength={ProjectLimits.nameLength}
           value={project.name}
@@ -746,7 +751,7 @@ export default function App() {
             setProject((current) => ({ ...current, name: event.target.value }))
           }
         />
-        <span
+        {!connected && <span
           className={"workspace-save " + (saveError ? "save-error" : "")}
           role="status"
           title={
@@ -765,9 +770,12 @@ export default function App() {
           }
         >
           <CheckCheck size={16} />
-        </span>
+        </span>}
       </header>
       <div className="workspace-top-actions">
+        {import.meta.env.MODE === "cloud" && <Suspense fallback={null}>
+          <Cloud fit={() => { setSelected(null); setPanel(null); setFitVersion(v => v + 1); }} />
+        </Suspense>}
         <button
           className="workspace-compare-button"
           aria-label="Compare stacks"

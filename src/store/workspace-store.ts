@@ -27,6 +27,8 @@ function restore(): { project: Project; notice: string } {
 }
 
 type Workspace = {
+  connected: boolean;
+  readOnly: boolean;
   project: Project;
   past: Project[];
   future: Project[];
@@ -47,16 +49,18 @@ type Workspace = {
 
 export const useWorkspace = create<Workspace>((set, get) => ({
   ...restore(),
+  connected: false,
+  readOnly: false,
   past: [],
   future: [],
-  undo: () => set(({ project, past, future }) => past.length ? {
+  undo: () => !get().readOnly && set(({ project, past, future }) => past.length ? {
     project: past[past.length - 1], past: past.slice(0, -1), future: [...future, project],
   } : {}),
-  redo: () => set(({ project, past, future }) => future.length ? {
+  redo: () => !get().readOnly && set(({ project, past, future }) => future.length ? {
     project: future[future.length - 1], past: [...past, project], future: future.slice(0, -1),
   } : {}),
   setProject: (next, record = true) =>
-    set(({ project, past }) => ({
+    !get().readOnly && set(({ project, past }) => ({
       ...(record ? { past: [...past.slice(-49), project], future: [] } : {}),
       project: typeof next === "function" ? next(project) : next,
     })),

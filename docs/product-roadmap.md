@@ -158,6 +158,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 
 ### 14. Projects and collaboration
 
+- [x] Sign in, upload a private project, sync edits in real time, merge independent changes, preserve conflicts and return to the separate local draft.
+
 - [x] Server-side project membership, viewer/editor permissions, optional password-protected invitation links, contributor history and live change notifications.
 
 - [x] Optional Node and SQLite project service with password accounts, private projects, persisted revisions and stale-write rejection.
