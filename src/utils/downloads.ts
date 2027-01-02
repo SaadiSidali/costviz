@@ -4,7 +4,7 @@ import { aiBreakdown } from "./ai/llm";
 import type { Estimate, Project, Rates, Workload } from "../models/model";
 import { estimateRange, services } from "../models/model";
 
-export function downloadFile(name: string, content: string, type: string) {
+export function downloadFile(name: string, content: string | Blob, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement("a");
   a.href = url;

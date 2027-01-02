@@ -6,7 +6,7 @@ import { money } from "../utils/format";
 import { it, expect } from "vitest";
 import snapshot from "../../public/pricing.json";
 import { estimate, makeProject, parseRates } from "../models/model";
-import { diagramMermaid, diagramSvg, markdownReport } from "../utils/canvas/diagram-export";
+import { diagramMermaid, diagramSvg, markdownReport, pngSize } from "../utils/canvas/diagram-export";
 
 it("prints the current diagram and monthly totals with escaped stack names", () => {
   const project = makeProject("aws");
@@ -41,6 +41,11 @@ it("keeps injected Markdown outside the diagram and includes monthly totals", ()
   expect(report).not.toContain("<img>");
   expect(report.match(/```/g)).toHaveLength(2);
   expect(report).toContain(money(result.total));
+});
+
+it("bounds PNG allocation while preserving diagram proportions", () => {
+  expect(pngSize(800, 400)).toEqual({ width: 1600, height: 800 });
+  expect(pngSize(10000, 20000)).toEqual({ width: 2048, height: 4096 });
 });
 
 it("exports routed connections and escapes user-supplied text", () => {

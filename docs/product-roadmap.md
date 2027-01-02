@@ -184,7 +184,8 @@ Help people design infrastructure, estimate spending, simulate growth and compar
 - [x] Download a self-contained HTML report from print preview with embedded diagram, usage and pricing dates.
 - [x] Export a Mermaid flowchart with directed connections from Costs.
 - [x] Download Markdown reports with workload assumptions, embedded Mermaid diagrams and monthly service costs.
-- Export PNG, Excel, Draw.io, Terraform, Compose, Kubernetes, slides and quotations. Require review before deploying generated configurations.
+- [x] Export a PNG of the routed cost diagram, up to 4096 pixels on the longer side.
+- Export Excel, Draw.io, Terraform, Compose, Kubernetes, slides and quotations. Require review before deploying generated configurations.
 
 ### 16. Architecture assistant
 

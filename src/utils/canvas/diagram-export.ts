@@ -36,6 +36,29 @@ export function markdownReport(project: Project, result: Estimate) {
   ].join("\n");
 }
 
+export function pngSize(width: number, height: number) {
+  const scale = Math.min(2, 4096 / Math.max(width, height));
+  return { width: Math.ceil(width * scale), height: Math.ceil(height * scale) };
+}
+
+export async function diagramPng(project: Project, result: Estimate) {
+  const svg = diagramSvg(project, result);
+  const root = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement as unknown as SVGSVGElement;
+  const { width, height } = root.viewBox.baseVal;
+  const canvas = document.createElement("canvas");
+  Object.assign(canvas, pngSize(width, height));
+  root.setAttribute("width", String(canvas.width));
+  root.setAttribute("height", String(canvas.height));
+  const image = new Image();
+  image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(root.outerHTML);
+  await image.decode();
+  const context = canvas.getContext("2d");
+  if (!context) throw Error("Canvas unavailable");
+  context.drawImage(image, 0, 0);
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(Error("PNG unavailable")), "image/png"));
+}
+
 export function diagramSvg(project: Project, estimate: Estimate) {
   const { nodes, edges } = project;
   const routes = layoutRoutes(nodes, edges);

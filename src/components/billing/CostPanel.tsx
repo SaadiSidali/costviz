@@ -5,7 +5,7 @@ import { Period, periodMonths } from "../../config/values";
 import type { Estimate } from "../../models/model";
 import { estimateRange } from "../../models/model";
 import { useWorkspace } from "../../store/workspace-store";
-import { diagramMermaid, diagramSvg, markdownReport } from "../../utils/canvas/diagram-export";
+import { diagramMermaid, diagramPng, diagramSvg, markdownReport } from "../../utils/canvas/diagram-export";
 import { downloadEstimate, downloadFile, downloadStack } from "../../utils/downloads";
 import { money } from "../../utils/format";
 import { nodeLabel } from "../../utils/pricing/billing";
@@ -168,6 +168,11 @@ export default function CostPanel({
       </div>
       <details className="cost-plan">
         <summary>More export formats</summary>
+        <button className="button secondary" disabled={!result} onClick={async () => {
+          if (!result) return;
+          try { downloadFile("costviz-diagram.png", await diagramPng(project, result), "image/png"); }
+          catch { setNotice("PNG export failed. Try Diagram SVG."); }
+        }}><Download size={14} /> Diagram PNG</button>
         <button className="button secondary" disabled={!result}
           onClick={() => result && downloadFile("costviz-report.md", markdownReport(project, result), "text/markdown")}>
           <Download size={14} /> Markdown
