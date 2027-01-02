@@ -4,12 +4,14 @@ import { parseProject, type Project } from "../../models/model";
 import { follow, request, type Revision } from "../../store/cloud-sync";
 import { useWorkspace } from "../../store/workspace-store";
 import { downloadStack } from "../../utils/downloads";
+import Sharing from "./Sharing";
 import Modal from "../shared/Modal";
 
 type Account = { name: string; token: string };
 type Listing = { id: string; title: string; rev: number; owner: string };
 
 export default function Cloud({ fit }: { fit: () => void }) {
+  const [invitation, setInvitation] = useState(() => location.hash.match(/^#join=([\w-]{43})$/)?.[1]);
   const [open, setOpen] = useState(location.hash.startsWith("#join="));
   const [account, setAccount] = useState<Account>();
   const [list, setList] = useState<Listing[]>([]);
@@ -84,6 +86,7 @@ export default function Cloud({ fit }: { fit: () => void }) {
           <>
             <p role="status">{status} · {row.role} · Revision {row.rev} by {row.author}</p>
             {status === "Conflict" && <p>Conflicting edits paused sync. Export your changes or save a separate project before reopening the latest version.</p>}
+            <Sharing key={row.id} row={row} token={token} />
             <button className="button secondary" onClick={() => downloadStack(current())}>Export my copy</button>
             <button className="button secondary" disabled={busy} onClick={() => void run(async () => {
               connect(await request<Revision>(token, "create", { project: current() }));
@@ -92,6 +95,19 @@ export default function Cloud({ fit }: { fit: () => void }) {
           </>
         ) : (
           <>
+            {invitation && <form onSubmit={event => {
+              event.preventDefault();
+              const password = new FormData(event.currentTarget).get("password");
+              void run(async () => {
+                const joined = await request<{ id: string }>(token, "join", { token: invitation, password });
+                connect(await request<Revision>(token, "read", joined));
+                window.history.replaceState(null, "", location.pathname);
+                setInvitation(undefined);
+              });
+            }}>
+              <label>Link password, if required<input className="form-control" type="password" name="password" /></label>
+              <button className="button primary" disabled={busy}>Join shared project</button>
+            </form>}
             <p>Opening a project starts live sync. Your local canvas stays separate.</p>
             <button className="button primary" disabled={busy} onClick={() => void run(async () => {
               connect(await request<Revision>(token, "create", { project: current() }));
